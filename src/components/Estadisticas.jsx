@@ -8,7 +8,8 @@ import {
   BarChart3,
   Trophy,
   Play,
-  ShieldCheck
+  ShieldCheck,
+  UserCheck
 } from 'lucide-react';
 import {
   registrarUsuarioConPassword,
@@ -61,7 +62,7 @@ export default function Estadisticas({
           setEstadoProgreso(res.estado);
           setUsuarioInput('');
           setPasswordInput('');
-          setMensajeOk('Cuenta creada y sesión iniciada.');
+          setMensajeOk('');
         }
       } else {
         const res = await iniciarSesionConPassword(usuarioInput, passwordInput);
@@ -71,7 +72,7 @@ export default function Estadisticas({
           setEstadoProgreso(res.estado);
           setUsuarioInput('');
           setPasswordInput('');
-          setMensajeOk('Sesión iniciada correctamente.');
+          setMensajeOk('');
         }
       }
     } finally {
@@ -117,10 +118,34 @@ export default function Estadisticas({
         </span>
       </div>
 
-      {/* Bloque 1: Acceso privado con usuario y contraseña */}
-      <section className="bg-white border border-slate-200 rounded-2xl p-5 mb-6 shadow-2xs">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div>
+      {/* Bloque 1: Estado de sesión o formulario de acceso */}
+      {resumen.sesionIniciada ? (
+        <section className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-5 mb-6 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <UserCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="font-extrabold text-base text-emerald-950">
+                {resumen.usuario}, has iniciado la sesión
+              </h3>
+              <p className="text-xs text-emerald-800 mt-0.5">
+                Todo el progreso que consigas en los juegos se guarda automáticamente en tu cuenta.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={manejarCerrarSesion}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 hover:border-rose-200 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" /> Cerrar sesión
+          </button>
+        </section>
+      ) : (
+        <section className="bg-white border border-slate-200 rounded-2xl p-5 mb-6 shadow-2xs">
+          <div className="mb-4">
             <h3 className="font-bold text-base text-slate-800 flex items-center gap-2">
               <Lock className="w-4 h-4 text-indigo-600" />
               Acceso privado con usuario y contraseña
@@ -130,85 +155,75 @@ export default function Estadisticas({
             </p>
           </div>
 
-          {resumen.sesionIniciada && (
+          {/* Pestañas Iniciar sesión / Crear cuenta */}
+          <div className="flex gap-2 mb-4">
             <button
               type="button"
-              onClick={manejarCerrarSesion}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+              onClick={() => {
+                setModoAuth('login');
+                setMensajeError('');
+                setMensajeOk('');
+              }}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                modoAuth === 'login'
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
             >
-              <LogOut className="w-3.5 h-3.5" /> Cerrar sesión
+              <LogIn className="w-3.5 h-3.5" /> Iniciar sesión
             </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setModoAuth('register');
+                setMensajeError('');
+                setMensajeOk('');
+              }}
+              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
+                modoAuth === 'register'
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              <UserPlus className="w-3.5 h-3.5" /> Crear cuenta
+            </button>
+          </div>
+
+          <form onSubmit={manejarSubmitAuth} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input
+              type="text"
+              value={usuarioInput}
+              onChange={(e) => setUsuarioInput(e.target.value)}
+              placeholder="Nombre de usuario"
+              autoComplete="username"
+              className="px-4 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-indigo-500"
+            />
+            <input
+              type="password"
+              value={passwordInput}
+              onChange={(e) => setPasswordInput(e.target.value)}
+              placeholder="Contraseña (mín. 4 caracteres)"
+              autoComplete={modoAuth === 'register' ? 'new-password' : 'current-password'}
+              className="px-4 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-indigo-500"
+            />
+            <button
+              type="submit"
+              disabled={enviando}
+              className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold text-sm cursor-pointer"
+            >
+              {modoAuth === 'register' ? 'Crear cuenta' : 'Entrar'}
+            </button>
+          </form>
+
+          {mensajeError && (
+            <p className="text-xs font-semibold text-rose-600 mt-3">{mensajeError}</p>
           )}
-        </div>
-
-        {/* Pestañas Iniciar sesión / Crear cuenta */}
-        <div className="flex gap-2 mb-4">
-          <button
-            type="button"
-            onClick={() => {
-              setModoAuth('login');
-              setMensajeError('');
-              setMensajeOk('');
-            }}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
-              modoAuth === 'login'
-                ? 'bg-indigo-600 text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-            }`}
-          >
-            <LogIn className="w-3.5 h-3.5" /> Iniciar sesión
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setModoAuth('register');
-              setMensajeError('');
-              setMensajeOk('');
-            }}
-            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold cursor-pointer ${
-              modoAuth === 'register'
-                ? 'bg-indigo-600 text-white'
-                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-            }`}
-          >
-            <UserPlus className="w-3.5 h-3.5" /> Crear cuenta
-          </button>
-        </div>
-
-        <form onSubmit={manejarSubmitAuth} className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <input
-            type="text"
-            value={usuarioInput}
-            onChange={(e) => setUsuarioInput(e.target.value)}
-            placeholder="Nombre de usuario"
-            autoComplete="username"
-            className="px-4 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-indigo-500"
-          />
-          <input
-            type="password"
-            value={passwordInput}
-            onChange={(e) => setPasswordInput(e.target.value)}
-            placeholder="Contraseña (mín. 4 caracteres)"
-            autoComplete={modoAuth === 'register' ? 'new-password' : 'current-password'}
-            className="px-4 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-indigo-500"
-          />
-          <button
-            type="submit"
-            disabled={enviando}
-            className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-bold text-sm cursor-pointer"
-          >
-            {modoAuth === 'register' ? 'Crear cuenta' : 'Entrar'}
-          </button>
-        </form>
-
-        {mensajeError && (
-          <p className="text-xs font-semibold text-rose-600 mt-3">{mensajeError}</p>
-        )}
-        {mensajeOk && (
-          <p className="text-xs font-semibold text-emerald-700 mt-3">{mensajeOk}</p>
-        )}
-      </section>
+          {mensajeOk && (
+            <p className="text-xs font-semibold text-emerald-700 mt-3">{mensajeOk}</p>
+          )}
+        </section>
+      )}
 
       {/* Bloque 2: Barra global y métricas */}
       <section className="bg-white border border-slate-200 rounded-2xl p-5 mb-6 shadow-2xs">
