@@ -17,7 +17,9 @@ import {
   Sparkles,
   Award,
   Medal,
-  Crown
+  Crown,
+  Copy,
+  Check
 } from 'lucide-react';
 import {
   registrarUsuarioConPassword,
@@ -25,6 +27,7 @@ import {
   cerrarSesionUsuario,
   calcularResumenUsuario,
   calcularInsigniasUsuario,
+  obtenerRetoDelDia,
   CATALOGO_PROGRESO
 } from '../utils/progreso.jsx';
 
@@ -57,6 +60,8 @@ export default function Estadisticas({
   const [mensajeError, setMensajeError] = useState('');
   const [mensajeOk, setMensajeOk] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [copiado, setCopiado] = useState(false);
+  const [errorCopia, setErrorCopia] = useState('');
 
   const catalogoBase =
     listaJuegos.length > 0
@@ -73,6 +78,69 @@ export default function Estadisticas({
   const resumen = calcularResumenUsuario(estadoProgreso, catalogoBase);
   const insignias = calcularInsigniasUsuario(resumen);
   const totalDesbloqueadas = insignias.filter((ins) => ins.desbloqueada).length;
+  const retoHoy = obtenerRetoDelDia(catalogoBase);
+  const detalleRetoHoy = retoHoy
+    ? resumen.detalle.find((item) => item.id === retoHoy.juego?.id)
+    : null;
+
+  const construirTextoResultado = () => {
+    const lineas = [
+      `MenteActiva — ${resumen.usuario}`,
+      `Progreso global: ${resumen.porcentaje}% (${resumen.nivelesSuperados}/${resumen.nivelesTotales} niveles · ${resumen.juegosCompletados}/${resumen.totalActividades} juegos completados)`,
+      `Racha actual: ${resumen.rachaActual} ${resumen.rachaActual === 1 ? 'día' : 'días'} (mejor: ${resumen.mejorRacha})`,
+      `Insignias: ${totalDesbloqueadas}/${insignias.length} desbloqueadas`
+    ];
+
+    if (retoHoy?.juego) {
+      const estadoReto = detalleRetoHoy?.jugadoHoy ? 'Completado/jugado hoy' : 'Pendiente hoy';
+      lineas.push(`Reto del día (${retoHoy.fecha}): ${retoHoy.juego.nombre} — ${estadoReto}`);
+    }
+
+    lineas.push('https://menteactiva-gamma.vercel.app');
+    return lineas.join('\n');
+  };
+
+  const copiarAlPortapapelesFallback = (texto) => {
+    const area = document.createElement('textarea');
+    area.value = texto;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.left = '-9999px';
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(area);
+    if (!ok) {
+      throw new Error('No se pudo copiar');
+    }
+  };
+
+  const manejarCopiarResultado = async () => {
+    setErrorCopia('');
+    const texto = construirTextoResultado();
+
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(texto);
+      } else {
+        copiarAlPortapapelesFallback(texto);
+      }
+      setCopiado(true);
+      window.setTimeout(() => {
+        setCopiado(false);
+      }, 2200);
+    } catch {
+      try {
+        copiarAlPortapapelesFallback(texto);
+        setCopiado(true);
+        window.setTimeout(() => {
+          setCopiado(false);
+        }, 2200);
+      } catch {
+        setErrorCopia('No se ha podido copiar automáticamente en este navegador.');
+      }
+    }
+  };
 
   const manejarSubmitAuth = async (e) => {
     e.preventDefault();
@@ -254,7 +322,7 @@ export default function Estadisticas({
 
       {/* Bloque 2: Barra global y métricas */}
       <section className="bg-white border border-slate-200 rounded-2xl p-5 mb-6 shadow-2xs">
-        <div className="flex items-end justify-between gap-4 mb-2">
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-2">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block">
               Progreso de {resumen.usuario}
@@ -263,10 +331,37 @@ export default function Estadisticas({
               {resumen.juegosCompletados} de {resumen.totalActividades} actividades completadas
             </h3>
           </div>
-          <span className="text-3xl font-black text-indigo-600">
-            {resumen.porcentaje}%
-          </span>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={manejarCopiarResultado}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
+                copiado
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-slate-50 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border-slate-200 hover:border-indigo-200'
+              }`}
+            >
+              {copiado ? (
+                <>
+                  <Check className="w-3.5 h-3.5" /> ¡Copiado!
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" /> Copiar resultado
+                </>
+              )}
+            </button>
+
+            <span className="text-3xl font-black text-indigo-600">
+              {resumen.porcentaje}%
+            </span>
+          </div>
         </div>
+
+        {errorCopia && (
+          <p className="text-xs font-semibold text-rose-600 mb-2">{errorCopia}</p>
+        )}
 
         <div className="w-full h-4 bg-slate-100 rounded-full overflow-hidden border border-slate-200 mb-5">
           <div
