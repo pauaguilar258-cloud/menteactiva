@@ -184,7 +184,7 @@ export default function Estadisticas({
 
       {/* Cuenta / inicio de sesión */}
       <div className="bg-white border border-slate-200 rounded-2xl p-5 mb-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-base font-extrabold text-slate-900">
               Perfil actual: {resumen.usuario}
@@ -207,80 +207,84 @@ export default function Estadisticas({
           )}
         </div>
 
-        <div className="flex gap-2 mb-4">
-          <button
-            type="button"
-            onClick={() => {
-              setModoAuth('login');
-              setMensajeAuth(null);
-            }}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-              modoAuth === 'login'
-                ? 'bg-indigo-600 text-white'
-                : 'bg-slate-100 text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <LogIn className="w-3.5 h-3.5" /> Iniciar sesión
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setModoAuth('register');
-              setMensajeAuth(null);
-            }}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-              modoAuth === 'register'
-                ? 'bg-indigo-600 text-white'
-                : 'bg-slate-100 text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <UserPlus className="w-3.5 h-3.5" /> Crear cuenta
-          </button>
-        </div>
+        {!resumen.sesionIniciada && (
+          <div className="mt-4 pt-4 border-t border-slate-100">
+            <div className="flex gap-2 mb-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setModoAuth('login');
+                  setMensajeAuth(null);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+                  modoAuth === 'login'
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <LogIn className="w-3.5 h-3.5" /> Iniciar sesión
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setModoAuth('register');
+                  setMensajeAuth(null);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
+                  modoAuth === 'register'
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-slate-100 text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <UserPlus className="w-3.5 h-3.5" /> Crear cuenta
+              </button>
+            </div>
 
-        <form onSubmit={handleSubmitAuth} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="relative">
-            <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={nombreInput}
-              onChange={(e) => setNombreInput(e.target.value)}
-              placeholder="Nombre de usuario"
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500"
-            />
+            <form onSubmit={handleSubmitAuth} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="relative">
+                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={nombreInput}
+                  onChange={(e) => setNombreInput(e.target.value)}
+                  placeholder="Nombre de usuario"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type={mostrarPassword ? 'text' : 'password'}
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  placeholder="Contraseña (mín. 4 caracteres)"
+                  className="w-full pl-9 pr-9 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setMostrarPassword((prev) => !prev)}
+                  aria-label="Mostrar u ocultar contraseña"
+                  className="text-slate-400 hover:text-slate-600 absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
+                >
+                  {mostrarPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+
+              <button
+                type="submit"
+                disabled={enviandoAuth}
+                className="py-2 px-4 rounded-xl bg-slate-900 hover:bg-indigo-600 disabled:opacity-60 text-white text-sm font-bold transition-colors cursor-pointer"
+              >
+                {enviandoAuth
+                  ? 'Guardando...'
+                  : modoAuth === 'register'
+                    ? 'Crear cuenta'
+                    : 'Entrar'}
+              </button>
+            </form>
           </div>
-
-          <div className="relative">
-            <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type={mostrarPassword ? 'text' : 'password'}
-              value={passwordInput}
-              onChange={(e) => setPasswordInput(e.target.value)}
-              placeholder="Contraseña (mín. 4 caracteres)"
-              className="w-full pl-9 pr-9 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500"
-            />
-            <button
-              type="button"
-              onClick={() => setMostrarPassword((prev) => !prev)}
-              aria-label="Mostrar u ocultar contraseña"
-              className="text-slate-400 hover:text-slate-600 absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
-            >
-              {mostrarPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-            </button>
-          </div>
-
-          <button
-            type="submit"
-            disabled={enviandoAuth}
-            className="py-2 px-4 rounded-xl bg-slate-900 hover:bg-indigo-600 disabled:opacity-60 text-white text-sm font-bold transition-colors cursor-pointer"
-          >
-            {enviandoAuth
-              ? 'Guardando...'
-              : modoAuth === 'register'
-                ? 'Crear cuenta'
-                : 'Entrar'}
-          </button>
-        </form>
+        )}
 
         {mensajeAuth && (
           <p
