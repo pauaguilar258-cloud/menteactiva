@@ -20,8 +20,10 @@ import Nonograma from './games/Nonograma';
 import EstimacionRapida from './games/EstimacionRapida';
 import ReglasDeduccion from './games/ReglasDeduccion';
 import Estadisticas from './components/Estadisticas';
+import PanelAdmin from './components/PanelAdmin';
 import {
   cargarEstadoProgreso,
+  refrescarPerfilActivoDesdeNube,
   calcularResumenUsuario,
   registrarNivelCompletado,
   registrarPartidaJugada,
@@ -147,13 +149,26 @@ const CATALOGO_JUEGOS = [
 export default function App() {
   const [juegoActivo, setJuegoActivo] = useState(null);
   const [verEstadisticas, setVerEstadisticas] = useState(false);
+  const [verAdmin, setVerAdmin] = useState(false);
   const [estadoProgreso, setEstadoProgreso] = useState(() => cargarEstadoProgreso());
   const [filtroCategoria, setFiltroCategoria] = useState('Todos');
   const [busqueda, setBusqueda] = useState('');
 
   useEffect(() => {
+    let activo = true;
+    refrescarPerfilActivoDesdeNube().then((actualizado) => {
+      if (activo && actualizado) {
+        setEstadoProgreso(actualizado);
+      }
+    });
+    return () => {
+      activo = false;
+    };
+  }, []);
+
+  useEffect(() => {
     setEstadoProgreso(cargarEstadoProgreso());
-  }, [verEstadisticas, juegoActivo]);
+  }, [verEstadisticas, verAdmin, juegoActivo]);
 
   useEffect(() => {
     const onNivelCompletado = (e) => {
@@ -234,6 +249,7 @@ export default function App() {
     const actualizado = registrarPartidaJugada(idJuego, listaConNiveles);
     setEstadoProgreso(actualizado);
     setVerEstadisticas(false);
+    setVerAdmin(false);
     setJuegoActivo(idJuego);
   };
 
@@ -250,6 +266,7 @@ export default function App() {
   const irAPortada = () => {
     setJuegoActivo(null);
     setVerEstadisticas(false);
+    setVerAdmin(false);
   };
 
   const propsComunesJuego = (idJuego) => ({
@@ -285,6 +302,7 @@ export default function App() {
               type="button"
               onClick={() => {
                 setJuegoActivo(null);
+                setVerAdmin(false);
                 setVerEstadisticas(true);
               }}
               className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 cursor-pointer"
@@ -301,13 +319,22 @@ export default function App() {
       </header>
 
       <main>
-        {verEstadisticas ? (
+        {verAdmin ? (
+          <PanelAdmin
+            listaJuegos={listaConNiveles}
+            alVolver={() => setVerAdmin(false)}
+          />
+        ) : verEstadisticas ? (
           <Estadisticas
             estadoProgreso={estadoProgreso}
             setEstadoProgreso={setEstadoProgreso}
             listaJuegos={listaConNiveles}
             alVolver={() => setVerEstadisticas(false)}
             alAbrirJuego={abrirJuego}
+            alAbrirAdmin={() => {
+              setVerEstadisticas(false);
+              setVerAdmin(true);
+            }}
           />
         ) : juegoActivo === 'palabra-secreta' ? (
           <PalabraSecreta {...propsComunesJuego('palabra-secreta')} />

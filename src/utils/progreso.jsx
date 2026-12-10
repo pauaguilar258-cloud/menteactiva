@@ -1,3 +1,5 @@
+import { supabase } from './supabaseClient';
+
 const CLAVE_STORAGE = 'menteactiva_progreso_v2';
 
 export const CATALOGO_PROGRESO = [
@@ -41,7 +43,7 @@ function crearPerfilUsuario(passwordHash = null) {
   };
 }
 
-function normalizarPerfilUsuario(perfil) {
+export function normalizarPerfilUsuario(perfil) {
   const base = perfil && typeof perfil === 'object' ? perfil : {};
   return {
     passwordHash: base.passwordHash ?? null,
@@ -106,6 +108,120 @@ export function guardarEstadoProgreso(estado) {
   localStorage.setItem(CLAVE_STORAGE, JSON.stringify(estado));
 }
 
+export async function sincronizarPerfilEnNube(usuario, perfil) {
+  if (!usuario || usuario === 'Invitado') return;
+  const normalizado = normalizarPerfilUsuario(perfil);
+  if (!normalizado.passwordHash) return;
+
+  try {
+    const { passwordHash, ...datosSinHash } = normalizado;
+    await supabase.from('perfiles_progreso').upsert(
+      {
+        usuario,
+        password_hash: passwordHash,
+        datos_perfil: datosSinHash,
+        actualizado_en: new Date().toISOString()
+      },
+      { onConflict: 'usuario' }
+    );
+  } catch {
+    // Si falla la red, el progreso sigue guardado en localStorage
+  }
+}
+
+export async function refrescarPerfilActivoDesdeNube() {
+  const estado = cargarEstadoProgreso();
+  const user = estado.usuarioActivo;
+  if (!estado.sesionIniciada || !user || user === 'Invitado') {
+    return estado;
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('perfiles_progreso')
+      .select('usuario, password_hash, datos_perfil')
+      .eq('usuario', user)
+      .maybeSingle();
+
+    if (error || !data) return estado;
+
+    const local = normalizarPerfilUsuario(estado.usuarios[user]);
+    const remoto = normalizarPerfilUsuario({
+      ...(data.datos_perfil || {}),
+      passwordHash: data.password_hash || local.passwordHash
+    });
+
+    const juegosFusionados = { ...remoto.juegos };
+    for (const [idJuego, infoLocal] of Object.entries(local.juegos)) {
+      const infoRemota = juegosFusionados[idJuego];
+      if (!infoRemota) {
+        juegosFusionados[idJuego] = infoLocal;
+      } else {
+        const nivelesUnidos = Array.from(
+          new Set([
+            ...(infoRemota.nivelesCompletados || []),
+            ...(infoLocal.nivelesCompletados || [])
+          ])
+        ).sort((a, b) => a - b);
+        const totalNiveles = infoRemota.totalNiveles || infoLocal.totalNiveles || 3;
+        juegosFusionados[idJuego] = {
+          ...infoRemota,
+          nivelesCompletados: nivelesUnidos,
+          totalNiveles,
+          partidas: Math.max(infoRemota.partidas || 0, infoLocal.partidas || 0),
+          victorias: Math.max(infoRemota.victorias || 0, infoLocal.victorias || 0),
+          completado: nivelesUnidos.length >= totalNiveles,
+          ultimaActualizacion:
+            (infoLocal.ultimaActualizacion || '') > (infoRemota.ultimaActualizacion || '')
+              ? infoLocal.ultimaActualizacion
+              : infoRemota.ultimaActualizacion
+        };
+      }
+    }
+
+    const fusionado = {
+      passwordHash: data.password_hash || local.passwordHash,
+      juegos: juegosFusionados,
+      rachaActual: Math.max(remoto.rachaActual, local.rachaActual),
+      mejorRacha: Math.max(remoto.mejorRacha, local.mejorRacha),
+      ultimaFechaActividad:
+        (local.ultimaFechaActividad || '') > (remoto.ultimaFechaActividad || '')
+          ? local.ultimaFechaActividad
+          : remoto.ultimaFechaActividad,
+      insigniasNotificadas: Array.from(
+        new Set([...remoto.insigniasNotificadas, ...local.insigniasNotificadas])
+      )
+    };
+
+    estado.usuarios[user] = fusionado;
+    guardarEstadoProgreso(estado);
+    void sincronizarPerfilEnNube(user, fusionado);
+    return estado;
+  } catch {
+    return estado;
+  }
+}
+
+export async function obtenerTodosLosPerfilesNube() {
+  const { data, error } = await supabase
+    .from('perfiles_progreso')
+    .select('usuario, password_hash, datos_perfil, actualizado_en')
+    .order('actualizado_en', { ascending: false });
+
+  if (error) {
+    throw new Error(error.message || 'No se pudieron cargar los perfiles de Supabase.');
+  }
+
+  return (data || []).map((fila) => ({
+    usuario: fila.usuario,
+    actualizadoEn: fila.actualizado_en,
+    perfil: normalizarPerfilUsuario({
+      ...(fila.datos_perfil || {}),
+      passwordHash: fila.password_hash
+    })
+  }));
+}
+
 export function marcarInsigniasComoNotificadas(estado, idsInsignias = []) {
   if (!Array.isArray(idsInsignias) || idsInsignias.length === 0) {
     return estado;
@@ -116,18 +232,23 @@ export function marcarInsigniasComoNotificadas(estado, idsInsignias = []) {
   const perfil = normalizarPerfilUsuario(base.usuarios[user]);
   const combinadas = Array.from(new Set([...perfil.insigniasNotificadas, ...idsInsignias]));
 
+  const perfilActualizado = {
+    ...perfil,
+    insigniasNotificadas: combinadas
+  };
+
   const siguienteEstado = {
     ...base,
     usuarios: {
       ...base.usuarios,
-      [user]: {
-        ...perfil,
-        insigniasNotificadas: combinadas
-      }
+      [user]: perfilActualizado
     }
   };
 
   guardarEstadoProgreso(siguienteEstado);
+  if (base.sesionIniciada && user !== 'Invitado') {
+    void sincronizarPerfilEnNube(user, perfilActualizado);
+  }
   return siguienteEstado;
 }
 
@@ -145,19 +266,38 @@ export async function registrarUsuarioConPassword(nombre, password) {
   if (clave.length < 4) {
     return { ok: false, error: 'La contraseña debe tener al menos 4 caracteres.', estado };
   }
-  if (estado.usuarios[limpio] && estado.usuarios[limpio].passwordHash) {
-    return {
-      ok: false,
-      error: 'Ese usuario ya existe. Usa "Iniciar sesión" con su contraseña.',
-      estado
-    };
+
+  try {
+    const { data: existente } = await supabase
+      .from('perfiles_progreso')
+      .select('usuario')
+      .eq('usuario', limpio)
+      .maybeSingle();
+
+    if (existente || (estado.usuarios[limpio] && estado.usuarios[limpio].passwordHash)) {
+      return {
+        ok: false,
+        error: 'Ese usuario ya existe. Usa "Iniciar sesión" con su contraseña.',
+        estado
+      };
+    }
+  } catch {
+    if (estado.usuarios[limpio] && estado.usuarios[limpio].passwordHash) {
+      return {
+        ok: false,
+        error: 'Ese usuario ya existe. Usa "Iniciar sesión" con su contraseña.',
+        estado
+      };
+    }
   }
 
   const passwordHash = await hashPassword(clave);
-  estado.usuarios[limpio] = crearPerfilUsuario(passwordHash);
+  const nuevoPerfil = crearPerfilUsuario(passwordHash);
+  estado.usuarios[limpio] = nuevoPerfil;
   estado.usuarioActivo = limpio;
   estado.sesionIniciada = true;
   guardarEstadoProgreso(estado);
+  await sincronizarPerfilEnNube(limpio, nuevoPerfil);
 
   return { ok: true, estado };
 }
@@ -178,6 +318,33 @@ export async function iniciarSesionConPassword(nombre, password) {
     return { ok: true, estado };
   }
 
+  const hashIntento = await hashPassword(clave);
+
+  try {
+    const { data: remoto } = await supabase
+      .from('perfiles_progreso')
+      .select('usuario, password_hash, datos_perfil')
+      .eq('usuario', limpio)
+      .maybeSingle();
+
+    if (remoto) {
+      if (hashIntento !== remoto.password_hash) {
+        return { ok: false, error: 'Contraseña incorrecta.', estado };
+      }
+      const perfilNube = normalizarPerfilUsuario({
+        ...(remoto.datos_perfil || {}),
+        passwordHash: remoto.password_hash
+      });
+      estado.usuarios[limpio] = perfilNube;
+      estado.usuarioActivo = limpio;
+      estado.sesionIniciada = true;
+      guardarEstadoProgreso(estado);
+      return { ok: true, estado };
+    }
+  } catch {
+    // Fallback a cuenta local si no hay conexión
+  }
+
   const cuenta = estado.usuarios[limpio];
   if (!cuenta || !cuenta.passwordHash) {
     return {
@@ -187,7 +354,6 @@ export async function iniciarSesionConPassword(nombre, password) {
     };
   }
 
-  const hashIntento = await hashPassword(clave);
   if (hashIntento !== cuenta.passwordHash) {
     return { ok: false, error: 'Contraseña incorrecta.', estado };
   }
@@ -195,6 +361,7 @@ export async function iniciarSesionConPassword(nombre, password) {
   estado.usuarioActivo = limpio;
   estado.sesionIniciada = true;
   guardarEstadoProgreso(estado);
+  await sincronizarPerfilEnNube(limpio, cuenta);
   return { ok: true, estado };
 }
 
@@ -253,7 +420,7 @@ export function registrarPartidaJugada(idJuego, listaJuegos = CATALOGO_PROGRESO)
   const { user, totalNiveles, actual } = asegurarRegistroJuego(estado, idJuego, listaJuegos);
   const perfilConRacha = actualizarRachaEnPerfil(estado.usuarios[user]);
 
-  estado.usuarios[user] = {
+  const perfilActualizado = {
     ...perfilConRacha,
     juegos: {
       ...perfilConRacha.juegos,
@@ -266,7 +433,11 @@ export function registrarPartidaJugada(idJuego, listaJuegos = CATALOGO_PROGRESO)
     }
   };
 
+  estado.usuarios[user] = perfilActualizado;
   guardarEstadoProgreso(estado);
+  if (estado.sesionIniciada && user !== 'Invitado') {
+    void sincronizarPerfilEnNube(user, perfilActualizado);
+  }
   return estado;
 }
 
@@ -295,7 +466,7 @@ export function registrarNivelCompletado(
   const nivelesArray = Array.from(setNiveles).sort((a, b) => a - b);
   const completado = nivelesArray.length >= totalNiveles;
 
-  estado.usuarios[user] = {
+  const perfilActualizado = {
     ...perfilConRacha,
     juegos: {
       ...perfilConRacha.juegos,
@@ -310,7 +481,11 @@ export function registrarNivelCompletado(
     }
   };
 
+  estado.usuarios[user] = perfilActualizado;
   guardarEstadoProgreso(estado);
+  if (estado.sesionIniciada && user !== 'Invitado') {
+    void sincronizarPerfilEnNube(user, perfilActualizado);
+  }
   return estado;
 }
 
@@ -363,7 +538,7 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
 
     return {
       id: juego.id,
-      nombre: juego.nombre,
+      nombre: juego.nombre || juego.titulo || juego.id,
       superados,
       totalNiveles,
       completado,
