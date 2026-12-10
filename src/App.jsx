@@ -1,9 +1,9 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   BookOpen, Grid3X3, Layers, Hexagon, Calculator,
   Search, Clock, FileQuestion, BrainCircuit, TrendingUp,
   KeyRound, GitCommitHorizontal, LayoutGrid, Scale, ListChecks,
-  BarChart3, User
+  BarChart3, User, Play, RotateCcw, X
 } from 'lucide-react';
 import PalabraSecreta from './games/PalabraSecreta';
 import ConexionPalabras from './games/ConexionPalabras';
@@ -147,6 +147,8 @@ export default function App() {
   const [juegoActivo, setJuegoActivo] = useState(null);
   const [verEstadisticas, setVerEstadisticas] = useState(false);
   const [estadoProgreso, setEstadoProgreso] = useState(() => cargarEstadoProgreso());
+  const [filtroCategoria, setFiltroCategoria] = useState('Todos');
+  const [busqueda, setBusqueda] = useState('');
 
   useEffect(() => {
     setEstadoProgreso(cargarEstadoProgreso());
@@ -185,6 +187,40 @@ export default function App() {
 
   const resumen = calcularResumenUsuario(estadoProgreso, listaConNiveles);
   const mapaDetalle = Object.fromEntries(resumen.detalle.map((d) => [d.id, d]));
+
+  const categoriasDisponibles = useMemo(() => {
+    const unicas = Array.from(new Set(listaConNiveles.map((j) => j.categoria)));
+    return ['Todos', 'Pendientes', ...unicas];
+  }, [listaConNiveles]);
+
+  const siguienteJuegoPendiente = useMemo(() => {
+    const enProgreso = listaConNiveles.find((j) => {
+      const d = mapaDetalle[j.id];
+      return d && !d.completado && (d.superados > 0 || d.partidas > 0);
+    });
+    if (enProgreso) return enProgreso;
+    return listaConNiveles.find((j) => !mapaDetalle[j.id]?.completado) || null;
+  }, [listaConNiveles, mapaDetalle]);
+
+  const juegosFiltrados = useMemo(() => {
+    const texto = busqueda.trim().toLowerCase();
+    return listaConNiveles.filter((juego) => {
+      const d = mapaDetalle[juego.id];
+      const cumpleFiltro =
+        filtroCategoria === 'Todos' ||
+        (filtroCategoria === 'Pendientes' && !d?.completado) ||
+        juego.categoria === filtroCategoria;
+
+      if (!cumpleFiltro) return false;
+      if (!texto) return true;
+
+      return (
+        juego.titulo.toLowerCase().includes(texto) ||
+        juego.categoria.toLowerCase().includes(texto) ||
+        juego.descripcion.toLowerCase().includes(texto)
+      );
+    });
+  }, [listaConNiveles, mapaDetalle, filtroCategoria, busqueda]);
 
   const abrirJuego = (idJuego) => {
     const actualizado = registrarPartidaJugada(idJuego, listaConNiveles);
@@ -302,10 +338,10 @@ export default function App() {
               </p>
             </div>
 
-            {/* Barra de progreso global y usuario */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 mb-8 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                <div className="flex items-center gap-2 text-sm font-bold text-slate-800">
+            {/* Barra de progreso global, usuario y acceso rápido a continuar */}
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 mb-6 shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-2.5">
+                <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-800">
                   <User className="w-4 h-4 text-indigo-600" />
                   <span>{resumen.usuario}</span>
                   <span className="text-slate-400">·</span>
@@ -313,9 +349,23 @@ export default function App() {
                     {resumen.juegosCompletados} de {resumen.totalActividades} juegos completados
                   </span>
                 </div>
-                <span className="text-sm font-black text-indigo-600">
-                  {resumen.porcentaje}% ({resumen.nivelesSuperados}/{resumen.nivelesTotales} niveles)
-                </span>
+
+                <div className="flex items-center gap-3">
+                  <span className="text-sm font-black text-indigo-600">
+                    {resumen.porcentaje}% ({resumen.nivelesSuperados}/{resumen.nivelesTotales} niveles)
+                  </span>
+
+                  {siguienteJuegoPendiente && (
+                    <button
+                      type="button"
+                      onClick={() => abrirJuego(siguienteJuegoPendiente.id)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                    >
+                      <Play className="w-3.5 h-3.5" />
+                      <span>Continuar: {siguienteJuegoPendiente.titulo}</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
@@ -326,71 +376,136 @@ export default function App() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {listaConNiveles.map((juego) => {
-                const Icono = juego.icono;
-                const prog = mapaDetalle[juego.id] || {
-                  superados: 0,
-                  totalNiveles: juego.totalNiveles,
-                  porcentaje: 0,
-                  completado: false
-                };
-
-                return (
-                  <div
-                    key={juego.id}
-                    onClick={() => abrirJuego(juego.id)}
-                    className="bg-white rounded-2xl border border-slate-200 hover:border-indigo-400 hover:shadow-md p-5 flex flex-col justify-between transition-all cursor-pointer"
+            {/* Buscador y filtros por categoría */}
+            <div className="mb-7 space-y-3">
+              <div className="relative max-w-md">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                  placeholder="Buscar juego por nombre o tema..."
+                  className="w-full pl-9 pr-9 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
+                />
+                {busqueda && (
+                  <button
+                    type="button"
+                    onClick={() => setBusqueda('')}
+                    aria-label="Limpiar búsqueda"
+                    className="text-slate-400 hover:text-slate-600 absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
                   >
-                    <div>
-                      <div className="flex items-center justify-between mb-4">
-                        <div className={`${juego.color} p-3 rounded-xl text-white shadow-sm`}>
-                          <Icono className="w-6 h-6" />
-                        </div>
-                        <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
-                          {juego.categoria}
-                        </span>
-                      </div>
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
 
-                      <h3 className="font-bold text-lg text-slate-900 mb-1.5">
-                        {juego.titulo}
-                      </h3>
-                      <p className="text-sm text-slate-600 leading-relaxed mb-4">
-                        {juego.descripcion}
-                      </p>
-                    </div>
-
-                    <div>
-                      <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
-                        <span>
-                          {prog.completado
-                            ? 'Completado'
-                            : `Nivel ${prog.superados}/${prog.totalNiveles}`}
-                        </span>
-                        <span className={prog.completado ? 'text-emerald-600' : 'text-indigo-600'}>
-                          {prog.porcentaje}%
-                        </span>
-                      </div>
-                      <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-4">
-                        <div
-                          className={`h-full transition-all duration-300 rounded-full ${
-                            prog.completado ? 'bg-emerald-500' : 'bg-indigo-500'
-                          }`}
-                          style={{ width: `${prog.porcentaje}%` }}
-                        />
-                      </div>
-
-                      <button
-                        type="button"
-                        className="w-full py-2.5 bg-slate-900 hover:bg-indigo-600 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer"
-                      >
-                        Jugar ahora
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
+              <div className="flex flex-wrap gap-2">
+                {categoriasDisponibles.map((cat) => {
+                  const activa = filtroCategoria === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setFiltroCategoria(cat)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                        activa
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300 hover:text-slate-900'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+
+            {juegosFiltrados.length === 0 ? (
+              <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center">
+                <p className="text-slate-700 font-bold mb-2">
+                  No hay juegos que coincidan con ese filtro.
+                </p>
+                <p className="text-sm text-slate-500 mb-4">
+                  Prueba a limpiar el buscador o volver a mostrar todas las categorías.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFiltroCategoria('Todos');
+                    setBusqueda('');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" /> Restablecer filtros
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                {juegosFiltrados.map((juego) => {
+                  const Icono = juego.icono;
+                  const prog = mapaDetalle[juego.id] || {
+                    superados: 0,
+                    totalNiveles: juego.totalNiveles,
+                    porcentaje: 0,
+                    completado: false
+                  };
+
+                  return (
+                    <div
+                      key={juego.id}
+                      onClick={() => abrirJuego(juego.id)}
+                      className="bg-white rounded-2xl border border-slate-200 hover:border-indigo-400 hover:shadow-md p-5 flex flex-col justify-between transition-all cursor-pointer"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between mb-4">
+                          <div className={`${juego.color} p-3 rounded-xl text-white shadow-sm`}>
+                            <Icono className="w-6 h-6" />
+                          </div>
+                          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                            {juego.categoria}
+                          </span>
+                        </div>
+
+                        <h3 className="font-bold text-lg text-slate-900 mb-1.5">
+                          {juego.titulo}
+                        </h3>
+                        <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                          {juego.descripcion}
+                        </p>
+                      </div>
+
+                      <div>
+                        <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
+                          <span>
+                            {prog.completado
+                              ? 'Completado'
+                              : `Nivel ${prog.superados}/${prog.totalNiveles}`}
+                          </span>
+                          <span className={prog.completado ? 'text-emerald-600' : 'text-indigo-600'}>
+                            {prog.porcentaje}%
+                          </span>
+                        </div>
+                        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-4">
+                          <div
+                            className={`h-full transition-all duration-300 rounded-full ${
+                              prog.completado ? 'bg-emerald-500' : 'bg-indigo-500'
+                            }`}
+                            style={{ width: `${prog.porcentaje}%` }}
+                          />
+                        </div>
+
+                        <button
+                          type="button"
+                          className="w-full py-2.5 bg-slate-900 hover:bg-indigo-600 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer"
+                        >
+                          Jugar ahora
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
       </main>
