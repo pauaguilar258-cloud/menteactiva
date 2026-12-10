@@ -272,7 +272,7 @@ export default function App() {
             </div>
             <div className="text-left">
               <h1 className="font-extrabold text-xl tracking-tight text-slate-900 leading-none">
-                MenteActiva
+                El hiper foco de Nes
               </h1>
               <span className="text-xs text-slate-500 font-medium">Juegos diarios para aprender</span>
             </div>
