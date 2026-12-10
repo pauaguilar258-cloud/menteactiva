@@ -85,7 +85,7 @@ export default function Estadisticas({
 
   const construirTextoResultado = () => {
     const lineas = [
-      `MenteActiva — ${resumen.usuario}`,
+      `El hiper foco de Nes — ${resumen.usuario}`,
       `Progreso global: ${resumen.porcentaje}% (${resumen.nivelesSuperados}/${resumen.nivelesTotales} niveles · ${resumen.juegosCompletados}/${resumen.totalActividades} juegos completados)`,
       `Racha actual: ${resumen.rachaActual} ${resumen.rachaActual === 1 ? 'día' : 'días'} (mejor: ${resumen.mejorRacha})`,
       `Insignias: ${totalDesbloqueadas}/${insignias.length} desbloqueadas`
