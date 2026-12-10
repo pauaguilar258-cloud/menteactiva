@@ -346,6 +346,10 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
     };
   });
 
+  const juegosIniciados = detalle.filter(
+    (item) => item.partidas > 0 || item.superados > 0
+  ).length;
+
   const porcentaje =
     nivelesTotales > 0 ? Math.round((nivelesSuperados / nivelesTotales) * 100) : 0;
 
@@ -353,6 +357,7 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
     usuario: user,
     sesionIniciada: Boolean(estado.sesionIniciada),
     juegosCompletados,
+    juegosIniciados,
     totalActividades: listaJuegos.length,
     nivelesSuperados,
     nivelesTotales,
@@ -364,4 +369,98 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
     porcentaje: Math.min(100, Math.max(0, porcentaje)),
     detalle
   };
+}
+
+export function calcularInsigniasUsuario(resumen) {
+  const totalJuegos = resumen?.totalActividades || CATALOGO_PROGRESO.length || 14;
+  const iniciados = resumen?.juegosIniciados || 0;
+  const completados = resumen?.juegosCompletados || 0;
+  const niveles = resumen?.nivelesSuperados || 0;
+  const rachaMax = Math.max(resumen?.rachaActual || 0, resumen?.mejorRacha || 0);
+
+  const definiciones = [
+    {
+      id: 'primer-paso',
+      titulo: 'Primer paso',
+      descripcion: 'Supera tu primer nivel en cualquier actividad.',
+      icono: 'Compass',
+      actual: Math.min(niveles, 1),
+      objetivo: 1,
+      unidad: 'nivel'
+    },
+    {
+      id: 'racha-3',
+      titulo: 'Constancia inicial',
+      descripcion: 'Mantén una racha de 3 días jugando.',
+      icono: 'Flame',
+      actual: Math.min(rachaMax, 3),
+      objetivo: 3,
+      unidad: 'días'
+    },
+    {
+      id: 'racha-7',
+      titulo: 'Semana imparable',
+      descripcion: 'Alcanza una racha de 7 días consecutivos.',
+      icono: 'Zap',
+      actual: Math.min(rachaMax, 7),
+      objetivo: 7,
+      unidad: 'días'
+    },
+    {
+      id: 'explorador-5',
+      titulo: 'Explorador curioso',
+      descripcion: 'Juega al menos 5 actividades distintas.',
+      icono: 'LayoutGrid',
+      actual: Math.min(iniciados, 5),
+      objetivo: 5,
+      unidad: 'juegos'
+    },
+    {
+      id: 'explorador-total',
+      titulo: 'Coleccionista total',
+      descripcion: `Prueba las ${totalJuegos} actividades de MenteActiva.`,
+      icono: 'Sparkles',
+      actual: Math.min(iniciados, totalJuegos),
+      objetivo: totalJuegos,
+      unidad: 'juegos'
+    },
+    {
+      id: 'dominio-1',
+      titulo: 'Primer dominio',
+      descripcion: 'Completa todos los niveles de 1 actividad.',
+      icono: 'Award',
+      actual: Math.min(completados, 1),
+      objetivo: 1,
+      unidad: 'juego'
+    },
+    {
+      id: 'dominio-5',
+      titulo: 'Mente versátil',
+      descripcion: 'Completa al 100 % al menos 5 actividades.',
+      icono: 'Medal',
+      actual: Math.min(completados, 5),
+      objetivo: 5,
+      unidad: 'juegos'
+    },
+    {
+      id: 'maestro-total',
+      titulo: 'Maestro MenteActiva',
+      descripcion: `Completa al 100 % las ${totalJuegos} actividades.`,
+      icono: 'Crown',
+      actual: Math.min(completados, totalJuegos),
+      objetivo: totalJuegos,
+      unidad: 'juegos'
+    }
+  ];
+
+  return definiciones.map((item) => {
+    const desbloqueada = item.actual >= item.objetivo;
+    const porcentaje = Math.min(100, Math.round((item.actual / item.objetivo) * 100));
+    return {
+      ...item,
+      desbloqueada,
+      porcentaje,
+      progresoTexto: `${item.actual}/${item.objetivo} ${item.unidad}`
+    };
+  });
 }

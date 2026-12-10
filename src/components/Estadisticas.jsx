@@ -9,15 +9,40 @@ import {
   Trophy,
   Play,
   ShieldCheck,
-  UserCheck
+  UserCheck,
+  Compass,
+  Flame,
+  Zap,
+  LayoutGrid,
+  Sparkles,
+  Award,
+  Medal,
+  Crown
 } from 'lucide-react';
 import {
   registrarUsuarioConPassword,
   iniciarSesionConPassword,
   cerrarSesionUsuario,
   calcularResumenUsuario,
+  calcularInsigniasUsuario,
   CATALOGO_PROGRESO
 } from '../utils/progreso.jsx';
+
+const ICONOS_INSIGNIA = {
+  Compass,
+  Flame,
+  Zap,
+  LayoutGrid,
+  Sparkles,
+  Award,
+  Medal,
+  Crown
+};
+
+function IconoInsignia({ nombre, className }) {
+  const Icono = ICONOS_INSIGNIA[nombre] || Award;
+  return <Icono className={className} />;
+}
 
 export default function Estadisticas({
   estadoProgreso,
@@ -46,6 +71,8 @@ export default function Estadisticas({
       : CATALOGO_PROGRESO;
 
   const resumen = calcularResumenUsuario(estadoProgreso, catalogoBase);
+  const insignias = calcularInsigniasUsuario(resumen);
+  const totalDesbloqueadas = insignias.filter((ins) => ins.desbloqueada).length;
 
   const manejarSubmitAuth = async (e) => {
     e.preventDefault();
@@ -267,6 +294,77 @@ export default function Estadisticas({
               {resumen.partidasTotales}
             </span>
           </div>
+        </div>
+      </section>
+
+      {/* Bloque 2.5: Insignias y logros */}
+      <section className="bg-white border border-slate-200 rounded-2xl p-5 mb-6 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 className="font-bold text-base text-slate-800 flex items-center gap-2">
+            <Award className="w-4 h-4 text-indigo-600" />
+            Insignias y logros
+          </h3>
+          <span className="text-xs font-extrabold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+            {totalDesbloqueadas} de {insignias.length} desbloqueadas
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {insignias.map((ins) => (
+            <div
+              key={ins.id}
+              className={`p-4 rounded-xl border transition-colors ${
+                ins.desbloqueada
+                  ? 'bg-indigo-50/40 border-indigo-200'
+                  : 'bg-slate-50/70 border-slate-200 opacity-80'
+              }`}
+            >
+              <div className="flex items-start justify-between gap-3 mb-2.5">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border ${
+                      ins.desbloqueada
+                        ? 'bg-indigo-600 text-white border-indigo-700'
+                        : 'bg-white text-slate-400 border-slate-200'
+                    }`}
+                  >
+                    <IconoInsignia nombre={ins.icono} className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-extrabold text-sm text-slate-900 truncate">
+                      {ins.titulo}
+                    </h4>
+                    <p className="text-xs text-slate-600 leading-snug">
+                      {ins.descripcion}
+                    </p>
+                  </div>
+                </div>
+
+                <span
+                  className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full shrink-0 border ${
+                    ins.desbloqueada
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-white text-slate-500 border-slate-200'
+                  }`}
+                >
+                  {ins.desbloqueada ? 'Lograda' : 'Pendiente'}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
+                <span>{ins.progresoTexto}</span>
+                <span>{ins.porcentaje}%</span>
+              </div>
+              <div className="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-300 rounded-full ${
+                    ins.desbloqueada ? 'bg-indigo-600' : 'bg-slate-400'
+                  }`}
+                  style={{ width: `${ins.porcentaje}%` }}
+                />
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
