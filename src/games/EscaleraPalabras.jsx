@@ -63,7 +63,7 @@ function esCambioDeUnaLetra(a, b) {
   return diferencias === 1;
 }
 
-export default function EscaleraPalabras({ alVolver }) {
+export default function EscaleraPalabras({ alVolver, onCompletarNivel }) {
   const [indiceReto, setIndiceReto] = useState(0);
   const reto = RETOS_ESCALERA[indiceReto];
 
@@ -71,12 +71,14 @@ export default function EscaleraPalabras({ alVolver }) {
   const [entrada, setEntrada] = useState('');
   const [aviso, setAviso] = useState('');
   const [mostrarPista, setMostrarPista] = useState(false);
+  const [retoRegistrado, setRetoRegistrado] = useState(false);
 
   const reiniciar = useCallback((idx = indiceReto) => {
     setCadena([RETOS_ESCALERA[idx].inicio]);
     setEntrada('');
     setAviso('');
     setMostrarPista(false);
+    setRetoRegistrado(false);
   }, [indiceReto]);
 
   useEffect(() => {
@@ -86,6 +88,15 @@ export default function EscaleraPalabras({ alVolver }) {
   const palabraActual = cadena[cadena.length - 1];
   const completado = palabraActual === reto.meta;
   const diccionarioSet = new Set([...reto.diccionario, reto.inicio, reto.meta]);
+
+  useEffect(() => {
+    if (completado && !retoRegistrado) {
+      setRetoRegistrado(true);
+      if (typeof onCompletarNivel === 'function') {
+        onCompletarNivel(indiceReto + 1);
+      }
+    }
+  }, [completado, retoRegistrado, onCompletarNivel, indiceReto]);
 
   const enviarPalabra = useCallback(() => {
     if (completado) return;

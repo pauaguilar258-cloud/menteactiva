@@ -1,0 +1,269 @@
+const CLAVE_STORAGE = 'menteactiva_progreso_v2';
+
+export const CATALOGO_PROGRESO = [
+  { id: 'palabra-secreta', nombre: 'Palabra Secreta', totalNiveles: 3 },
+  { id: 'conexiones', nombre: 'Conexión de Palabras', totalNiveles: 4 },
+  { id: 'cifras', nombre: 'Cálculo Exprés', totalNiveles: 3 },
+  { id: 'sudoku', nombre: 'Sudoku Lógico', totalNiveles: 3 },
+  { id: 'panal', nombre: 'El Panal de Letras', totalNiveles: 3 },
+  { id: 'timeline', nombre: 'Línea del Tiempo', totalNiveles: 3 },
+  { id: 'sopa', nombre: 'Sopa de Letras', totalNiveles: 3 },
+  { id: 'autodefinido', nombre: 'Mini-Crucigrama', totalNiveles: 3 },
+  { id: 'secuencias', nombre: 'Secuencias Lógicas', totalNiveles: 4 },
+  { id: 'criptograma', nombre: 'Criptograma', totalNiveles: 3 },
+  { id: 'escalera', nombre: 'Escalera de Palabras', totalNiveles: 4 },
+  { id: 'nonograma', nombre: 'Nonograma', totalNiveles: 3 },
+  { id: 'estimacion', nombre: 'Estimación Rápida', totalNiveles: 3 },
+  { id: 'deduccion', nombre: 'Reglas y Deducción', totalNiveles: 3 }
+];
+
+function estadoInicial() {
+  return {
+    usuarioActivo: 'Invitado',
+    sesionIniciada: false,
+    usuarios: {
+      Invitado: {
+        passwordHash: null,
+        juegos: {}
+      }
+    }
+  };
+}
+
+export async function hashPassword(password) {
+  const texto = String(password || '');
+  if (window.crypto && window.crypto.subtle) {
+    const encoder = new TextEncoder();
+    const data = encoder.encode(`menteactiva_salt::${texto}`);
+    const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+  return `fallback_${texto}`;
+}
+
+export function cargarEstadoProgreso() {
+  try {
+    const raw = localStorage.getItem(CLAVE_STORAGE);
+    if (!raw) return estadoInicial();
+    const parsed = JSON.parse(raw);
+    if (!parsed.usuarios) return estadoInicial();
+    if (!parsed.usuarios.Invitado) {
+      parsed.usuarios.Invitado = { passwordHash: null, juegos: {} };
+    }
+    return {
+      usuarioActivo: parsed.usuarioActivo || 'Invitado',
+      sesionIniciada: Boolean(parsed.sesionIniciada),
+      usuarios: parsed.usuarios
+    };
+  } catch {
+    return estadoInicial();
+  }
+}
+
+export function guardarEstadoProgreso(estado) {
+  localStorage.setItem(CLAVE_STORAGE, JSON.stringify(estado));
+}
+
+export async function registrarUsuarioConPassword(nombre, password) {
+  const limpio = (nombre || '').trim();
+  const clave = String(password || '');
+  const estado = cargarEstadoProgreso();
+
+  if (!limpio) {
+    return { ok: false, error: 'Escribe un nombre de usuario.', estado };
+  }
+  if (limpio.toLowerCase() === 'invitado') {
+    return { ok: false, error: 'El nombre "Invitado" está reservado.', estado };
+  }
+  if (clave.length < 4) {
+    return { ok: false, error: 'La contraseña debe tener al menos 4 caracteres.', estado };
+  }
+  if (estado.usuarios[limpio] && estado.usuarios[limpio].passwordHash) {
+    return {
+      ok: false,
+      error: 'Ese usuario ya existe. Usa "Iniciar sesión" con su contraseña.',
+      estado
+    };
+  }
+
+  const passwordHash = await hashPassword(clave);
+  estado.usuarios[limpio] = {
+    passwordHash,
+    juegos: {}
+  };
+  estado.usuarioActivo = limpio;
+  estado.sesionIniciada = true;
+  guardarEstadoProgreso(estado);
+
+  return { ok: true, estado };
+}
+
+export async function iniciarSesionConPassword(nombre, password) {
+  const limpio = (nombre || '').trim();
+  const clave = String(password || '');
+  const estado = cargarEstadoProgreso();
+
+  if (!limpio) {
+    return { ok: false, error: 'Introduce tu nombre de usuario.', estado };
+  }
+
+  if (limpio === 'Invitado') {
+    estado.usuarioActivo = 'Invitado';
+    estado.sesionIniciada = false;
+    guardarEstadoProgreso(estado);
+    return { ok: true, estado };
+  }
+
+  const cuenta = estado.usuarios[limpio];
+  if (!cuenta || !cuenta.passwordHash) {
+    return {
+      ok: false,
+      error: 'No existe ninguna cuenta con ese usuario. Puedes crearla en "Crear cuenta".',
+      estado
+    };
+  }
+
+  const hashIntento = await hashPassword(clave);
+  if (hashIntento !== cuenta.passwordHash) {
+    return { ok: false, error: 'Contraseña incorrecta.', estado };
+  }
+
+  estado.usuarioActivo = limpio;
+  estado.sesionIniciada = true;
+  guardarEstadoProgreso(estado);
+  return { ok: true, estado };
+}
+
+export function cerrarSesionUsuario() {
+  const estado = cargarEstadoProgreso();
+  estado.usuarioActivo = 'Invitado';
+  estado.sesionIniciada = false;
+  guardarEstadoProgreso(estado);
+  return estado;
+}
+
+function asegurarRegistroJuego(estado, idJuego, listaJuegos = CATALOGO_PROGRESO) {
+  const user = estado.usuarioActivo || 'Invitado';
+  if (!estado.usuarios[user]) {
+    estado.usuarios[user] = { passwordHash: null, juegos: {} };
+  }
+  const metaJuego = listaJuegos.find((j) => j.id === idJuego);
+  const totalNiveles = metaJuego?.totalNiveles || 3;
+
+  const actual = estado.usuarios[user].juegos[idJuego] || {
+    nivelesCompletados: [],
+    totalNiveles,
+    partidas: 0,
+    victorias: 0,
+    completado: false,
+    ultimaActualizacion: null
+  };
+
+  return { user, totalNiveles, actual };
+}
+
+export function registrarPartidaJugada(idJuego, listaJuegos = CATALOGO_PROGRESO) {
+  const estado = cargarEstadoProgreso();
+  const { user, totalNiveles, actual } = asegurarRegistroJuego(estado, idJuego, listaJuegos);
+
+  estado.usuarios[user].juegos[idJuego] = {
+    ...actual,
+    totalNiveles,
+    partidas: (actual.partidas || 0) + 1,
+    ultimaActualizacion: new Date().toISOString()
+  };
+
+  guardarEstadoProgreso(estado);
+  return estado;
+}
+
+export function registrarNivelCompletado(
+  idJuego,
+  nivelEspecifico = null,
+  listaJuegos = CATALOGO_PROGRESO
+) {
+  const estado = cargarEstadoProgreso();
+  const { user, totalNiveles, actual } = asegurarRegistroJuego(estado, idJuego, listaJuegos);
+
+  const setNiveles = new Set(actual.nivelesCompletados || []);
+
+  if (typeof nivelEspecifico === 'number' && nivelEspecifico >= 1) {
+    setNiveles.add(Math.min(nivelEspecifico, totalNiveles));
+  } else {
+    for (let n = 1; n <= totalNiveles; n += 1) {
+      if (!setNiveles.has(n)) {
+        setNiveles.add(n);
+        break;
+      }
+    }
+  }
+
+  const nivelesArray = Array.from(setNiveles).sort((a, b) => a - b);
+  const completado = nivelesArray.length >= totalNiveles;
+
+  estado.usuarios[user].juegos[idJuego] = {
+    nivelesCompletados: nivelesArray,
+    totalNiveles,
+    partidas: (actual.partidas || 0) + 1,
+    victorias: (actual.victorias || 0) + 1,
+    completado,
+    ultimaActualizacion: new Date().toISOString()
+  };
+
+  guardarEstadoProgreso(estado);
+  return estado;
+}
+
+export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) {
+  const user = estado.usuarioActivo || 'Invitado';
+  const datosUser = estado.usuarios[user] || { juegos: {} };
+
+  let juegosCompletados = 0;
+  let nivelesSuperados = 0;
+  let nivelesTotales = 0;
+  let partidasTotales = 0;
+  let victoriasTotales = 0;
+
+  const detalle = listaJuegos.map((juego) => {
+    const info = datosUser.juegos[juego.id];
+    const totalNiveles = juego.totalNiveles || info?.totalNiveles || 3;
+    const superados = Math.min(info?.nivelesCompletados?.length || 0, totalNiveles);
+    const completado = Boolean(info?.completado || superados >= totalNiveles);
+    const porcentajeJuego = Math.round((superados / totalNiveles) * 100);
+
+    nivelesTotales += totalNiveles;
+    nivelesSuperados += superados;
+    partidasTotales += info?.partidas || 0;
+    victoriasTotales += info?.victorias || 0;
+    if (completado) juegosCompletados += 1;
+
+    return {
+      id: juego.id,
+      nombre: juego.nombre,
+      superados,
+      totalNiveles,
+      completado,
+      porcentaje: porcentajeJuego,
+      partidas: info?.partidas || 0,
+      victorias: info?.victorias || 0,
+      ultimaActualizacion: info?.ultimaActualizacion || null
+    };
+  });
+
+  const porcentaje =
+    nivelesTotales > 0 ? Math.round((nivelesSuperados / nivelesTotales) * 100) : 0;
+
+  return {
+    usuario: user,
+    sesionIniciada: Boolean(estado.sesionIniciada),
+    juegosCompletados,
+    totalActividades: listaJuegos.length,
+    nivelesSuperados,
+    nivelesTotales,
+    partidasTotales,
+    victoriasTotales,
+    porcentaje: Math.min(100, Math.max(0, porcentaje)),
+    detalle
+  };
+}

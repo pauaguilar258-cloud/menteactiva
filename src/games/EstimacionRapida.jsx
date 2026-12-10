@@ -69,12 +69,13 @@ function formatearValor(valor, unidad) {
   return `${valor.toLocaleString('es-ES')} ${unidad}`;
 }
 
-export default function EstimacionRapida({ alVolver }) {
+export default function EstimacionRapida({ alVolver, onCompletarNivel }) {
   const [orden, setOrden] = useState([]);
   const [indiceRonda, setIndiceRonda] = useState(0);
   const [eleccion, setEleccion] = useState(null); // 'A' | 'B' | null
   const [racha, setRacha] = useState(0);
   const [mejorRacha, setMejorRacha] = useState(0);
+  const [rondaRegistrada, setRondaRegistrada] = useState(false);
 
   const iniciarPartida = useCallback(() => {
     const barajado = [...DUELOS_ESTIMACION].sort(() => Math.random() - 0.5);
@@ -82,15 +83,26 @@ export default function EstimacionRapida({ alVolver }) {
     setIndiceRonda(0);
     setEleccion(null);
     setRacha(0);
+    setRondaRegistrada(false);
   }, []);
 
   useEffect(() => {
     iniciarPartida();
   }, [iniciarPartida]);
 
+  const terminado = orden.length > 0 && indiceRonda >= orden.length;
+
+  useEffect(() => {
+    if (terminado && !rondaRegistrada) {
+      setRondaRegistrada(true);
+      if (typeof onCompletarNivel === 'function') {
+        onCompletarNivel();
+      }
+    }
+  }, [terminado, rondaRegistrada, onCompletarNivel]);
+
   if (orden.length === 0) return null;
 
-  const terminado = indiceRonda >= orden.length;
   const duelo = orden[indiceRonda % orden.length];
 
   const determinarGanadora = (item) => {

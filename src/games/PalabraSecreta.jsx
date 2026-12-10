@@ -8,7 +8,7 @@ const FILAS_TECLADO = [
   ['ENVIAR', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'BORRAR']
 ];
 
-export default function PalabraSecreta({ alVolver }) {
+export default function PalabraSecreta({ alVolver, onCompletarNivel }) {
   const [objetivo, setObjetivo] = useState(() => 
     PALABRAS_EDUCATIVAS[Math.floor(Math.random() * PALABRAS_EDUCATIVAS.length)]
   );
@@ -53,6 +53,9 @@ export default function PalabraSecreta({ alVolver }) {
 
       if (actual === objetivo.palabra) {
         setEstadoJuego('ganado');
+        if (typeof onCompletarNivel === 'function') {
+          onCompletarNivel();
+        }
       } else if (nuevosIntentos.length >= 6) {
         setEstadoJuego('perdido');
       }
@@ -62,7 +65,7 @@ export default function PalabraSecreta({ alVolver }) {
     if (/^[A-ZÑ]$/.test(tecla) && actual.length < 5) {
       setActual(prev => prev + tecla);
     }
-  }, [actual, estadoJuego, intentos, objetivo.palabra]);
+  }, [actual, estadoJuego, intentos, objetivo.palabra, onCompletarNivel]);
 
   useEffect(() => {
     const manejarTecladoFisico = (e) => {

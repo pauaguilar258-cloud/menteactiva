@@ -13,11 +13,6 @@ const PUZLES_DEDUCCION = [
       'David no hace Botánica ni Cartografía.',
       'Clara no estudia Astronomía.'
     ],
-    // Solución:
-    // Ana -> Botánica
-    // Bruno -> Cartografía
-    // Clara -> Lingüística
-    // David -> Astronomía
     solucion: {
       Ana: 'Botánica',
       Bruno: 'Cartografía',
@@ -36,11 +31,6 @@ const PUZLES_DEDUCCION = [
       'Sur no visita el Glaciar ni el Archipiélago.',
       'Oeste no va al Archipiélago.'
     ],
-    // Solución:
-    // Norte -> Cañón
-    // Sur -> Volcán
-    // Este -> Archipiélago
-    // Oeste -> Glaciar
     solucion: {
       Norte: 'Cañón',
       Sur: 'Volcán',
@@ -59,11 +49,6 @@ const PUZLES_DEDUCCION = [
       'Jordi no estudia Latín ni Arameo.',
       'Inés no traduce Latín.'
     ],
-    // Solución:
-    // Elena -> Arameo
-    // Hugo -> Latín
-    // Inés -> Sánscrito
-    // Jordi -> Griego
     solucion: {
       Elena: 'Arameo',
       Hugo: 'Latín',
@@ -73,7 +58,7 @@ const PUZLES_DEDUCCION = [
   }
 ];
 
-export default function ReglasDeduccion({ alVolver }) {
+export default function ReglasDeduccion({ alVolver, onCompletarNivel }) {
   const [indicePuzle, setIndicePuzle] = useState(0);
   const puzle = PUZLES_DEDUCCION[indicePuzle];
 
@@ -111,6 +96,14 @@ export default function ReglasDeduccion({ alVolver }) {
   const todoCorrecto = puzle.sujetos.every(s => asignaciones[s] === puzle.solucion[s]);
   const completo = Object.keys(asignaciones).length === puzle.sujetos.length;
 
+  const comprobarDeduccion = () => {
+    if (!completo) return;
+    setComprobado(true);
+    if (todoCorrecto && typeof onCompletarNivel === 'function') {
+      onCompletarNivel(indicePuzle + 1);
+    }
+  };
+
   return (
     <div className="max-w-3xl mx-auto px-4 py-6 flex flex-col items-center">
       {/* Cabecera */}
@@ -136,7 +129,7 @@ export default function ReglasDeduccion({ alVolver }) {
       </div>
 
       {/* Selector de puzle */}
-      <div className="w-full flex gap-1 bg-slate-200/80 p-1 rounded-xl mb-5 self-start w-fit">
+      <div className="flex gap-1 bg-slate-200/80 p-1 rounded-xl mb-5 self-start w-fit">
         {PUZLES_DEDUCCION.map((item, idx) => (
           <button
             key={item.id}
@@ -242,7 +235,7 @@ export default function ReglasDeduccion({ alVolver }) {
       </div>
 
       <button
-        onClick={() => setComprobado(true)}
+        onClick={comprobarDeduccion}
         disabled={!completo}
         className={`flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-sm transition-colors ${
           completo

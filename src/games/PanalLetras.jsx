@@ -16,7 +16,7 @@ function calcularPuntosPalabra(palabra, letrasSet) {
   return palabra.length + (esPangrama ? 7 : 0);
 }
 
-export default function PanalLetras({ alVolver }) {
+export default function PanalLetras({ alVolver, onCompletarNivel }) {
   const [indiceReto, setIndiceReto] = useState(0);
   const reto = RETOS_PANAL[indiceReto];
 
@@ -25,6 +25,7 @@ export default function PanalLetras({ alVolver }) {
   const [encontradas, setEncontradas] = useState([]);
   const [mensaje, setMensaje] = useState({ texto: '', tipo: 'info' });
   const [verLista, setVerLista] = useState(false);
+  const [retoCompletadoRegistrado, setRetoCompletadoRegistrado] = useState(false);
 
   const letrasValidas = new Set([reto.central, ...reto.exteriores]);
   const puntosMaximos = reto.palabras.reduce(
@@ -40,12 +41,27 @@ export default function PanalLetras({ alVolver }) {
     .reverse()
     .find(r => puntosActuales >= Math.floor(puntosMaximos * r.porcentaje)) || RANGOS[0];
 
+  const metaAlcanzada =
+    puntosMaximos > 0 &&
+    (puntosActuales >= Math.floor(puntosMaximos * 0.7) ||
+      encontradas.length === reto.palabras.length);
+
   useEffect(() => {
     setExteriores(RETOS_PANAL[indiceReto].exteriores);
     setEntrada('');
     setEncontradas([]);
     setMensaje({ texto: '', tipo: 'info' });
+    setRetoCompletadoRegistrado(false);
   }, [indiceReto]);
+
+  useEffect(() => {
+    if (metaAlcanzada && !retoCompletadoRegistrado) {
+      setRetoCompletadoRegistrado(true);
+      if (typeof onCompletarNivel === 'function') {
+        onCompletarNivel(indiceReto + 1);
+      }
+    }
+  }, [metaAlcanzada, retoCompletadoRegistrado, onCompletarNivel, indiceReto]);
 
   const mostrarAviso = (texto, tipo = 'info') => {
     setMensaje({ texto, tipo });

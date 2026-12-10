@@ -6,7 +6,7 @@ function formatearAnio(anio) {
   return anio < 0 ? `${Math.abs(anio)} a. C.` : `${anio}`;
 }
 
-export default function LineaTiempo({ alVolver }) {
+export default function LineaTiempo({ alVolver, onCompletarNivel }) {
   const [indiceMazo, setIndiceMazo] = useState(0);
   const mazoActual = MAZOS_TIMELINE[indiceMazo];
 
@@ -57,6 +57,9 @@ export default function LineaTiempo({ alVolver }) {
       });
       if (restantes.length === 0) {
         setTerminado(true);
+        if (typeof onCompletarNivel === 'function') {
+          onCompletarNivel(indiceMazo + 1);
+        }
       }
     } else {
       const nuevasVidas = vidas - 1;
@@ -67,6 +70,9 @@ export default function LineaTiempo({ alVolver }) {
       });
       if (nuevasVidas <= 0 || restantes.length === 0) {
         setTerminado(true);
+        if (nuevasVidas > 0 && restantes.length === 0 && typeof onCompletarNivel === 'function') {
+          onCompletarNivel(indiceMazo + 1);
+        }
       }
     }
   };

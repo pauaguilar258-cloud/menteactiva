@@ -11,7 +11,7 @@ function mezclarArray(array) {
   return copia;
 }
 
-export default function ConexionPalabras({ alVolver }) {
+export default function ConexionPalabras({ alVolver, onCompletarNivel }) {
   const [indiceTablero, setIndiceTablero] = useState(0);
   const tableroActual = TABLEROS_CONEXIONES[indiceTablero];
 
@@ -67,6 +67,9 @@ export default function ConexionPalabras({ alVolver }) {
 
       if (nuevosResueltos.length === 4) {
         setTerminado(true);
+        if (typeof onCompletarNivel === 'function') {
+          onCompletarNivel(indiceTablero + 1);
+        }
       }
       return;
     }

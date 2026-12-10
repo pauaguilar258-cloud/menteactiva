@@ -88,7 +88,7 @@ function generarSudoku(dificultad) {
   return { puzzle, solucion };
 }
 
-export default function Sudoku({ alVolver }) {
+export default function Sudoku({ alVolver, onCompletarNivel }) {
   const [dificultad, setDificultad] = useState('dificil');
   const [datos, setDatos] = useState(() => generarSudoku('dificil'));
   const [tablero, setTablero] = useState(() => datos.puzzle.map(f => [...f]));
@@ -162,9 +162,15 @@ export default function Sudoku({ alVolver }) {
       const terminado = nuevoTablero.every((fila, fr) =>
         fila.every((val, fc) => val === datos.solucion[fr][fc])
       );
-      if (terminado) setCompletado(true);
+      if (terminado) {
+        setCompletado(true);
+        const mapaNivel = { medio: 1, dificil: 2, experto: 3 };
+        if (typeof onCompletarNivel === 'function') {
+          onCompletarNivel(mapaNivel[dificultad] || 2);
+        }
+      }
     }
-  }, [completado, errores, seleccion, datos, modoNotas, tablero]);
+  }, [completado, errores, seleccion, datos, modoNotas, tablero, dificultad, onCompletarNivel]);
 
   const borrarCelda = useCallback(() => {
     if (completado || errores >= 3) return;

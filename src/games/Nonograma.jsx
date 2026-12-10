@@ -56,7 +56,7 @@ function calcularPistasLinea(linea) {
   return pistas.length > 0 ? pistas : [0];
 }
 
-export default function Nonograma({ alVolver }) {
+export default function Nonograma({ alVolver, onCompletarNivel }) {
   const [indicePuzle, setIndicePuzle] = useState(0);
   const puzle = PUZLES_NONOGRAMA[indicePuzle];
   const tamano = puzle.solucion.length;
@@ -66,10 +66,12 @@ export default function Nonograma({ alVolver }) {
     Array.from({ length: tamano }, () => Array(tamano).fill(0))
   );
   const [modoHerramienta, setModoHerramienta] = useState('rellenar'); // 'rellenar' | 'marcar'
+  const [puzleRegistrado, setPuzleRegistrado] = useState(false);
 
   const reiniciar = useCallback((idx = indicePuzle) => {
     const n = PUZLES_NONOGRAMA[idx].solucion.length;
     setTablero(Array.from({ length: n }, () => Array(n).fill(0)));
+    setPuzleRegistrado(false);
   }, [indicePuzle]);
 
   useEffect(() => {
@@ -107,6 +109,15 @@ export default function Nonograma({ alVolver }) {
   const resuelto = puzle.solucion.every((fila, f) =>
     fila.every((esperado, c) => (esperado === 1 ? tablero[f][c] === 1 : tablero[f][c] !== 1))
   );
+
+  useEffect(() => {
+    if (resuelto && !puzleRegistrado) {
+      setPuzleRegistrado(true);
+      if (typeof onCompletarNivel === 'function') {
+        onCompletarNivel(indicePuzle + 1);
+      }
+    }
+  }, [resuelto, puzleRegistrado, onCompletarNivel, indicePuzle]);
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-6 flex flex-col items-center">

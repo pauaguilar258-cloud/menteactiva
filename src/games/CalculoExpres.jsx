@@ -64,7 +64,7 @@ function generarReto(dificultad) {
   };
 }
 
-export default function CalculoExpres({ alVolver }) {
+export default function CalculoExpres({ alVolver, onCompletarNivel }) {
   const [dificultad, setDificultad] = useState('dificil');
   const [reto, setReto] = useState(() => generarReto('dificil'));
   const [fichas, setFichas] = useState(reto.fichas);
@@ -153,6 +153,10 @@ export default function CalculoExpres({ alVolver }) {
 
     if (resultado === reto.objetivo) {
       setGanado(true);
+      const mapaNivel = { normal: 1, dificil: 2, experto: 3 };
+      if (typeof onCompletarNivel === 'function') {
+        onCompletarNivel(mapaNivel[dificultad] || 1);
+      }
     }
   };
 
@@ -337,7 +341,7 @@ export default function CalculoExpres({ alVolver }) {
               <div className="text-xs font-bold text-amber-900 mb-1.5">Una forma de llegar a {reto.objetivo}:</div>
               {reto.solucion.map((linea, i) => (
                 <div key={i} className="text-xs font-mono text-amber-800">
-                  • {linea}
+- {linea}
                 </div>
               ))}
             </div>

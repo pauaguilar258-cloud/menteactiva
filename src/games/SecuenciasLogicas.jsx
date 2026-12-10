@@ -146,7 +146,7 @@ function generarSecuencia(dificultad) {
   }
 }
 
-export default function SecuenciasLogicas({ alVolver }) {
+export default function SecuenciasLogicas({ alVolver, onCompletarNivel }) {
   const [dificultad, setDificultad] = useState('dificil');
   const [reto, setReto] = useState(() => generarSecuencia('dificil'));
   const [valorUsuario, setValorUsuario] = useState('');
@@ -174,6 +174,10 @@ export default function SecuenciasLogicas({ alVolver }) {
     if (num === reto.respuesta) {
       setEstado('acertado');
       setRacha(r => r + 1);
+      const mapaNivel = { medio: 1, dificil: 2, experto: 3 };
+      if (typeof onCompletarNivel === 'function') {
+        onCompletarNivel(mapaNivel[dificultad] || 2);
+      }
     } else {
       setEstado('fallado');
       setRacha(0);

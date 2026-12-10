@@ -52,7 +52,7 @@ function cifrarFrase(textoLimpio) {
   return { textoCifrado, mapaCifrado };
 }
 
-export default function Criptograma({ alVolver }) {
+export default function Criptograma({ alVolver, onCompletarNivel }) {
   const [indiceFrase, setIndiceFrase] = useState(0);
   const fraseActual = FRASES_CRIPTOGRAMA[indiceFrase];
 
@@ -61,12 +61,14 @@ export default function Criptograma({ alVolver }) {
   const [asignaciones, setAsignaciones] = useState({});
   const [letraCifradaActiva, setLetraCifradaActiva] = useState(null);
   const [mostrarPista, setMostrarPista] = useState(false);
+  const [retoRegistrado, setRetoRegistrado] = useState(false);
 
   const iniciarReto = useCallback((idx = indiceFrase) => {
     const nueva = cifrarFrase(FRASES_CRIPTOGRAMA[idx].texto);
     setCifradoData(nueva);
     setAsignaciones({});
     setMostrarPista(false);
+    setRetoRegistrado(false);
 
     // Seleccionar automáticamente la primera letra cifrada disponible
     const primera = [...nueva.textoCifrado].find(ch => /[A-ZÑ]/.test(ch)) || null;
@@ -115,6 +117,15 @@ export default function Criptograma({ alVolver }) {
     .join('');
 
   const resuelto = textoDescifrado === fraseActual.texto;
+
+  useEffect(() => {
+    if (resuelto && !retoRegistrado) {
+      setRetoRegistrado(true);
+      if (typeof onCompletarNivel === 'function') {
+        onCompletarNivel(indiceFrase + 1);
+      }
+    }
+  }, [resuelto, retoRegistrado, onCompletarNivel, indiceFrase]);
 
   // Dividimos el texto cifrado en palabras para que no se rompan mal en líneas
   const palabrasCifradas = cifradoData.textoCifrado.split(' ');

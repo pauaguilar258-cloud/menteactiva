@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   BookOpen, Grid3X3, Layers, Hexagon, Calculator,
   Search, Clock, FileQuestion, BrainCircuit, TrendingUp,
-  KeyRound, GitCommitHorizontal, LayoutGrid, Scale, ListChecks
+  KeyRound, GitCommitHorizontal, LayoutGrid, Scale, ListChecks,
+  BarChart3, User
 } from 'lucide-react';
 import PalabraSecreta from './games/PalabraSecreta';
 import ConexionPalabras from './games/ConexionPalabras';
@@ -18,6 +19,14 @@ import EscaleraPalabras from './games/EscaleraPalabras';
 import Nonograma from './games/Nonograma';
 import EstimacionRapida from './games/EstimacionRapida';
 import ReglasDeduccion from './games/ReglasDeduccion';
+import Estadisticas from './components/Estadisticas';
+import {
+  cargarEstadoProgreso,
+  calcularResumenUsuario,
+  registrarNivelCompletado,
+  registrarPartidaJugada,
+  CATALOGO_PROGRESO
+} from './utils/progreso.jsx';
 
 const CATALOGO_JUEGOS = [
   {
@@ -136,13 +145,82 @@ const CATALOGO_JUEGOS = [
 
 export default function App() {
   const [juegoActivo, setJuegoActivo] = useState(null);
+  const [verEstadisticas, setVerEstadisticas] = useState(false);
+  const [estadoProgreso, setEstadoProgreso] = useState(() => cargarEstadoProgreso());
+
+  useEffect(() => {
+    setEstadoProgreso(cargarEstadoProgreso());
+  }, [verEstadisticas, juegoActivo]);
+
+  useEffect(() => {
+    const onNivelCompletado = (e) => {
+      const { idJuego, nivel } = e.detail || {};
+      if (!idJuego) return;
+      const actualizado = registrarNivelCompletado(idJuego, nivel, CATALOGO_PROGRESO);
+      setEstadoProgreso(actualizado);
+    };
+
+    const onPartidaJugada = (e) => {
+      const { idJuego } = e.detail || {};
+      if (!idJuego) return;
+      const actualizado = registrarPartidaJugada(idJuego, CATALOGO_PROGRESO);
+      setEstadoProgreso(actualizado);
+    };
+
+    window.addEventListener('menteactiva:nivel-completado', onNivelCompletado);
+    window.addEventListener('menteactiva:partida-jugada', onPartidaJugada);
+    return () => {
+      window.removeEventListener('menteactiva:nivel-completado', onNivelCompletado);
+      window.removeEventListener('menteactiva:partida-jugada', onPartidaJugada);
+    };
+  }, []);
+
+  const listaConNiveles = CATALOGO_JUEGOS.map((j) => {
+    const meta = CATALOGO_PROGRESO.find((item) => item.id === j.id);
+    return {
+      ...j,
+      totalNiveles: meta?.totalNiveles || 3
+    };
+  });
+
+  const resumen = calcularResumenUsuario(estadoProgreso, listaConNiveles);
+  const mapaDetalle = Object.fromEntries(resumen.detalle.map((d) => [d.id, d]));
+
+  const abrirJuego = (idJuego) => {
+    const actualizado = registrarPartidaJugada(idJuego, listaConNiveles);
+    setEstadoProgreso(actualizado);
+    setVerEstadisticas(false);
+    setJuegoActivo(idJuego);
+  };
+
+  const completarNivelJuego = (idJuego, nivel = null) => {
+    const actualizado = registrarNivelCompletado(idJuego, nivel, listaConNiveles);
+    setEstadoProgreso(actualizado);
+  };
+
+  const registrarPartidaJuego = (idJuego) => {
+    const actualizado = registrarPartidaJugada(idJuego, listaConNiveles);
+    setEstadoProgreso(actualizado);
+  };
+
+  const irAPortada = () => {
+    setJuegoActivo(null);
+    setVerEstadisticas(false);
+  };
+
+  const propsComunesJuego = (idJuego) => ({
+    alVolver: irAPortada,
+    onCompletarNivel: (nivel) => completarNivelJuego(idJuego, nivel),
+    onRegistrarPartida: () => registrarPartidaJuego(idJuego)
+  });
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
       <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
           <button
-            onClick={() => setJuegoActivo(null)}
+            type="button"
+            onClick={irAPortada}
             className="flex items-center gap-2.5 cursor-pointer"
           >
             <div className="bg-indigo-600 p-2 rounded-xl text-white">
@@ -156,44 +234,66 @@ export default function App() {
             </div>
           </button>
 
-          <span className="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
-            14 Juegos activos
-          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setJuegoActivo(null);
+                setVerEstadisticas(true);
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 cursor-pointer"
+            >
+              <BarChart3 className="w-4 h-4" />
+              <span>Estadísticas</span>
+            </button>
+
+            <span className="hidden sm:inline-block text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
+              14 Juegos activos
+            </span>
+          </div>
         </div>
       </header>
 
       <main>
-        {juegoActivo === 'palabra-secreta' ? (
-          <PalabraSecreta alVolver={() => setJuegoActivo(null)} />
+        {verEstadisticas ? (
+          <Estadisticas
+            estadoProgreso={estadoProgreso}
+            setEstadoProgreso={setEstadoProgreso}
+            listaJuegos={listaConNiveles}
+            alVolver={() => setVerEstadisticas(false)}
+            alAbrirJuego={abrirJuego}
+          />
+        ) : juegoActivo === 'palabra-secreta' ? (
+          <PalabraSecreta {...propsComunesJuego('palabra-secreta')} />
         ) : juegoActivo === 'conexiones' ? (
-          <ConexionPalabras alVolver={() => setJuegoActivo(null)} />
+          <ConexionPalabras {...propsComunesJuego('conexiones')} />
         ) : juegoActivo === 'cifras' ? (
-          <CalculoExpres alVolver={() => setJuegoActivo(null)} />
+          <CalculoExpres {...propsComunesJuego('cifras')} />
         ) : juegoActivo === 'sudoku' ? (
-          <Sudoku alVolver={() => setJuegoActivo(null)} />
+          <Sudoku {...propsComunesJuego('sudoku')} />
         ) : juegoActivo === 'panal' ? (
-          <PanalLetras alVolver={() => setJuegoActivo(null)} />
+          <PanalLetras {...propsComunesJuego('panal')} />
         ) : juegoActivo === 'timeline' ? (
-          <LineaTiempo alVolver={() => setJuegoActivo(null)} />
+          <LineaTiempo {...propsComunesJuego('timeline')} />
         ) : juegoActivo === 'sopa' ? (
-          <SopaLetras alVolver={() => setJuegoActivo(null)} />
+          <SopaLetras {...propsComunesJuego('sopa')} />
         ) : juegoActivo === 'autodefinido' ? (
-          <MiniCrucigrama alVolver={() => setJuegoActivo(null)} />
+          <MiniCrucigrama {...propsComunesJuego('autodefinido')} />
         ) : juegoActivo === 'secuencias' ? (
-          <SecuenciasLogicas alVolver={() => setJuegoActivo(null)} />
+          <SecuenciasLogicas {...propsComunesJuego('secuencias')} />
         ) : juegoActivo === 'criptograma' ? (
-          <Criptograma alVolver={() => setJuegoActivo(null)} />
+          <Criptograma {...propsComunesJuego('criptograma')} />
         ) : juegoActivo === 'escalera' ? (
-          <EscaleraPalabras alVolver={() => setJuegoActivo(null)} />
+          <EscaleraPalabras {...propsComunesJuego('escalera')} />
         ) : juegoActivo === 'nonograma' ? (
-          <Nonograma alVolver={() => setJuegoActivo(null)} />
+          <Nonograma {...propsComunesJuego('nonograma')} />
         ) : juegoActivo === 'estimacion' ? (
-          <EstimacionRapida alVolver={() => setJuegoActivo(null)} />
+          <EstimacionRapida {...propsComunesJuego('estimacion')} />
         ) : juegoActivo === 'deduccion' ? (
-          <ReglasDeduccion alVolver={() => setJuegoActivo(null)} />
+          <ReglasDeduccion {...propsComunesJuego('deduccion')} />
         ) : (
           <div className="max-w-5xl mx-auto px-4 py-10">
-            <div className="text-center max-w-2xl mx-auto mb-10">
+            <div className="text-center max-w-2xl mx-auto mb-8">
               <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mb-3">
                 Entrena tu mente jugando
               </h2>
@@ -202,13 +302,44 @@ export default function App() {
               </p>
             </div>
 
+            {/* Barra de progreso global y usuario */}
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 mb-8 shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div className="flex items-center gap-2 text-sm font-bold text-slate-800">
+                  <User className="w-4 h-4 text-indigo-600" />
+                  <span>{resumen.usuario}</span>
+                  <span className="text-slate-400">·</span>
+                  <span className="text-slate-600 font-semibold">
+                    {resumen.juegosCompletados} de {resumen.totalActividades} juegos completados
+                  </span>
+                </div>
+                <span className="text-sm font-black text-indigo-600">
+                  {resumen.porcentaje}% ({resumen.nivelesSuperados}/{resumen.nivelesTotales} niveles)
+                </span>
+              </div>
+
+              <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+                <div
+                  className="h-full bg-indigo-600 transition-all duration-300 rounded-full"
+                  style={{ width: `${resumen.porcentaje}%` }}
+                />
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {CATALOGO_JUEGOS.map((juego) => {
+              {listaConNiveles.map((juego) => {
                 const Icono = juego.icono;
+                const prog = mapaDetalle[juego.id] || {
+                  superados: 0,
+                  totalNiveles: juego.totalNiveles,
+                  porcentaje: 0,
+                  completado: false
+                };
+
                 return (
                   <div
                     key={juego.id}
-                    onClick={() => setJuegoActivo(juego.id)}
+                    onClick={() => abrirJuego(juego.id)}
                     className="bg-white rounded-2xl border border-slate-200 hover:border-indigo-400 hover:shadow-md p-5 flex flex-col justify-between transition-all cursor-pointer"
                   >
                     <div>
@@ -224,14 +355,38 @@ export default function App() {
                       <h3 className="font-bold text-lg text-slate-900 mb-1.5">
                         {juego.titulo}
                       </h3>
-                      <p className="text-sm text-slate-600 leading-relaxed mb-5">
+                      <p className="text-sm text-slate-600 leading-relaxed mb-4">
                         {juego.descripcion}
                       </p>
                     </div>
 
-                    <button className="w-full py-2.5 bg-slate-900 hover:bg-indigo-600 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer">
-                      Jugar ahora
-                    </button>
+                    <div>
+                      <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
+                        <span>
+                          {prog.completado
+                            ? 'Completado'
+                            : `Nivel ${prog.superados}/${prog.totalNiveles}`}
+                        </span>
+                        <span className={prog.completado ? 'text-emerald-600' : 'text-indigo-600'}>
+                          {prog.porcentaje}%
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-4">
+                        <div
+                          className={`h-full transition-all duration-300 rounded-full ${
+                            prog.completado ? 'bg-emerald-500' : 'bg-indigo-500'
+                          }`}
+                          style={{ width: `${prog.porcentaje}%` }}
+                        />
+                      </div>
+
+                      <button
+                        type="button"
+                        className="w-full py-2.5 bg-slate-900 hover:bg-indigo-600 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer"
+                      >
+                        Jugar ahora
+                      </button>
+                    </div>
                   </div>
                 );
               })}

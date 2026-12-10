@@ -137,7 +137,7 @@ function obtenerLineaEntreCeldas(inicio, fin) {
   return linea;
 }
 
-export default function SopaLetras({ alVolver }) {
+export default function SopaLetras({ alVolver, onCompletarNivel }) {
   const [indiceTema, setIndiceTema] = useState(0);
   const temaActual = TEMAS_SOPA[indiceTema];
 
@@ -146,12 +146,14 @@ export default function SopaLetras({ alVolver }) {
   const [celdasActuales, setCeldasActuales] = useState([]);
   const [encontradas, setEncontradas] = useState([]);
   const [modoDefiniciones, setModoDefiniciones] = useState(false);
+  const [temaRegistrado, setTemaRegistrado] = useState(false);
 
   const reiniciar = useCallback((idx = indiceTema) => {
     setTablero(generarCuadricula(TEMAS_SOPA[idx].items));
     setInicioSeleccion(null);
     setCeldasActuales([]);
     setEncontradas([]);
+    setTemaRegistrado(false);
   }, [indiceTema]);
 
   useEffect(() => {
@@ -204,6 +206,15 @@ export default function SopaLetras({ alVolver }) {
   );
 
   const completado = encontradas.length === tablero.colocadas.length && tablero.colocadas.length > 0;
+
+  useEffect(() => {
+    if (completado && !temaRegistrado) {
+      setTemaRegistrado(true);
+      if (typeof onCompletarNivel === 'function') {
+        onCompletarNivel(indiceTema + 1);
+      }
+    }
+  }, [completado, temaRegistrado, onCompletarNivel, indiceTema]);
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-6 flex flex-col items-center">
