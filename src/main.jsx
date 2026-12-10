@@ -10,9 +10,20 @@ createRoot(document.getElementById('root')).render(
 );
 
 if ('serviceWorker' in navigator) {
+  let recargandoPorActualizacion = false;
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (recargandoPorActualizacion) return;
+    recargandoPorActualizacion = true;
+    window.location.reload();
+  });
+
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch((err) => {
-      console.error('Error al registrar el Service Worker:', err);
-    });
+    navigator.serviceWorker
+      .register('/sw.js')
+      .then((reg) => reg.update())
+      .catch((err) => {
+        console.error('Error al registrar el Service Worker:', err);
+      });
   });
 }
