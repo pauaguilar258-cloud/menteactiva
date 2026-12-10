@@ -17,15 +17,46 @@ export const CATALOGO_PROGRESO = [
   { id: 'deduccion', nombre: 'Reglas y Deducción', totalNiveles: 3 }
 ];
 
+function obtenerClaveFechaLocal(fecha = new Date()) {
+  const year = fecha.getFullYear();
+  const month = String(fecha.getMonth() + 1).padStart(2, '0');
+  const day = String(fecha.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function obtenerClaveFechaAyer(fecha = new Date()) {
+  const ayer = new Date(fecha);
+  ayer.setDate(ayer.getDate() - 1);
+  return obtenerClaveFechaLocal(ayer);
+}
+
+function crearPerfilUsuario(passwordHash = null) {
+  return {
+    passwordHash,
+    juegos: {},
+    rachaActual: 0,
+    mejorRacha: 0,
+    ultimaFechaActividad: null
+  };
+}
+
+function normalizarPerfilUsuario(perfil) {
+  const base = perfil && typeof perfil === 'object' ? perfil : {};
+  return {
+    passwordHash: base.passwordHash ?? null,
+    juegos: base.juegos && typeof base.juegos === 'object' ? base.juegos : {},
+    rachaActual: Number(base.rachaActual) || 0,
+    mejorRacha: Number(base.mejorRacha) || 0,
+    ultimaFechaActividad: base.ultimaFechaActividad || null
+  };
+}
+
 function estadoInicial() {
   return {
     usuarioActivo: 'Invitado',
     sesionIniciada: false,
     usuarios: {
-      Invitado: {
-        passwordHash: null,
-        juegos: {}
-      }
+      Invitado: crearPerfilUsuario(null)
     }
   };
 }
@@ -48,13 +79,19 @@ export function cargarEstadoProgreso() {
     if (!raw) return estadoInicial();
     const parsed = JSON.parse(raw);
     if (!parsed.usuarios) return estadoInicial();
-    if (!parsed.usuarios.Invitado) {
-      parsed.usuarios.Invitado = { passwordHash: null, juegos: {} };
+
+    const usuariosNormalizados = {};
+    for (const [nombre, datos] of Object.entries(parsed.usuarios)) {
+      usuariosNormalizados[nombre] = normalizarPerfilUsuario(datos);
     }
+    if (!usuariosNormalizados.Invitado) {
+      usuariosNormalizados.Invitado = crearPerfilUsuario(null);
+    }
+
     return {
       usuarioActivo: parsed.usuarioActivo || 'Invitado',
       sesionIniciada: Boolean(parsed.sesionIniciada),
-      usuarios: parsed.usuarios
+      usuarios: usuariosNormalizados
     };
   } catch {
     return estadoInicial();
@@ -88,10 +125,7 @@ export async function registrarUsuarioConPassword(nombre, password) {
   }
 
   const passwordHash = await hashPassword(clave);
-  estado.usuarios[limpio] = {
-    passwordHash,
-    juegos: {}
-  };
+  estado.usuarios[limpio] = crearPerfilUsuario(passwordHash);
   estado.usuarioActivo = limpio;
   estado.sesionIniciada = true;
   guardarEstadoProgreso(estado);
@@ -143,10 +177,32 @@ export function cerrarSesionUsuario() {
   return estado;
 }
 
+function actualizarRachaEnPerfil(perfil, ahora = new Date()) {
+  const hoy = obtenerClaveFechaLocal(ahora);
+  const ayer = obtenerClaveFechaAyer(ahora);
+  const normalizado = normalizarPerfilUsuario(perfil);
+
+  if (normalizado.ultimaFechaActividad === hoy) {
+    return normalizado;
+  }
+
+  const nuevaRacha =
+    normalizado.ultimaFechaActividad === ayer
+      ? Math.max(1, normalizado.rachaActual + 1)
+      : 1;
+
+  return {
+    ...normalizado,
+    rachaActual: nuevaRacha,
+    mejorRacha: Math.max(normalizado.mejorRacha, nuevaRacha),
+    ultimaFechaActividad: hoy
+  };
+}
+
 function asegurarRegistroJuego(estado, idJuego, listaJuegos = CATALOGO_PROGRESO) {
   const user = estado.usuarioActivo || 'Invitado';
   if (!estado.usuarios[user]) {
-    estado.usuarios[user] = { passwordHash: null, juegos: {} };
+    estado.usuarios[user] = crearPerfilUsuario(null);
   }
   const metaJuego = listaJuegos.find((j) => j.id === idJuego);
   const totalNiveles = metaJuego?.totalNiveles || 3;
@@ -166,12 +222,19 @@ function asegurarRegistroJuego(estado, idJuego, listaJuegos = CATALOGO_PROGRESO)
 export function registrarPartidaJugada(idJuego, listaJuegos = CATALOGO_PROGRESO) {
   const estado = cargarEstadoProgreso();
   const { user, totalNiveles, actual } = asegurarRegistroJuego(estado, idJuego, listaJuegos);
+  const perfilConRacha = actualizarRachaEnPerfil(estado.usuarios[user]);
 
-  estado.usuarios[user].juegos[idJuego] = {
-    ...actual,
-    totalNiveles,
-    partidas: (actual.partidas || 0) + 1,
-    ultimaActualizacion: new Date().toISOString()
+  estado.usuarios[user] = {
+    ...perfilConRacha,
+    juegos: {
+      ...perfilConRacha.juegos,
+      [idJuego]: {
+        ...actual,
+        totalNiveles,
+        partidas: (actual.partidas || 0) + 1,
+        ultimaActualizacion: new Date().toISOString()
+      }
+    }
   };
 
   guardarEstadoProgreso(estado);
@@ -185,6 +248,7 @@ export function registrarNivelCompletado(
 ) {
   const estado = cargarEstadoProgreso();
   const { user, totalNiveles, actual } = asegurarRegistroJuego(estado, idJuego, listaJuegos);
+  const perfilConRacha = actualizarRachaEnPerfil(estado.usuarios[user]);
 
   const setNiveles = new Set(actual.nivelesCompletados || []);
 
@@ -202,22 +266,49 @@ export function registrarNivelCompletado(
   const nivelesArray = Array.from(setNiveles).sort((a, b) => a - b);
   const completado = nivelesArray.length >= totalNiveles;
 
-  estado.usuarios[user].juegos[idJuego] = {
-    nivelesCompletados: nivelesArray,
-    totalNiveles,
-    partidas: (actual.partidas || 0) + 1,
-    victorias: (actual.victorias || 0) + 1,
-    completado,
-    ultimaActualizacion: new Date().toISOString()
+  estado.usuarios[user] = {
+    ...perfilConRacha,
+    juegos: {
+      ...perfilConRacha.juegos,
+      [idJuego]: {
+        nivelesCompletados: nivelesArray,
+        totalNiveles,
+        partidas: (actual.partidas || 0) + 1,
+        victorias: (actual.victorias || 0) + 1,
+        completado,
+        ultimaActualizacion: new Date().toISOString()
+      }
+    }
   };
 
   guardarEstadoProgreso(estado);
   return estado;
 }
 
+export function obtenerRetoDelDia(listaJuegos = CATALOGO_PROGRESO, fecha = new Date()) {
+  if (!listaJuegos.length) return null;
+  const clave = obtenerClaveFechaLocal(fecha);
+  let hash = 0;
+  for (let i = 0; i < clave.length; i += 1) {
+    hash = (hash * 31 + clave.charCodeAt(i)) >>> 0;
+  }
+  const indice = hash % listaJuegos.length;
+  return {
+    fecha: clave,
+    juego: listaJuegos[indice]
+  };
+}
+
 export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) {
   const user = estado.usuarioActivo || 'Invitado';
-  const datosUser = estado.usuarios[user] || { juegos: {} };
+  const datosUser = normalizarPerfilUsuario(estado.usuarios[user]);
+  const hoy = obtenerClaveFechaLocal();
+  const ayer = obtenerClaveFechaAyer();
+
+  const rachaActiva =
+    datosUser.ultimaFechaActividad === hoy || datosUser.ultimaFechaActividad === ayer
+      ? datosUser.rachaActual
+      : 0;
 
   let juegosCompletados = 0;
   let nivelesSuperados = 0;
@@ -231,6 +322,9 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
     const superados = Math.min(info?.nivelesCompletados?.length || 0, totalNiveles);
     const completado = Boolean(info?.completado || superados >= totalNiveles);
     const porcentajeJuego = Math.round((superados / totalNiveles) * 100);
+    const jugadoHoy =
+      typeof info?.ultimaActualizacion === 'string' &&
+      obtenerClaveFechaLocal(new Date(info.ultimaActualizacion)) === hoy;
 
     nivelesTotales += totalNiveles;
     nivelesSuperados += superados;
@@ -247,6 +341,7 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
       porcentaje: porcentajeJuego,
       partidas: info?.partidas || 0,
       victorias: info?.victorias || 0,
+      jugadoHoy,
       ultimaActualizacion: info?.ultimaActualizacion || null
     };
   });
@@ -263,6 +358,9 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
     nivelesTotales,
     partidasTotales,
     victoriasTotales,
+    rachaActual: rachaActiva,
+    mejorRacha: Math.max(datosUser.mejorRacha, rachaActiva),
+    jugadoHoy: datosUser.ultimaFechaActividad === hoy,
     porcentaje: Math.min(100, Math.max(0, porcentaje)),
     detalle
   };
