@@ -22,27 +22,27 @@ function calcularPuntosRanking(resumen, totalInsigniasDesbloqueadas) {
 function BadgePuesto({ puesto }) {
   if (puesto === 1) {
     return (
-      <span className="inline-flex items-center justify-center w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 border border-amber-300 font-black">
+      <span className="inline-flex items-center justify-center w-9 h-9 rounded-2xl bg-[#F4E1B8] text-[#8A470A] border border-[#D9B675] font-black">
         <Crown className="w-4 h-4" />
       </span>
     );
   }
   if (puesto === 2) {
     return (
-      <span className="inline-flex items-center justify-center w-9 h-9 rounded-2xl bg-slate-200 text-slate-800 border border-slate-300 font-black">
+      <span className="inline-flex items-center justify-center w-9 h-9 rounded-2xl bg-[#E5DEC9] text-[#4A3B2C] border border-[#C7B99E] font-black">
         <Medal className="w-4 h-4" />
       </span>
     );
   }
   if (puesto === 3) {
     return (
-      <span className="inline-flex items-center justify-center w-9 h-9 rounded-2xl bg-orange-100 text-orange-800 border border-orange-300 font-black">
+      <span className="inline-flex items-center justify-center w-9 h-9 rounded-2xl bg-[#EAD2BE] text-[#7D3E18] border border-[#CFA989] font-black">
         <Medal className="w-4 h-4" />
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center justify-center w-9 h-9 rounded-2xl bg-slate-100 text-slate-700 font-extrabold text-xs">
+    <span className="inline-flex items-center justify-center w-9 h-9 rounded-2xl bg-[#EAE0CE] text-[#5E493A] border border-[#D4C2A6] font-extrabold text-xs">
       #{puesto}
     </span>
   );
@@ -140,18 +140,18 @@ export default function RankingOnline({
           <button
             type="button"
             onClick={alVolver}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-slate-300 text-xs font-bold text-slate-700 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F6EFE2] border border-[#D4C2A6] hover:bg-[#EFE4D2] text-xs font-bold text-[#2B1D14] cursor-pointer transition-colors"
           >
             <ArrowLeft className="w-4 h-4" /> Volver
           </button>
           <div>
             <div className="flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-amber-500" />
-              <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+              <Trophy className="w-5 h-5 text-[#B45309]" />
+              <h2 className="text-xl sm:text-2xl font-extrabold text-[#2B1D14]">
                 Ranking de Jugadores Online
               </h2>
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#6F5949]">
               Clasificación global sincronizada con cuentas de El hiper foco de Nes
             </p>
           </div>
@@ -161,7 +161,7 @@ export default function RankingOnline({
           type="button"
           onClick={() => void cargarRanking()}
           disabled={cargando}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-bold cursor-pointer"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#7E492B] hover:bg-[#65381F] disabled:opacity-60 text-[#F7F0E2] text-xs font-bold cursor-pointer transition-colors"
         >
           <RefreshCw className={`w-4 h-4 ${cargando ? 'animate-spin' : ''}`} />
           <span>{cargando ? 'Actualizando...' : 'Actualizar ranking'}</span>
@@ -170,19 +170,19 @@ export default function RankingOnline({
 
       {/* Tu posición actual si tienes sesión iniciada */}
       {miPosicion && (
-        <div className="bg-gradient-to-r from-amber-50 to-indigo-50 border border-indigo-200/80 rounded-2xl p-4 mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-gradient-to-r from-[#F2E3C6] to-[#EAD7BE] border border-[#CFAF82] rounded-3xl p-4 mb-6 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
           <div className="flex items-center gap-2.5">
-            <UserCheck className="w-5 h-5 text-indigo-600 shrink-0" />
+            <UserCheck className="w-5 h-5 text-[#7E492B] shrink-0" />
             <div>
-              <p className="text-xs font-bold text-indigo-900">
+              <p className="text-xs font-bold text-[#6E4728]">
                 Tu posición en la clasificación general
               </p>
-              <p className="text-sm font-extrabold text-slate-900">
+              <p className="text-sm font-extrabold text-[#2B1D14]">
                 Puesto #{miPosicion.puesto} · {miPosicion.usuario} ({miPosicion.puntos} pts)
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-3 text-xs font-bold text-slate-700">
+          <div className="flex items-center gap-3 text-xs font-bold text-[#4A3525]">
             <span>{miPosicion.resumen.nivelesSuperados} niveles</span>
             <span>·</span>
             <span>{miPosicion.totalInsignias}/{miPosicion.totalPosiblesInsignias} insignias</span>
@@ -191,24 +191,24 @@ export default function RankingOnline({
       )}
 
       {/* Filtros y buscador */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-[#F6EFE2] border border-[#D4C2A6] rounded-3xl p-4 sm:p-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
         <div className="relative flex-1 max-w-sm">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#7D6655] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Buscar jugador..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:border-indigo-500"
+            className="w-full pl-9 pr-3 py-2 rounded-xl bg-[#EFE4D2] border border-[#D4C2A6] text-xs sm:text-sm text-[#2B1D14] placeholder:text-[#8E7868] focus:outline-none focus:border-[#8C5230]"
           />
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-slate-500">Ordenar por:</span>
+          <span className="text-xs font-bold text-[#6F5949]">Ordenar por:</span>
           <select
             value={criterio}
             onChange={(e) => setCriterio(e.target.value)}
-            className="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 bg-white focus:outline-none focus:border-indigo-500"
+            className="px-3 py-2 rounded-xl border border-[#D4C2A6] text-xs font-bold text-[#2B1D14] bg-[#EFE4D2] focus:outline-none focus:border-[#8C5230]"
           >
             <option value="puntos">Puntuación total</option>
             <option value="niveles">Niveles superados</option>
@@ -219,24 +219,24 @@ export default function RankingOnline({
       </div>
 
       {error && (
-        <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-2xl p-4 mb-6 text-xs sm:text-sm font-medium">
+        <div className="bg-[#F5E0DC] border border-[#D99B91] text-[#6E231B] rounded-2xl p-4 mb-6 text-xs sm:text-sm font-medium">
           {error}
         </div>
       )}
 
       {/* Lista de jugadores */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5">
+      <div className="bg-[#F6EFE2] border border-[#D4C2A6] rounded-3xl p-4 sm:p-5 shadow-2xs">
         {cargando ? (
-          <p className="text-sm text-slate-500 text-center py-10">
+          <p className="text-sm text-[#6F5949] text-center py-10">
             Cargando clasificación online...
           </p>
         ) : clasificacionFiltrada.length === 0 ? (
           <div className="text-center py-10 space-y-2">
-            <Sparkles className="w-7 h-7 text-indigo-500 mx-auto" />
-            <p className="text-sm font-bold text-slate-800">
+            <Sparkles className="w-7 h-7 text-[#8C5230] mx-auto" />
+            <p className="text-sm font-bold text-[#2B1D14]">
               Aún no hay jugadores registrados en el ranking online.
             </p>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-[#6F5949]">
               Crea una cuenta en Estadísticas y juega partidas para aparecer en la tabla.
             </p>
           </div>
@@ -253,35 +253,35 @@ export default function RankingOnline({
                   key={jugador.usuario}
                   className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 transition-colors ${
                     esYo
-                      ? 'bg-indigo-50/70 border-indigo-300'
+                      ? 'bg-[#EAD9BE] border-[#B6895B]'
                       : jugador.puesto === 1
-                        ? 'bg-amber-50/40 border-amber-200'
-                        : 'bg-slate-50/60 border-slate-200'
+                        ? 'bg-[#F2E3C4] border-[#D4B379]'
+                        : 'bg-[#EFE4D2] border-[#D4C2A6]'
                   }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <BadgePuesto puesto={jugador.puesto} />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-extrabold text-sm sm:text-base text-slate-900 truncate">
+                        <span className="font-extrabold text-sm sm:text-base text-[#2B1D14] truncate">
                           {jugador.usuario}
                         </span>
                         {esYo && (
-                          <span className="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold uppercase">
+                          <span className="px-2 py-0.5 rounded-full bg-[#7E492B] text-[#F7F0E2] text-[10px] font-extrabold uppercase">
                             Tú
                           </span>
                         )}
                       </div>
-                      <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 mt-1">
-                        <span className="font-bold text-indigo-700">
+                      <div className="flex flex-wrap items-center gap-3 text-xs text-[#634F41] mt-1">
+                        <span className="font-bold text-[#7E492B]">
                           {jugador.resumen.nivelesSuperados} niveles
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          <Flame className="w-3.5 h-3.5 text-amber-500" />
+                          <Flame className="w-3.5 h-3.5 text-[#C86D0A]" />
                           Racha {jugador.resumen.rachaActual}d (récord {jugador.resumen.mejorRacha}d)
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          <Award className="w-3.5 h-3.5 text-violet-600" />
+                          <Award className="w-3.5 h-3.5 text-[#6E5D8C]" />
                           {jugador.totalInsignias}/{jugador.totalPosiblesInsignias} insignias
                         </span>
                       </div>
@@ -289,10 +289,10 @@ export default function RankingOnline({
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className="text-lg sm:text-xl font-black text-slate-900 block leading-none">
+                    <span className="text-lg sm:text-xl font-black text-[#2B1D14] block leading-none">
                       {jugador.puntos}
                     </span>
-                    <span className="text-[11px] font-bold text-slate-500">
+                    <span className="text-[11px] font-bold text-[#6F5949]">
                       puntos
                     </span>
                   </div>

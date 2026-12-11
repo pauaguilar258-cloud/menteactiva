@@ -1,15 +1,18 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
-  ArrowLeft, UserPlus, LogIn, LogOut, Trophy, Flame, CheckCircle2,
-  Play, ShieldCheck, KeyRound, Lock, Eye, EyeOff, Award,
-  Compass, Zap, LayoutGrid, Sparkles, Medal, Crown
+  ArrowLeft, User, Flame, Trophy, Award, Lock, Unlock,
+  LogOut, UserPlus, LogIn, Sparkles, CheckCircle2, Play,
+  Shield, Compass, Zap, LayoutGrid, Medal, Crown
 } from 'lucide-react';
 import {
+  NIVELES_POR_JUEGO,
+  calcularResumenUsuario,
+  calcularInsigniasUsuario,
   registrarUsuarioConPassword,
   iniciarSesionConPassword,
   cerrarSesionUsuario,
-  calcularResumenUsuario,
-  calcularInsigniasUsuario,
+  marcarInsigniasComoNotificadas,
+  obtenerRetoDelDia,
   CATALOGO_PROGRESO
 } from '../utils/progreso.jsx';
 
@@ -24,11 +27,6 @@ const ICONOS_INSIGNIA = {
   Crown
 };
 
-function IconoInsignia({ nombre, className }) {
-  const Icono = ICONOS_INSIGNIA[nombre] || Award;
-  return <Icono className={className} />;
-}
-
 export default function Estadisticas({
   estadoProgreso,
   setEstadoProgreso,
@@ -37,12 +35,11 @@ export default function Estadisticas({
   alAbrirJuego,
   alAbrirAdmin
 }) {
-  const [modoAuth, setModoAuth] = useState('login');
-  const [nombreInput, setNombreInput] = useState('');
-  const [passwordInput, setPasswordInput] = useState('');
-  const [mostrarPassword, setMostrarPassword] = useState(false);
+  const [modoAuth, setModoAuth] = useState('login'); // 'login' | 'register'
+  const [nombreUsuario, setNombreUsuario] = useState('');
+  const [password, setPassword] = useState('');
   const [mensajeAuth, setMensajeAuth] = useState(null);
-  const [enviandoAuth, setEnviandoAuth] = useState(false);
+  const [cargandoAuth, setCargandoAuth] = useState(false);
 
   const resumen = useMemo(
     () => calcularResumenUsuario(estadoProgreso, listaJuegos),
@@ -55,322 +52,440 @@ export default function Estadisticas({
   );
 
   const insigniasDesbloqueadas = useMemo(
-    () => insignias.filter((i) => i.desbloqueada).length,
+    () => insignias.filter((i) => i.desbloqueada),
     [insignias]
   );
 
-  const handleSubmitAuth = async (e) => {
+  const insigniasRecientes = useMemo(() => {
+    const notificadas = new Set(resumen.insigniasNotificadas || []);
+    return insigniasDesbloqueadas.filter((i) => !notificadas.has(i.id));
+  }, [insigniasDesbloqueadas, resumen.insigniasNotificadas]);
+
+  const retoDiario = useMemo(
+    () => obtenerRetoDelDia(listaJuegos),
+    [listaJuegos]
+  );
+
+  useEffect(() => {
+    if (insigniasRecientes.length > 0) {
+      const ids = insigniasRecientes.map((i) => i.id);
+      const actualizado = marcarInsigniasComoNotificadas(estadoProgreso, ids);
+      setEstadoProgreso(actualizado);
+    }
+  }, [insigniasRecientes, estadoProgreso, setEstadoProgreso]);
+
+  const manejarAuth = async (e) => {
     e.preventDefault();
-    setEnviandoAuth(true);
     setMensajeAuth(null);
+    setCargandoAuth(true);
 
     try {
-      const resultado =
-        modoAuth === 'register'
-          ? await registrarUsuarioConPassword(nombreInput, passwordInput)
-          : await iniciarSesionConPassword(nombreInput, passwordInput);
-
-      if (!resultado.ok) {
-        setMensajeAuth({ tipo: 'error', texto: resultado.error });
-        return;
+      if (modoAuth === 'register') {
+        const res = await registrarUsuarioConPassword(nombreUsuario, password);
+        if (!res.ok) {
+          setMensajeAuth({ tipo: 'error', texto: res.error });
+          return;
+        }
+        setEstadoProgreso(res.estado);
+        setNombreUsuario('');
+        setPassword('');
+        setMensajeAuth({
+          tipo: 'ok',
+          texto: 'Cuenta creada y sincronizada en la nube.'
+        });
+      } else {
+        const res = await iniciarSesionConPassword(nombreUsuario, password);
+        if (!res.ok) {
+          setMensajeAuth({ tipo: 'error', texto: res.error });
+          return;
+        }
+        setEstadoProgreso(res.estado);
+        setNombreUsuario('');
+        setPassword('');
+        setMensajeAuth({
+          tipo: 'ok',
+          texto: 'Sesión iniciada correctamente.'
+        });
       }
-
-      setEstadoProgreso(resultado.estado);
-      setNombreInput('');
-      setPasswordInput('');
-      setMensajeAuth({
-        tipo: 'ok',
-        texto:
-          modoAuth === 'register'
-            ? `Cuenta "${resultado.estado.usuarioActivo}" creada y sincronizada.`
-            : `Sesión iniciada como "${resultado.estado.usuarioActivo}".`
-      });
     } finally {
-      setEnviandoAuth(false);
+      setCargandoAuth(false);
     }
   };
 
-  const handleCerrarSesion = () => {
+  const manejarCerrarSesion = () => {
     const actualizado = cerrarSesionUsuario();
     setEstadoProgreso(actualizado);
-    setMensajeAuth({ tipo: 'ok', texto: 'Has vuelto al modo Invitado.' });
+    setMensajeAuth(null);
   };
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <div className="max-w-5xl mx-auto px-4 py-8 space-y-6 text-[#2B1D14]">
+      {/* Cabecera */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={alVolver}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-slate-200 hover:border-slate-300 text-xs font-bold text-slate-700 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F6EFE2] border border-[#D4C2A6] hover:bg-[#EFE4D2] text-xs font-bold text-[#2B1D14] cursor-pointer transition-colors"
           >
             <ArrowLeft className="w-4 h-4" /> Volver
           </button>
           <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
+            <h2 className="text-xl sm:text-2xl font-extrabold text-[#2B1D14]">
               Estadísticas y Perfil
             </h2>
-            <p className="text-xs text-slate-500">
-              Tu avance en El hiper foco de Nes, rachas e insignias
+            <p className="text-xs text-[#6F5949]">
+              Tu progreso global, racha diaria, insignias y rendimiento por juego
             </p>
           </div>
         </div>
 
-        {alAbrirAdmin && (
+        {typeof alAbrirAdmin === 'function' && (
           <button
             type="button"
             onClick={alAbrirAdmin}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#EFE4D2] hover:bg-[#E5D7C1] border border-[#D4C2A6] text-xs font-bold text-[#4A3525] cursor-pointer transition-colors"
           >
-            <ShieldCheck className="w-4 h-4 text-amber-300" />
-            <span>Panel Admin</span>
+            <Shield className="w-4 h-4 text-[#7E492B]" />
+            <span>Panel</span>
           </button>
         )}
       </div>
 
-      {/* Tarjetas de resumen del usuario */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-500 mb-1">
-            <Trophy className="w-4 h-4 text-indigo-600" />
-            <span>Progreso global</span>
+      {/* Aviso de nuevas insignias desbloqueadas */}
+      {insigniasRecientes.length > 0 && (
+        <div className="bg-[#F2E3C4] border border-[#D4B379] rounded-3xl p-4 flex items-center gap-3 shadow-2xs">
+          <Sparkles className="w-5 h-5 text-[#A84D0B] shrink-0" />
+          <div className="text-xs sm:text-sm text-[#2B1D14]">
+            <span className="font-extrabold">¡Nueva insignia desbloqueada!: </span>
+            {insigniasRecientes.map((i) => i.titulo).join(', ')}
           </div>
-          <p className="text-2xl font-black text-slate-900">{resumen.porcentaje}%</p>
-          <p className="text-xs text-slate-500 mt-0.5">
-            {resumen.nivelesSuperados}/{resumen.nivelesTotales} niveles
-          </p>
         </div>
+      )}
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-500 mb-1">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            <span>Juegos completados</span>
-          </div>
-          <p className="text-2xl font-black text-slate-900">
-            {resumen.juegosCompletados}/{resumen.totalActividades}
-          </p>
-          <p className="text-xs text-slate-500 mt-0.5">
-            {resumen.partidasTotales} partidas jugadas
-          </p>
-        </div>
+      {/* Resumen superior + Cuenta */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div className="lg:col-span-2 bg-[#F6EFE2] border border-[#D4C2A6] rounded-3xl p-5 shadow-2xs space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-2xl bg-[#7E492B] text-[#F7F0E2] flex items-center justify-center">
+                <User className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-extrabold text-[#2B1D14]">
+                  {resumen.usuario}
+                </h3>
+                <p className="text-xs text-[#6F5949]">
+                  {resumen.sesionIniciada
+                    ? 'Cuenta activa · Progreso sincronizado en la nube'
+                    : 'Modo invitado · Guardado en este dispositivo'}
+                </p>
+              </div>
+            </div>
 
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-500 mb-1">
-            <Flame className="w-4 h-4 text-amber-500" />
-            <span>Racha diaria</span>
-          </div>
-          <p className="text-2xl font-black text-slate-900">
-            {resumen.rachaActual} {resumen.rachaActual === 1 ? 'día' : 'días'}
-          </p>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Récord: {resumen.mejorRacha} {resumen.mejorRacha === 1 ? 'día' : 'días'}
-          </p>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-2xl p-4">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-500 mb-1">
-            <Award className="w-4 h-4 text-violet-600" />
-            <span>Insignias</span>
-          </div>
-          <p className="text-2xl font-black text-slate-900">
-            {insigniasDesbloqueadas}/{insignias.length}
-          </p>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Logros desbloqueados
-          </p>
-        </div>
-      </div>
-
-      {/* Cuenta / inicio de sesión */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 mb-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-base font-extrabold text-slate-900">
-              Perfil actual: {resumen.usuario}
-            </h3>
-            <p className="text-xs text-slate-500">
-              {resumen.sesionIniciada
-                ? 'Sesión iniciada: tu progreso se guarda en este dispositivo y se sincroniza en la nube.'
-                : 'Modo Invitado: inicia sesión o crea una cuenta con contraseña para sincronizar tu avance en otros dispositivos.'}
-            </p>
+            <span className="text-sm font-black text-[#7E492B]">
+              {resumen.porcentaje}% global
+            </span>
           </div>
 
-          {resumen.sesionIniciada && (
-            <button
-              type="button"
-              onClick={handleCerrarSesion}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5" /> Cerrar sesión
-            </button>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="p-3.5 rounded-2xl bg-[#EFE4D2] border border-[#D4C2A6]">
+              <p className="text-[11px] font-bold text-[#6F5949]">Niveles superados</p>
+              <p className="text-xl font-black text-[#2B1D14] mt-0.5">
+                {resumen.nivelesSuperados}
+                <span className="text-xs font-semibold text-[#7A6454]">
+                  /{resumen.nivelesTotales}
+                </span>
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-[#EFE4D2] border border-[#D4C2A6]">
+              <p className="text-[11px] font-bold text-[#6F5949]">Racha actual</p>
+              <p className="text-xl font-black text-[#8E430E] mt-0.5 flex items-center gap-1">
+                <Flame className="w-4 h-4 text-[#C86D0A]" />
+                {resumen.rachaActual}d
+              </p>
+              <p className="text-[10px] text-[#7A6454]">Récord: {resumen.mejorRacha}d</p>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-[#EFE4D2] border border-[#D4C2A6]">
+              <p className="text-[11px] font-bold text-[#6F5949]">Juegos al 100%</p>
+              <p className="text-xl font-black text-[#2B1D14] mt-0.5">
+                {resumen.juegosCompletados}/{resumen.totalActividades}
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-[#EFE4D2] border border-[#D4C2A6]">
+              <p className="text-[11px] font-bold text-[#6F5949]">Insignias</p>
+              <p className="text-xl font-black text-[#2B1D14] mt-0.5">
+                {insigniasDesbloqueadas.length}/{insignias.length}
+              </p>
+            </div>
+          </div>
+
+          <div className="w-full h-3 bg-[#E3D6C0] rounded-full overflow-hidden border border-[#D1C0A4]">
+            <div
+              className="h-full bg-gradient-to-r from-[#A84D0B] to-[#6E8242] transition-all duration-300 rounded-full"
+              style={{ width: `${resumen.porcentaje}%` }}
+            />
+          </div>
+
+          {retoDiario?.juego && (
+            <div className="p-4 rounded-2xl bg-[#EFE4D2] border border-[#D4C2A6] flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-xs font-extrabold text-[#7E492B]">
+                  Reto del día ({retoDiario.fecha}) · {retoDiario.juego.nombre || retoDiario.juego.titulo}
+                </p>
+                <p className="text-xs text-[#634F41] mt-0.5">
+                  {resumen.retoDiarioCompletadoHoy
+                    ? 'Ya completaste el reto de hoy.'
+                    : 'Aún disponible para completar hoy.'}
+                </p>
+              </div>
+              {typeof alAbrirJuego === 'function' && (
+                <button
+                  type="button"
+                  onClick={() => alAbrirJuego(retoDiario.juego.id, { esDiario: true })}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#7E492B] hover:bg-[#65381F] text-[#F7F0E2] text-xs font-bold cursor-pointer transition-colors"
+                >
+                  <Play className="w-3.5 h-3.5" />
+                  <span>{resumen.retoDiarioCompletadoHoy ? 'Repetir reto' : 'Jugar reto'}</span>
+                </button>
+              )}
+            </div>
           )}
         </div>
 
-        {!resumen.sesionIniciada && (
-          <div className="mt-4 pt-4 border-t border-slate-100">
-            <div className="flex gap-2 mb-4">
+        {/* Tarjeta de Cuenta / Sesión */}
+        <div className="bg-[#F6EFE2] border border-[#D4C2A6] rounded-3xl p-5 shadow-2xs flex flex-col justify-between">
+          {resumen.sesionIniciada ? (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 text-[#3B5E2B]">
+                <CheckCircle2 className="w-5 h-5" />
+                <h3 className="text-base font-extrabold text-[#2B1D14]">
+                  Sesión iniciada
+                </h3>
+              </div>
+              <p className="text-xs text-[#634F41] leading-relaxed">
+                Estás jugando como <strong>{resumen.usuario}</strong>. Tus niveles, racha e insignias se guardan en este navegador y se sincronizan en la nube para el ranking.
+              </p>
               <button
                 type="button"
-                onClick={() => {
-                  setModoAuth('login');
-                  setMensajeAuth(null);
-                }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                  modoAuth === 'login'
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:text-slate-900'
-                }`}
+                onClick={manejarCerrarSesion}
+                className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-[#EFE4D2] hover:bg-[#E5D7C1] border border-[#D4C2A6] text-xs font-extrabold text-[#352319] cursor-pointer transition-colors"
               >
-                <LogIn className="w-3.5 h-3.5" /> Iniciar sesión
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setModoAuth('register');
-                  setMensajeAuth(null);
-                }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${
-                  modoAuth === 'register'
-                    ? 'bg-indigo-600 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <UserPlus className="w-3.5 h-3.5" /> Crear cuenta
+                <LogOut className="w-4 h-4" />
+                <span>Cerrar sesión (pasar a Invitado)</span>
               </button>
             </div>
-
-            <form onSubmit={handleSubmitAuth} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="relative">
-                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={nombreInput}
-                  onChange={(e) => setNombreInput(e.target.value)}
-                  placeholder="Nombre de usuario"
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type={mostrarPassword ? 'text' : 'password'}
-                  value={passwordInput}
-                  onChange={(e) => setPasswordInput(e.target.value)}
-                  placeholder="Contraseña (mín. 4 caracteres)"
-                  className="w-full pl-9 pr-9 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-500"
-                />
+          ) : (
+            <form onSubmit={manejarAuth} className="space-y-3.5">
+              <div className="flex p-1 rounded-2xl bg-[#EFE4D2] border border-[#D4C2A6]">
                 <button
                   type="button"
-                  onClick={() => setMostrarPassword((prev) => !prev)}
-                  aria-label="Mostrar u ocultar contraseña"
-                  className="text-slate-400 hover:text-slate-600 absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
+                  onClick={() => {
+                    setModoAuth('login');
+                    setMensajeAuth(null);
+                  }}
+                  className={`flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                    modoAuth === 'login'
+                      ? 'bg-[#352319] text-[#F7F0E2]'
+                      : 'text-[#634F41] hover:text-[#2B1D14]'
+                  }`}
                 >
-                  {mostrarPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  <LogIn className="w-3.5 h-3.5" />
+                  <span>Iniciar sesión</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setModoAuth('register');
+                    setMensajeAuth(null);
+                  }}
+                  className={`flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                    modoAuth === 'register'
+                      ? 'bg-[#352319] text-[#F7F0E2]'
+                      : 'text-[#634F41] hover:text-[#2B1D14]'
+                  }`}
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>Crear cuenta</span>
                 </button>
               </div>
 
+              <div>
+                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#6F5949] mb-1">
+                  Usuario
+                </label>
+                <input
+                  type="text"
+                  value={nombreUsuario}
+                  onChange={(e) => setNombreUsuario(e.target.value)}
+                  placeholder="Tu nombre de jugador"
+                  className="w-full px-3 py-2 rounded-xl bg-[#EFE4D2] border border-[#D4C2A6] text-xs sm:text-sm font-bold text-[#2B1D14] placeholder:text-[#8E7868] focus:outline-none focus:border-[#8C5230]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-extrabold uppercase tracking-wider text-[#6F5949] mb-1">
+                  Contraseña
+                </label>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Mínimo 4 caracteres"
+                  className="w-full px-3 py-2 rounded-xl bg-[#EFE4D2] border border-[#D4C2A6] text-xs sm:text-sm font-bold text-[#2B1D14] placeholder:text-[#8E7868] focus:outline-none focus:border-[#8C5230]"
+                />
+              </div>
+
+              {mensajeAuth && (
+                <p
+                  className={`text-xs font-bold ${
+                    mensajeAuth.tipo === 'ok' ? 'text-[#3B5E2B]' : 'text-[#8C2D19]'
+                  }`}
+                >
+                  {mensajeAuth.texto}
+                </p>
+              )}
+
               <button
                 type="submit"
-                disabled={enviandoAuth}
-                className="py-2 px-4 rounded-xl bg-slate-900 hover:bg-indigo-600 disabled:opacity-60 text-white text-sm font-bold transition-colors cursor-pointer"
+                disabled={cargandoAuth}
+                className="w-full py-2.5 rounded-xl bg-[#7E492B] hover:bg-[#65381F] disabled:opacity-60 text-[#F7F0E2] text-xs font-extrabold cursor-pointer transition-colors"
               >
-                {enviandoAuth
-                  ? 'Guardando...'
+                {cargandoAuth
+                  ? 'Procesando...'
                   : modoAuth === 'register'
-                    ? 'Crear cuenta'
-                    : 'Entrar'}
+                    ? 'Crear cuenta y guardar'
+                    : 'Entrar a mi cuenta'}
               </button>
             </form>
-          </div>
-        )}
-
-        {mensajeAuth && (
-          <p
-            className={`mt-3 text-xs font-bold ${
-              mensajeAuth.tipo === 'error' ? 'text-rose-600' : 'text-emerald-700'
-            }`}
-          >
-            {mensajeAuth.texto}
-          </p>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Insignias */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5 mb-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-base font-extrabold text-slate-900">
-            Insignias ({insigniasDesbloqueadas}/{insignias.length})
-          </h3>
+      <div className="bg-[#F6EFE2] border border-[#D4C2A6] rounded-3xl p-5 shadow-2xs space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Award className="w-5 h-5 text-[#A84D0B]" />
+            <h3 className="text-base font-extrabold text-[#2B1D14]">
+              Insignias ({insigniasDesbloqueadas.length}/{insignias.length})
+            </h3>
+          </div>
+          <span className="text-xs font-bold text-[#6F5949]">
+            Constancia, exploración y dominio
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {insignias.map((ins) => (
-            <div
-              key={ins.id}
-              className={`p-3.5 rounded-2xl border transition-all ${
-                ins.desbloqueada
-                  ? 'bg-amber-50/60 border-amber-200'
-                  : 'bg-slate-50 border-slate-200 opacity-80'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <div className="flex items-center gap-2 min-w-0">
-                  <IconoInsignia
-                    nombre={ins.icono}
-                    className={`w-4 h-4 shrink-0 ${
-                      ins.desbloqueada ? 'text-amber-600' : 'text-slate-400'
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {insignias.map((ins) => {
+            const IconoIns = ICONOS_INSIGNIA[ins.icono] || Award;
+            return (
+              <div
+                key={ins.id}
+                className={`p-4 rounded-2xl border transition-colors ${
+                  ins.desbloqueada
+                    ? 'bg-[#EFE4D2] border-[#C8A878]'
+                    : 'bg-[#EDE2CE]/70 border-[#D8C8AE] opacity-80'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2 mb-2.5">
+                  <div
+                    className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                      ins.desbloqueada
+                        ? 'bg-[#7E492B] text-[#F7F0E2]'
+                        : 'bg-[#DFD2BC] text-[#7A6454]'
                     }`}
-                  />
-                  <span className="font-bold text-sm text-slate-900 truncate">
-                    {ins.titulo}
+                  >
+                    <IconoIns className="w-4 h-4" />
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#634F41]">
+                    {ins.desbloqueada ? (
+                      <>
+                        <Unlock className="w-3.5 h-3.5 text-[#4D7C5B]" />
+                        <span className="text-[#3B5E2B]">Lograda</span>
+                      </>
+                    ) : (
+                      <>
+                        <Lock className="w-3.5 h-3.5 text-[#7A6454]" />
+                        <span>{ins.progresoTexto}</span>
+                      </>
+                    )}
                   </span>
                 </div>
-                <span className="text-[11px] font-bold text-slate-500 shrink-0">
-                  {ins.progresoTexto}
-                </span>
+
+                <h4 className="text-sm font-extrabold text-[#2B1D14]">
+                  {ins.titulo}
+                </h4>
+                <p className="text-xs text-[#634F41] mt-0.5 leading-relaxed">
+                  {ins.descripcion}
+                </p>
               </div>
-              <p className="text-xs text-slate-600 mb-2.5">{ins.descripcion}</p>
-              <div className="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
-                <div
-                  className={`h-full rounded-full ${
-                    ins.desbloqueada ? 'bg-amber-500' : 'bg-indigo-500'
-                  }`}
-                  style={{ width: `${ins.porcentaje}%` }}
-                />
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
 
       {/* Detalle por juego */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-5">
-        <h3 className="text-base font-extrabold text-slate-900 mb-4">
-          Avance por juego
-        </h3>
+      <div className="bg-[#F6EFE2] border border-[#D4C2A6] rounded-3xl p-5 shadow-2xs space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Trophy className="w-5 h-5 text-[#7E492B]" />
+            <h3 className="text-base font-extrabold text-[#2B1D14]">
+              Progreso por juego ({NIVELES_POR_JUEGO} niveles cada uno)
+            </h3>
+          </div>
+          <span className="text-xs font-bold text-[#6F5949]">
+            {resumen.partidasTotales} partidas jugadas
+          </span>
+        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {resumen.detalle.map((det) => (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          {resumen.detalle.map((item) => (
             <div
-              key={det.id}
-              className="p-3.5 rounded-2xl border border-slate-200 flex items-center justify-between gap-3"
+              key={item.id}
+              className="p-4 rounded-2xl bg-[#EFE4D2] border border-[#D4C2A6] flex items-center justify-between gap-3"
             >
-              <div className="min-w-0">
-                <p className="font-bold text-sm text-slate-900 truncate">{det.nombre}</p>
-                <p className="text-xs text-slate-500">
-                  Nivel {det.superados}/{det.totalNiveles} · {det.partidas} partidas
-                </p>
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-sm font-extrabold text-[#2B1D14] truncate">
+                    {item.nombre}
+                  </h4>
+                  <span
+                    className={`text-xs font-extrabold shrink-0 ${
+                      item.completado ? 'text-[#3B5E2B]' : 'text-[#7E492B]'
+                    }`}
+                  >
+                    {item.porcentaje}%
+                  </span>
+                </div>
+
+                <div className="w-full h-2 bg-[#DECFA9] rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-300 ${
+                      item.completado ? 'bg-[#4D7C5B]' : 'bg-[#A84D0B]'
+                    }`}
+                    style={{ width: `${item.porcentaje}%` }}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] font-semibold text-[#634F41]">
+                  <span>
+                    Nivel actual: {item.nivelActual} · {item.superados}/{item.totalNiveles} superados
+                  </span>
+                  <span>{item.partidas} partidas</span>
+                </div>
               </div>
-              {alAbrirJuego && (
+
+              {typeof alAbrirJuego === 'function' && (
                 <button
                   type="button"
-                  onClick={() => alAbrirJuego(det.id)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold shrink-0 cursor-pointer"
+                  onClick={() => alAbrirJuego(item.id)}
+                  className="px-3 py-2 rounded-xl bg-[#352319] hover:bg-[#7E492B] text-[#F7F0E2] text-xs font-bold cursor-pointer transition-colors shrink-0"
                 >
-                  <Play className="w-3.5 h-3.5" />
-                  <span>Jugar</span>
+                  Jugar
                 </button>
               )}
             </div>
