@@ -11,47 +11,46 @@ import {
 } from '../utils/tiendaHabitacion';
 import MuebleArte, { GranoCafeIcon } from './MuebleArte';
 
-const ANGULOS_CAMARA = {
+const POSICIONES_CAMARA = {
   frente: {
     id: 'frente',
     etiqueta: 'Frente',
-    scaleX: 1,
-    scaleY: 1,
-    skewX: 0,
-    rotarCoord: (x, y) => ({ x, y })
+    rotateX: 0,
+    rotateY: 0,
+    rotateZ: 0,
+    scale: 1,
+    offsetX: 0,
+    offsetY: 0
   },
   izquierda: {
     id: 'izquierda',
-    etiqueta: 'Ala izq.',
-    scaleX: 0.96,
-    scaleY: 1.04,
-    skewX: 4,
-    rotarCoord: (x, y) => ({
-      x: Math.min(82, Math.max(18, 100 - (y - 18) * 0.9 - 12)),
-      y: Math.min(76, Math.max(24, 24 + (x - 18) * 0.72))
-    })
+    etiqueta: 'Desde izq.',
+    rotateX: 8,
+    rotateY: -18,
+    rotateZ: -4,
+    scale: 0.96,
+    offsetX: 36,
+    offsetY: 10
   },
   derecha: {
     id: 'derecha',
-    etiqueta: 'Ala der.',
-    scaleX: 0.96,
-    scaleY: 1.04,
-    skewX: -4,
-    rotarCoord: (x, y) => ({
-      x: Math.min(82, Math.max(18, 18 + (y - 18) * 0.9 + 12)),
-      y: Math.min(76, Math.max(24, 24 + (82 - x) * 0.72))
-    })
+    etiqueta: 'Desde der.',
+    rotateX: 8,
+    rotateY: 18,
+    rotateZ: 4,
+    scale: 0.96,
+    offsetX: -36,
+    offsetY: 10
   },
-  cenital: {
-    id: 'cenital',
-    etiqueta: 'Alta',
-    scaleX: 1.02,
-    scaleY: 0.88,
-    skewX: 0,
-    rotarCoord: (x, y) => ({
-      x,
-      y: Math.min(78, Math.max(22, 22 + (y - 24) * 0.92))
-    })
+  arriba: {
+    id: 'arriba',
+    etiqueta: 'Desde arriba',
+    rotateX: 22,
+    rotateY: 0,
+    rotateZ: 0,
+    scale: 0.94,
+    offsetX: 0,
+    offsetY: 22
   }
 };
 
@@ -67,7 +66,7 @@ export default function ZonaPersonal({
   const [categoriaTienda, setCategoriaTienda] = useState('Todos');
   const [muebleSeleccionadoId, setMuebleSeleccionadoId] = useState(null);
   const [modoCamara, setModoCamara] = useState(false);
-  const [anguloId, setAnguloId] = useState('frente');
+  const [posicionCamaraId, setPosicionCamaraId] = useState('frente');
   const [camara, setCamara] = useState({ x: 0, y: 0, zoom: 1 });
   const [mensaje, setMensaje] = useState('');
 
@@ -79,7 +78,7 @@ export default function ZonaPersonal({
   const granos = estadoHabitacion?.granos || 0;
   const comprados = estadoHabitacion?.comprados || [];
   const colocados = estadoHabitacion?.colocados || {};
-  const angulo = ANGULOS_CAMARA[anguloId] || ANGULOS_CAMARA.frente;
+  const vista = POSICIONES_CAMARA[posicionCamaraId] || POSICIONES_CAMARA.frente;
 
   const cardClass = esVela
     ? 'bg-[#31241B] border-[#4C382A] text-[#F4E9D8]'
@@ -137,20 +136,19 @@ export default function ZonaPersonal({
     });
   };
 
-  // Sentido natural: flecha ↑ mueve la cámara hacia arriba (el escenario baja), flecha ← mueve hacia la izquierda (el escenario va a la derecha)
   const ajustarCamara = (dx, dy, dz = 0) => {
     setCamara((prev) => {
       const nuevoZoom = Math.min(1.5, Math.max(0.75, Number((prev.zoom + dz).toFixed(2))));
-      const maxPan = 240;
-      const nuevoX = Math.min(maxPan, Math.max(-maxPan, prev.x - dx));
-      const nuevoY = Math.min(maxPan, Math.max(-maxPan, prev.y - dy));
+      const maxPan = 220;
+      const nuevoX = Math.min(maxPan, Math.max(-maxPan, prev.x + dx));
+      const nuevoY = Math.min(maxPan, Math.max(-maxPan, prev.y + dy));
       return { x: nuevoX, y: nuevoY, zoom: nuevoZoom };
     });
   };
 
   const centrarCamara = () => {
     setCamara({ x: 0, y: 0, zoom: 1 });
-    setAnguloId('frente');
+    setPosicionCamaraId('frente');
   };
 
   const manejarPointerDownLienzo = (e) => {
@@ -173,7 +171,7 @@ export default function ZonaPersonal({
     if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
       seMovioCamaraRef.current = true;
     }
-    const maxPan = 240;
+    const maxPan = 220;
     setCamara((prev) => ({
       ...prev,
       x: Math.min(maxPan, Math.max(-maxPan, origenArrastreRef.current.camX + dx)),
@@ -232,6 +230,15 @@ export default function ZonaPersonal({
   const mueblesColocadosLista = CATALOGO_MUEBLES.filter((m) => Boolean(colocados[m.id])).sort(
     (a, b) => (colocados[a.id]?.y || 0) - (colocados[b.id]?.y || 0)
   );
+
+  const transformHabitacion = [
+    `translate3d(${camara.x + vista.offsetX}px, ${camara.y + vista.offsetY}px, 0)`,
+    `scale(${camara.zoom * vista.scale})`,
+    `perspective(1100px)`,
+    `rotateX(${vista.rotateX}deg)`,
+    `rotateY(${vista.rotateY}deg)`,
+    `rotateZ(${vista.rotateZ}deg)`
+  ].join(' ');
 
   return (
     <div
@@ -314,28 +321,27 @@ export default function ZonaPersonal({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className={`text-xs sm:text-sm font-bold ${mutedClass}`}>
                 {modoCamara
-                  ? 'Modo cámara activo: arrastra la sala o usa los botones para mover y acercar.'
+                  ? 'Arrastra la sala o usa los botones para mover la cámara.'
                   : muebleSeleccionadoId
-                    ? 'Haz clic en cualquier punto de la habitación para mover el objeto seleccionado.'
-                    : 'Haz clic en un objeto para moverlo, o activa "Mover cámara" para explorar la sala.'}
+                    ? 'Haz clic en la habitación para colocar el objeto seleccionado.'
+                    : 'Elige una posición de cámara o haz clic en un objeto para moverlo.'}
               </p>
 
               <div className="flex items-center gap-1.5 flex-wrap">
-                {/* Ángulos de cámara */}
                 <div className={`inline-flex items-center p-0.5 rounded-xl border ${subCardClass}`}>
                   <RotateCw className="w-3 h-3 text-[#C87D4B] mx-1.5" />
-                  {Object.values(ANGULOS_CAMARA).map((ang) => (
+                  {Object.values(POSICIONES_CAMARA).map((pos) => (
                     <button
-                      key={ang.id}
+                      key={pos.id}
                       type="button"
-                      onClick={() => setAnguloId(ang.id)}
+                      onClick={() => setPosicionCamaraId(pos.id)}
                       className={`px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
-                        anguloId === ang.id
+                        posicionCamaraId === pos.id
                           ? 'bg-[#7E492B] text-[#F7F0E2]'
                           : `${mutedClass} hover:opacity-100 opacity-80`
                       }`}
                     >
-                      {ang.etiqueta}
+                      {pos.etiqueta}
                     </button>
                   ))}
                 </div>
@@ -414,14 +420,15 @@ export default function ZonaPersonal({
               }}
             >
               <div className="absolute top-3 left-3 z-30 pointer-events-none px-3 py-1 rounded-full bg-[#2B1D14]/80 text-[#F7EFE2] text-[11px] font-extrabold tracking-wide border border-[#F7EFE2]/20">
-                VISTA ISOMÉTRICA · {angulo.etiqueta.toUpperCase()} ({camara.x}, {camara.y})
+                CÁMARA · {vista.etiqueta.toUpperCase()} ({camara.x}, {camara.y})
               </div>
 
+              {/* Bloque conjunto de habitación + muebles */}
               <div
                 onClick={moverEnHabitacion}
-                className="relative w-full h-full transition-transform duration-200 ease-out"
+                className="relative w-full h-full transition-transform duration-300 ease-out"
                 style={{
-                  transform: `translate(${camara.x}px, ${camara.y}px) scale(${camara.zoom * angulo.scaleX}, ${camara.zoom * angulo.scaleY}) skewX(${angulo.skewX}deg)`,
+                  transform: transformHabitacion,
                   transformOrigin: 'center center'
                 }}
               >
@@ -430,14 +437,12 @@ export default function ZonaPersonal({
                   className="w-full h-full pointer-events-none"
                   preserveAspectRatio="xMidYMid meet"
                 >
-                  {/* Sombra exterior bajo la sala */}
                   <polygon
                     points="500,632 95,404 500,176 905,404"
                     fill="#1C120C"
                     opacity={esVela ? '0.45' : '0.2'}
                   />
 
-                  {/* Pared trasera izquierda */}
                   <polygon
                     points="110,395 500,175 500,15 110,235"
                     fill={esVela ? '#3B2A1E' : '#EAD9BE'}
@@ -451,7 +456,6 @@ export default function ZonaPersonal({
                     strokeWidth="1.5"
                   />
 
-                  {/* Pared trasera derecha */}
                   <polygon
                     points="500,175 890,395 890,235 500,15"
                     fill={esVela ? '#312218' : '#DEC8A6'}
@@ -465,7 +469,6 @@ export default function ZonaPersonal({
                     strokeWidth="1.5"
                   />
 
-                  {/* Suelo isométrico principal */}
                   <polygon
                     points="500,615 110,395 500,175 890,395"
                     fill={esVela ? '#4A3222' : '#CFA06E'}
@@ -473,7 +476,6 @@ export default function ZonaPersonal({
                     strokeWidth="3.5"
                   />
 
-                  {/* Cuadrícula isométrica en el suelo */}
                   {[0.2, 0.4, 0.6, 0.8].map((t) => {
                     const xA = 110 + (500 - 110) * t;
                     const yA = 395 + (175 - 395) * t;
@@ -507,7 +509,6 @@ export default function ZonaPersonal({
                     );
                   })}
 
-                  {/* Ventana isométrica izquierda */}
                   <polygon
                     points="210,275 310,219 310,149 210,205"
                     fill={esVela ? '#222F45' : '#C9E4EE'}
@@ -517,7 +518,6 @@ export default function ZonaPersonal({
                   <line x1="260" y1="177" x2="260" y2="247" stroke="#5C361E" strokeWidth="2.5" />
                   <line x1="210" y1="240" x2="310" y2="184" stroke="#5C361E" strokeWidth="2.5" />
 
-                  {/* Ventana isométrica derecha */}
                   <polygon
                     points="690,219 790,275 790,205 690,149"
                     fill={esVela ? '#222F45' : '#F7E5BE'}
@@ -529,8 +529,7 @@ export default function ZonaPersonal({
                 </svg>
 
                 {mueblesColocadosLista.map((mueble) => {
-                  const posRaw = colocados[mueble.id];
-                  const pos = angulo.rotarCoord(posRaw.x, posRaw.y);
+                  const pos = colocados[mueble.id];
                   const seleccionado = muebleSeleccionadoId === mueble.id;
                   const esAlfombra =
                     mueble.id === 'alfombra-tejida' || mueble.id === 'tapete-redondo';
@@ -554,7 +553,7 @@ export default function ZonaPersonal({
                         transform: 'translate(-50%, -50%)',
                         zIndex: esAlfombra ? 2 : Math.round(pos.y) + 5
                       }}
-                      className={`absolute transition-all duration-200 rounded-xl p-0.5 ${
+                      className={`absolute transition-transform duration-150 rounded-xl p-0.5 ${
                         modoCamara ? 'cursor-grab' : 'cursor-pointer'
                       } ${
                         seleccionado
@@ -581,7 +580,7 @@ export default function ZonaPersonal({
                 <Move className="w-3.5 h-3.5 text-[#F5C95A] mr-1" />
                 <button
                   type="button"
-                  onClick={() => ajustarCamara(0, -45)}
+                  onClick={() => ajustarCamara(0, 45)}
                   className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
                   title="Mover cámara arriba"
                 >
@@ -589,7 +588,7 @@ export default function ZonaPersonal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => ajustarCamara(0, 45)}
+                  onClick={() => ajustarCamara(0, -45)}
                   className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
                   title="Mover cámara abajo"
                 >
@@ -597,7 +596,7 @@ export default function ZonaPersonal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => ajustarCamara(-45, 0)}
+                  onClick={() => ajustarCamara(45, 0)}
                   className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
                   title="Mover cámara izquierda"
                 >
@@ -605,7 +604,7 @@ export default function ZonaPersonal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => ajustarCamara(45, 0)}
+                  onClick={() => ajustarCamara(-45, 0)}
                   className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
                   title="Mover cámara derecha"
                 >
