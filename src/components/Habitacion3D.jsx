@@ -312,6 +312,7 @@ function crearMueble3D(id) {
 export default function Habitacion3D({
   colocados = {},
   muebleSeleccionadoId = null,
+  puedeAgarrarCamara = false,
   esVela = false,
   camaraVista = { azimuth: Math.PI / 4, polar: 0.92, distance: 17 },
   onSeleccionarMueble,
@@ -331,12 +332,14 @@ export default function Habitacion3D({
 
   const propsRef = useRef({
     muebleSeleccionadoId,
+    puedeAgarrarCamara,
     onSeleccionarMueble,
     onMoverMueble,
     onActualizarCamara
   });
   propsRef.current = {
     muebleSeleccionadoId,
+    puedeAgarrarCamara,
     onSeleccionarMueble,
     onMoverMueble,
     onActualizarCamara
@@ -449,6 +452,11 @@ export default function Habitacion3D({
     let prevY = 0;
 
     const onPointerDown = (e) => {
+      if (!propsRef.current.puedeAgarrarCamara && e.button !== 1) {
+        arrastrando = false;
+        seArrastro = false;
+        return;
+      }
       arrastrando = true;
       seArrastro = false;
       prevX = e.clientX;
@@ -476,8 +484,10 @@ export default function Habitacion3D({
     };
 
     const onPointerUp = (e) => {
+      const huboArrastre = arrastrando && seArrastro;
       arrastrando = false;
-      if (seArrastro) return;
+      seArrastro = false;
+      if (huboArrastre) return;
 
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -592,5 +602,12 @@ export default function Habitacion3D({
     }
   }, [colocados, muebleSeleccionadoId]);
 
-  return <div ref={contenedorRef} className="w-full h-full cursor-grab active:cursor-grabbing" />;
+  return (
+    <div
+      ref={contenedorRef}
+      className={`w-full h-full ${
+        puedeAgarrarCamara ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+      }`}
+    />
+  );
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   ArrowLeft, Home, Store, Check, Sparkles, Eye, EyeOff, RotateCcw,
-  Move, ZoomIn, ZoomOut, Compass, RotateCw
+  Move, ZoomIn, ZoomOut, Compass, RotateCw, Hand
 } from 'lucide-react';
 import {
   CATALOGO_MUEBLES,
@@ -30,6 +30,7 @@ export default function ZonaPersonal({
   const [pestana, setPestana] = useState(pestanaInicial);
   const [categoriaTienda, setCategoriaTienda] = useState('Todos');
   const [muebleSeleccionadoId, setMuebleSeleccionadoId] = useState(null);
+  const [agarrarCamara, setAgarrarCamara] = useState(false);
   const [camaraVista, setCamaraVista] = useState({
     azimuth: Math.PI / 4,
     polar: 0.92,
@@ -77,6 +78,7 @@ export default function ZonaPersonal({
     };
     actualizarHabitacion(nuevoEstado);
     setMuebleSeleccionadoId(mueble.id);
+    setAgarrarCamara(false);
     setMensaje(`¡Has comprado "${mueble.nombre}" y ya está colocado en tu habitación 3D!`);
   };
 
@@ -89,6 +91,7 @@ export default function ZonaPersonal({
     } else {
       nuevosColocados[mueble.id] = { x: mueble.x, y: mueble.y };
       setMuebleSeleccionadoId(mueble.id);
+      setAgarrarCamara(false);
     }
     actualizarHabitacion({
       ...estadoHabitacion,
@@ -209,12 +212,27 @@ export default function ZonaPersonal({
           <div className={`border rounded-3xl p-4 sm:p-5 shadow-2xs space-y-3 ${cardClass}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className={`text-xs sm:text-sm font-bold ${mutedClass}`}>
-                {muebleSeleccionadoId
-                  ? 'Haz clic en cualquier punto del suelo 3D para colocar el objeto seleccionado (o arrastra para girar la cámara).'
-                  : 'Arrastra para girar la cámara alrededor de la sala · Haz clic en un objeto para seleccionarlo y moverlo.'}
+                {agarrarCamara
+                  ? 'Agarrar cámara activado: arrastra para girar alrededor de la habitación.'
+                  : muebleSeleccionadoId
+                    ? 'Objeto seleccionado: haz clic en cualquier punto del suelo para moverlo.'
+                    : 'Haz clic en un objeto para moverlo, o activa "Agarrar cámara" para girar la vista.'}
               </p>
 
               <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setAgarrarCamara((prev) => !prev)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-extrabold cursor-pointer transition-colors ${
+                    agarrarCamara
+                      ? 'bg-[#7E492B] text-[#F7F0E2] border-[#65381F]'
+                      : `${subCardClass} ${mutedClass}`
+                  }`}
+                >
+                  <Hand className="w-3.5 h-3.5" />
+                  <span>{agarrarCamara ? 'Agarrar cámara: ON' : 'Agarrar cámara: OFF'}</span>
+                </button>
+
                 <div className={`inline-flex items-center p-0.5 rounded-xl border ${subCardClass}`}>
                   <RotateCw className="w-3 h-3 text-[#C87D4B] mx-1.5" />
                   {VISTAS_CAMARA_3D.map((v) => (
@@ -290,12 +308,13 @@ export default function ZonaPersonal({
               }}
             >
               <div className="absolute top-3 left-3 z-20 pointer-events-none px-3 py-1 rounded-full bg-[#2B1D14]/80 text-[#F7EFE2] text-[11px] font-extrabold tracking-wide border border-[#F7EFE2]/20">
-                SALA 3D · ARRASTRA PARA ROTAR CÁMARA
+                {agarrarCamara ? 'CÁMARA DESBLOQUEADA (ARRASTRA PARA GIRAR)' : 'MODO MUEBLES (CLIC PARA SELECCIONAR Y MOVER)'}
               </div>
 
               <Habitacion3D
                 colocados={colocados}
                 muebleSeleccionadoId={muebleSeleccionadoId}
+                puedeAgarrarCamara={agarrarCamara}
                 esVela={esVela}
                 camaraVista={camaraVista}
                 onSeleccionarMueble={(id) =>
