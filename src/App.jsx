@@ -597,7 +597,6 @@ export default function App() {
           </button>
 
           <div className="flex items-center gap-2 shrink-0 flex-wrap">
-            {/* Selector de ambiente cálido */}
             <div className={`inline-flex p-0.5 rounded-xl border ${tema.subCardBg}`}>
               {Object.values(AMBIENTES_COZY).map((amb) => {
                 const IconAmb = amb.icono;
@@ -673,12 +672,14 @@ export default function App() {
         {verAdmin ? (
           <PanelAdmin
             listaJuegos={listaConNiveles}
+            ambienteId={ambienteId}
             alVolver={() => setVerAdmin(false)}
           />
         ) : verRanking ? (
           <RankingOnline
             usuarioActual={resumen.usuario}
             listaJuegos={listaConNiveles}
+            ambienteId={ambienteId}
             alVolver={() => setVerRanking(false)}
           />
         ) : verEstadisticas ? (
@@ -686,6 +687,7 @@ export default function App() {
             estadoProgreso={estadoProgreso}
             setEstadoProgreso={setEstadoProgreso}
             listaJuegos={listaConNiveles}
+            ambienteId={ambienteId}
             alVolver={() => setVerEstadisticas(false)}
             alAbrirJuego={(id, opts) => lanzarPartidaDirecta(id, opts)}
             alAbrirAdmin={() => {
@@ -884,7 +886,6 @@ export default function App() {
               </p>
             </div>
 
-            {/* Barra de progreso global, racha y acceso rápido a continuar */}
             <div className={`border rounded-3xl p-4 sm:p-5 mb-5 shadow-2xs ${tema.cardBg}`}>
               <div className="flex flex-wrap items-center justify-between gap-3 mb-2.5">
                 <div className={`flex flex-wrap items-center gap-2 text-sm font-bold ${tema.titleText}`}>
@@ -934,7 +935,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Tarjeta de Reto del Día en tono tostado cálido */}
             {juegoRetoDia && (
               <div className="bg-gradient-to-r from-[#723F22] to-[#543422] text-[#F7F0E2] rounded-3xl p-4 sm:p-5 mb-6 shadow-sm border border-[#5D331B] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start sm:items-center gap-3.5">
@@ -970,7 +970,6 @@ export default function App() {
               </div>
             )}
 
-            {/* Buscador y filtros por categoría */}
             <div className="mb-7 space-y-3">
               <div className="relative max-w-md">
                 <Search className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 ${tema.softText}`} />
