@@ -8,59 +8,91 @@ export const OBJETOS_PARED_ID = new Set([
   'guirnalda-luces'
 ]);
 
-const LIMITE_SALA = 4.82;
+const RADIO_POR_OBJETO = {
+  'alfombra-tejida': 1.35,
+  'tapete-redondo': 1.1,
+  'planta-monstera': 0.42,
+  'bonsai-calma': 0.42,
+  'mesita-cafe': 0.62,
+  'silla-lectura': 0.46,
+  'sofa-mullido': 0.95,
+  'cama-acogedora': 1.05,
+  'estanteria-libros': 0.62,
+  'lampara-pie': 0.4,
+  'reloj-cuco': 0.42,
+  'cuadro-paisaje': 0.52,
+  'pizarra-notas': 0.56,
+  'guirnalda-luces': 0.65,
+  'cafetera-cozy': 0.48,
+  'maquina-escribir': 0.48,
+  'tocadiscos-vinilo': 0.5,
+  'tele-retro': 0.5,
+  'acuario-peces': 0.48,
+  'baul-tesoros': 0.55,
+  'globo-terraqueo': 0.4,
+  'guitarra-acustica': 0.42,
+  'peluche-companero': 0.38
+};
+
+const PARED_INTERIOR = -5.0;
+const BORDE_POSITIVO = 4.95;
 const UMBRAL_PARED = 3.55;
-const POS_PARED_INTERIOR = -4.84;
+
+function obtenerRadio(id) {
+  return RADIO_POR_OBJETO[id] ?? 0.45;
+}
 
 function pctAMundo(xPct, yPct) {
   const nx = ((Number(xPct) || 50) - 50) / 36;
   const nz = ((Number(yPct) || 50) - 50) / 32;
   return {
-    x: Math.max(-LIMITE_SALA, Math.min(LIMITE_SALA, nx * LIMITE_SALA)),
-    z: Math.max(-LIMITE_SALA, Math.min(LIMITE_SALA, nz * LIMITE_SALA))
+    x: nx * 4.85,
+    z: nz * 4.85
   };
 }
 
 function mundoAPct(x, z) {
-  const xPct = Math.round((x / LIMITE_SALA) * 36 + 50);
-  const yPct = Math.round((z / LIMITE_SALA) * 32 + 50);
+  const xPct = Math.round((x / 4.85) * 36 + 50);
+  const yPct = Math.round((z / 4.85) * 32 + 50);
   return {
-    x: Math.max(12, Math.min(88, xPct)),
-    y: Math.max(16, Math.min(84, yPct))
+    x: Math.max(10, Math.min(90, xPct)),
+    y: Math.max(14, Math.min(86, yPct))
   };
 }
 
-function ajustarAParedSiAplica(id, x, z, rotActual = 0) {
-  if (!OBJETOS_PARED_ID.has(id)) {
-    return { x, z, rot: rotActual, pegadoAPared: false };
-  }
+function aplicarLimitesYChoque(id, x, z, rotActual = 0) {
+  const radio = obtenerRadio(id);
+  const minX = PARED_INTERIOR + radio;
+  const maxX = BORDE_POSITIVO - radio;
+  const minZ = PARED_INTERIOR + radio;
+  const maxZ = BORDE_POSITIVO - radio;
 
-  const cercaFondo = z <= UMBRAL_PARED;
-  const cercaIzq = x <= UMBRAL_PARED;
+  if (OBJETOS_PARED_ID.has(id)) {
+    const posPared = PARED_INTERIOR + Math.min(0.18, radio * 0.35);
+    const cercaFondo = z <= UMBRAL_PARED;
+    const cercaIzq = x <= UMBRAL_PARED;
 
-  if (cercaFondo && (!cercaIzq || Math.abs(z - POS_PARED_INTERIOR) <= Math.abs(x - POS_PARED_INTERIOR))) {
-    return {
-      x: Math.max(-4.35, Math.min(4.35, x)),
-      z: POS_PARED_INTERIOR,
-      rot: 0,
-      pegadoAPared: true
-    };
-  }
+    if (cercaFondo && (!cercaIzq || Math.abs(z - posPared) <= Math.abs(x - posPared))) {
+      return {
+        x: Math.max(minX, Math.min(maxX, x)),
+        z: posPared,
+        rot: 0
+      };
+    }
 
-  if (cercaIzq) {
-    return {
-      x: POS_PARED_INTERIOR,
-      z: Math.max(-4.35, Math.min(4.35, z)),
-      rot: Math.PI / 2,
-      pegadoAPared: true
-    };
+    if (cercaIzq) {
+      return {
+        x: posPared,
+        z: Math.max(minZ, Math.min(maxZ, z)),
+        rot: Math.PI / 2
+      };
+    }
   }
 
   return {
-    x: Math.max(-LIMITE_SALA, Math.min(LIMITE_SALA, x)),
-    z: Math.max(-LIMITE_SALA, Math.min(LIMITE_SALA, z)),
-    rot: rotActual,
-    pegadoAPared: false
+    x: Math.max(minX, Math.min(maxX, x)),
+    z: Math.max(minZ, Math.min(maxZ, z)),
+    rot: rotActual
   };
 }
 
@@ -790,7 +822,7 @@ export default function Habitacion3D({
 
         if (raycaster.ray.intersectPlane(planoSuelo, puntoInterseccion)) {
           const rotPrevia = Number(colocadosRef.current[muebleArrastradoId]?.rot) || 0;
-          const ajustado = ajustarAParedSiAplica(
+          const ajustado = aplicarLimitesYChoque(
             muebleArrastradoId,
             puntoInterseccion.x,
             puntoInterseccion.z,
@@ -918,7 +950,7 @@ export default function Habitacion3D({
       const { x, z } = pctAMundo(posPct.x, posPct.y);
       const esPared = OBJETOS_PARED_ID.has(id);
       const alturaY = esPared ? Number(posPct.alt ?? 1.2) : 0;
-      const ajustado = ajustarAParedSiAplica(id, x, z, Number(posPct.rot) || 0);
+      const ajustado = aplicarLimitesYChoque(id, x, z, Number(posPct.rot) || 0);
 
       modelo.position.set(ajustado.x, alturaY, ajustado.z);
       modelo.rotation.y = ajustado.rot;
