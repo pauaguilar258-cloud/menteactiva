@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   BookOpen, Grid3X3, Layers, Hexagon, Calculator,
   Search, Clock, FileQuestion, BrainCircuit, TrendingUp,
@@ -307,7 +307,7 @@ export default function App() {
     try {
       localStorage.setItem(CLAVE_AMBIENTE, ambienteId);
     } catch {
-      // Ignorar si localStorage no está disponible
+      // Ignorar
     }
   }, [ambienteId]);
 
@@ -315,7 +315,7 @@ export default function App() {
     try {
       localStorage.setItem(CLAVE_LECTURA, lecturaGrande ? '1' : '0');
     } catch {
-      // Ignorar si localStorage no está disponible
+      // Ignorar
     }
   }, [lecturaGrande]);
 
@@ -355,19 +355,22 @@ export default function App() {
   const retoCompletadoHoy = Boolean(resumen.retoDiarioCompletadoHoy);
   const saludoCozy = useMemo(() => obtenerSaludoCozy(), []);
 
-  const registrarCelebracionNivel = (idJuego, nivel, esDiario = false) => {
-    const meta = listaConNiveles.find((j) => j.id === idJuego);
-    const nivelNum = Number(nivel) || mapaDetalle[idJuego]?.nivelActual || 1;
-    const siguiente = Math.min(NIVELES_POR_JUEGO, nivelNum + 1);
-    setNivelesSesionHoy((prev) => prev + 1);
-    setAvisoNivelCompletado({
-      idJuego,
-      titulo: meta?.titulo || 'Juego',
-      nivel: nivelNum,
-      siguienteNivel: siguiente,
-      esDiario
-    });
-  };
+  const registrarCelebracionNivel = useCallback(
+    (idJuego, nivel, esDiario = false) => {
+      const meta = listaConNiveles.find((j) => j.id === idJuego);
+      const nivelNum = Number(nivel) || mapaDetalle[idJuego]?.nivelActual || 1;
+      const siguiente = Math.min(NIVELES_POR_JUEGO, nivelNum + 1);
+      setNivelesSesionHoy((prev) => prev + 1);
+      setAvisoNivelCompletado({
+        idJuego,
+        titulo: meta?.titulo || 'Juego',
+        nivel: nivelNum,
+        siguienteNivel: siguiente,
+        esDiario
+      });
+    },
+    [listaConNiveles, mapaDetalle]
+  );
 
   useEffect(() => {
     const onNivelCompletado = (e) => {
@@ -397,7 +400,125 @@ export default function App() {
       window.removeEventListener('menteactiva:nivel-completado', onNivelCompletado);
       window.removeEventListener('menteactiva:partida-jugada', onPartidaJugada);
     };
-  }, [modoDiarioActivo, juegoRetoDia, retoInfo, listaConNiveles, mapaDetalle]);
+  }, [modoDiarioActivo, juegoRetoDia, retoInfo, listaConNiveles, registrarCelebracionNivel]);
+
+  const lanzarPartidaDirecta = useCallback(
+    (idJuego, opciones = {}) => {
+      const esDiario = Boolean(opciones.esDiario);
+      let actualizado = registrarPartidaJugada(idJuego, listaConNiveles);
+      if (!esDiario && typeof opciones.nivel === 'number' && opciones.nivel >= 1) {
+        actualizado = seleccionarNivelJuego(idJuego, opciones.nivel, listaConNiveles);
+      }
+      setEstadoProgreso(actualizado);
+      setSelectorJuegoId(null);
+      setVerEstadisticas(false);
+      setVerRanking(false);
+      setVerAdmin(false);
+      setPistaVisible(false);
+      setIndicePista(0);
+      setAvisoNivelCompletado(null);
+      setModoDiarioActivo(esDiario);
+      setJuegoActivo(idJuego);
+    },
+    [listaConNiveles]
+  );
+
+  const abrirSelectorDeJuego = useCallback(
+    (idJuego) => {
+      if (idJuego === 'codigo-cooperativo') {
+        lanzarPartidaDirecta(idJuego);
+        return;
+      }
+      const detalle = mapaDetalle[idJuego];
+      const nivelBase = detalle?.nivelActual || 1;
+      const bloqueInicial = Math.floor((Math.max(1, nivelBase) - 1) / 50);
+
+      setJuegoActivo(null);
+      setModoDiarioActivo(false);
+      setVerEstadisticas(false);
+      setVerRanking(false);
+      setVerAdmin(false);
+      setPistaVisible(false);
+      setIndicePista(0);
+      setFiltroNiveles('todos');
+      setBloqueNiveles(Math.min(9, Math.max(0, bloqueInicial)));
+      setSelectorJuegoId(idJuego);
+    },
+    [lanzarPartidaDirecta, mapaDetalle]
+  );
+
+  const irAPortada = useCallback(() => {
+    setJuegoActivo(null);
+    setSelectorJuegoId(null);
+    setModoDiarioActivo(false);
+    setVerEstadisticas(false);
+    setVerRanking(false);
+    setVerAdmin(false);
+    setPistaVisible(false);
+  }, []);
+
+  const juegoSelectorMeta = useMemo(
+    () => listaConNiveles.find((j) => j.id === selectorJuegoId) || null,
+    [listaConNiveles, selectorJuegoId]
+  );
+
+  const infoUsuarioSelector = useMemo(() => {
+    if (!selectorJuegoId) return null;
+    const user = estadoProgreso.usuarioActivo || 'Invitado';
+    const datosUser = estadoProgreso.usuarios?.[user] || {};
+    const infoJuego = datosUser.juegos?.[selectorJuegoId] || {};
+    const setSuperados = new Set(infoJuego.nivelesCompletados || []);
+    const detalle = mapaDetalle[selectorJuegoId];
+    return {
+      setSuperados,
+      nivelActual: detalle?.nivelActual || 1,
+      nivelSiguientePendiente: detalle?.nivelSiguientePendiente || 1,
+      superadosCount: detalle?.superados || 0
+    };
+  }, [selectorJuegoId, estadoProgreso, mapaDetalle]);
+
+  useEffect(() => {
+    const manejarTeclado = (e) => {
+      if (blocAbierto) return;
+      const tag = (e.target?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+      if (e.key === 'Escape') {
+        if (juegoActivo) {
+          e.preventDefault();
+          if (modoDiarioActivo || juegoActivo === 'codigo-cooperativo') {
+            irAPortada();
+          } else {
+            abrirSelectorDeJuego(juegoActivo);
+          }
+        } else if (selectorJuegoId || verEstadisticas || verRanking || verAdmin) {
+          e.preventDefault();
+          irAPortada();
+        }
+      } else if (e.key === 'Enter' && juegoSelectorMeta && infoUsuarioSelector) {
+        e.preventDefault();
+        lanzarPartidaDirecta(juegoSelectorMeta.id, {
+          nivel: infoUsuarioSelector.nivelSiguientePendiente
+        });
+      }
+    };
+
+    window.addEventListener('keydown', manejarTeclado);
+    return () => window.removeEventListener('keydown', manejarTeclado);
+  }, [
+    blocAbierto,
+    juegoActivo,
+    modoDiarioActivo,
+    selectorJuegoId,
+    verEstadisticas,
+    verRanking,
+    verAdmin,
+    juegoSelectorMeta,
+    infoUsuarioSelector,
+    irAPortada,
+    abrirSelectorDeJuego,
+    lanzarPartidaDirecta
+  ]);
 
   const categoriasDisponibles = useMemo(() => {
     const unicas = Array.from(new Set(listaConNiveles.map((j) => j.categoria)));
@@ -433,45 +554,6 @@ export default function App() {
     });
   }, [listaConNiveles, mapaDetalle, filtroCategoria, busqueda]);
 
-  const abrirSelectorDeJuego = (idJuego) => {
-    if (idJuego === 'codigo-cooperativo') {
-      lanzarPartidaDirecta(idJuego);
-      return;
-    }
-    const detalle = mapaDetalle[idJuego];
-    const nivelBase = detalle?.nivelActual || 1;
-    const bloqueInicial = Math.floor((Math.max(1, nivelBase) - 1) / 50);
-
-    setJuegoActivo(null);
-    setModoDiarioActivo(false);
-    setVerEstadisticas(false);
-    setVerRanking(false);
-    setVerAdmin(false);
-    setPistaVisible(false);
-    setIndicePista(0);
-    setFiltroNiveles('todos');
-    setBloqueNiveles(Math.min(9, Math.max(0, bloqueInicial)));
-    setSelectorJuegoId(idJuego);
-  };
-
-  const lanzarPartidaDirecta = (idJuego, opciones = {}) => {
-    const esDiario = Boolean(opciones.esDiario);
-    let actualizado = registrarPartidaJugada(idJuego, listaConNiveles);
-    if (!esDiario && typeof opciones.nivel === 'number' && opciones.nivel >= 1) {
-      actualizado = seleccionarNivelJuego(idJuego, opciones.nivel, listaConNiveles);
-    }
-    setEstadoProgreso(actualizado);
-    setSelectorJuegoId(null);
-    setVerEstadisticas(false);
-    setVerRanking(false);
-    setVerAdmin(false);
-    setPistaVisible(false);
-    setIndicePista(0);
-    setAvisoNivelCompletado(null);
-    setModoDiarioActivo(esDiario);
-    setJuegoActivo(idJuego);
-  };
-
   const completarNivelJuego = (idJuego, nivel = null) => {
     if (modoDiarioActivo && juegoRetoDia && idJuego === juegoRetoDia.id) {
       const actualizado = registrarRetoDiarioCompletado(idJuego, listaConNiveles);
@@ -487,16 +569,6 @@ export default function App() {
   const registrarPartidaJuego = (idJuego) => {
     const actualizado = registrarPartidaJugada(idJuego, listaConNiveles);
     setEstadoProgreso(actualizado);
-  };
-
-  const irAPortada = () => {
-    setJuegoActivo(null);
-    setSelectorJuegoId(null);
-    setModoDiarioActivo(false);
-    setVerEstadisticas(false);
-    setVerRanking(false);
-    setVerAdmin(false);
-    setPistaVisible(false);
   };
 
   const propsComunesJuego = (idJuego) => {
@@ -519,67 +591,6 @@ export default function App() {
       onRegistrarPartida: () => registrarPartidaJuego(idJuego)
     };
   };
-
-  const juegoSelectorMeta = useMemo(
-    () => listaConNiveles.find((j) => j.id === selectorJuegoId) || null,
-    [listaConNiveles, selectorJuegoId]
-  );
-
-  const infoUsuarioSelector = useMemo(() => {
-    if (!selectorJuegoId) return null;
-    const user = estadoProgreso.usuarioActivo || 'Invitado';
-    const datosUser = estadoProgreso.usuarios?.[user] || {};
-    const infoJuego = datosUser.juegos?.[selectorJuegoId] || {};
-    const setSuperados = new Set(infoJuego.nivelesCompletados || []);
-    const detalle = mapaDetalle[selectorJuegoId];
-    return {
-      setSuperados,
-      nivelActual: detalle?.nivelActual || 1,
-      nivelSiguientePendiente: detalle?.nivelSiguientePendiente || 1,
-      superadosCount: detalle?.superados || 0
-    };
-  }, [selectorJuegoId, estadoProgreso, mapaDetalle]);
-
-  // Atajos de teclado: Esc para volver atrás y Enter para continuar nivel en el selector
-  useEffect(() => {
-    const manejarTeclado = (e) => {
-      if (blocAbierto) return;
-      const tag = (e.target?.tagName || '').toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-
-      if (e.key === 'Escape') {
-        if (juegoActivo) {
-          e.preventDefault();
-          if (modoDiarioActivo || juegoActivo === 'codigo-cooperativo') {
-            irAPortada();
-          } else {
-            abrirSelectorDeJuego(juegoActivo);
-          }
-        } else if (selectorJuegoId || verEstadisticas || verRanking || verAdmin) {
-          e.preventDefault();
-          irAPortada();
-        }
-      } else if (e.key === 'Enter' && selectorJuegoMeta && infoUsuarioSelector) {
-        e.preventDefault();
-        lanzarPartidaDirecta(selectorJuegoMeta.id, {
-          nivel: infoUsuarioSelector.nivelSiguientePendiente
-        });
-      }
-    };
-
-    window.addEventListener('keydown', manejarTeclado);
-    return () => window.removeEventListener('keydown', manejarTeclado);
-  }, [
-    blocAbierto,
-    juegoActivo,
-    modoDiarioActivo,
-    selectorJuegoId,
-    verEstadisticas,
-    verRanking,
-    verAdmin,
-    selectorJuegoMeta,
-    infoUsuarioSelector
-  ]);
 
   const nivelesVisibles = useMemo(() => {
     if (!infoUsuarioSelector) return [];
@@ -680,7 +691,6 @@ export default function App() {
           </button>
 
           <div className="flex items-center gap-2 shrink-0 flex-wrap">
-            {/* Selector de ambiente cálido */}
             <div className={`inline-flex p-0.5 rounded-xl border ${tema.subCardBg}`}>
               {Object.values(AMBIENTES_COZY).map((amb) => {
                 const IconAmb = amb.icono;
@@ -704,7 +714,6 @@ export default function App() {
               })}
             </div>
 
-            {/* Botón lectura cómoda */}
             <button
               type="button"
               onClick={() => setLecturaGrande((prev) => !prev)}
@@ -767,7 +776,6 @@ export default function App() {
         </div>
       </header>
 
-      {/* Banner de resumen de nivel superado en sesión */}
       {avisoNivelCompletado && (
         <div className="max-w-5xl mx-auto px-4 pt-4">
           <div className="bg-[#DCE6D5] border border-[#9BB68D] text-[#243B1B] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
