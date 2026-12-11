@@ -2,7 +2,7 @@ import { useState } from 'react';
 import {
   ArrowLeft, Home, Store, Check, Sparkles, Eye, EyeOff, RotateCcw,
   Move, ZoomIn, ZoomOut, Compass, RotateCw, Hand, Undo2, Redo2,
-  ArrowUp, ArrowDown
+  ArrowUp, ArrowDown, Coins
 } from 'lucide-react';
 import {
   CATALOGO_MUEBLES,
@@ -12,6 +12,8 @@ import {
 } from '../utils/tiendaHabitacion';
 import MuebleArte, { GranoCafeIcon } from './MuebleArte';
 import Habitacion3D, { OBJETOS_PARED_ID } from './Habitacion3D';
+
+const USUARIO_PRUEBA_GRANOS = 'Paupito_';
 
 const VISTAS_CAMARA_3D = [
   { id: 'esquina', etiqueta: 'Esquina', azimuth: Math.PI / 4, polar: 0.92, distance: 17 },
@@ -47,6 +49,7 @@ export default function ZonaPersonal({
   const granos = estadoHabitacion?.granos || 0;
   const comprados = estadoHabitacion?.comprados || [];
   const colocados = estadoHabitacion?.colocados || {};
+  const puedeUsarGranitosPrueba = usuario === USUARIO_PRUEBA_GRANOS;
 
   const cardClass = esVela
     ? 'bg-[#31241B] border-[#4C382A] text-[#F4E9D8]'
@@ -62,6 +65,15 @@ export default function ZonaPersonal({
   const actualizarHabitacion = (nuevoEstado) => {
     const guardado = guardarEstadoHabitacion(usuario, nuevoEstado);
     setEstadoHabitacion(guardado);
+  };
+
+  const sumarGranosPrueba = () => {
+    if (!puedeUsarGranitosPrueba) return;
+    actualizarHabitacion({
+      ...estadoHabitacion,
+      granos: granos + 9999
+    });
+    setMensaje(`Se han añadido +9.999 granitos de prueba a ${USUARIO_PRUEBA_GRANOS}.`);
   };
 
   const comprarMueble = (mueble) => {
@@ -123,7 +135,8 @@ export default function ZonaPersonal({
         [id]: {
           ...actualObjeto,
           x: coords.x,
-          y: coords.y
+          y: coords.y,
+          rot: typeof coords.rot === 'number' ? coords.rot : actualObjeto.rot
         }
       }
     });
@@ -234,6 +247,18 @@ export default function ZonaPersonal({
             <GranoCafeIcon className="w-4 h-4 text-[#7E492B]" />
             <span>{granos} granitos</span>
           </div>
+
+          {puedeUsarGranitosPrueba && (
+            <button
+              type="button"
+              onClick={sumarGranosPrueba}
+              title={`Añadir granitos de prueba para ${USUARIO_PRUEBA_GRANOS}`}
+              className={`inline-flex items-center gap-1 px-3 py-2 rounded-2xl border text-xs font-extrabold cursor-pointer transition-colors ${cardClass} hover:bg-[#7E492B] hover:text-[#F7F0E2]`}
+            >
+              <Coins className="w-3.5 h-3.5 text-[#C87D4B]" />
+              <span>+9.999 prueba</span>
+            </button>
+          )}
 
           <div className={`inline-flex p-1 rounded-2xl border ${subCardClass}`}>
             <button
