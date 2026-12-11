@@ -322,3 +322,12 @@ export function guardarEstadoHabitacion(usuario = 'Invitado', estado = {}) {
   }
   return normalizado;
 }
+
+export function sumarGranosHabitacion(usuario = 'Invitado', cantidad = 0) {
+  const actual = cargarEstadoHabitacion(usuario);
+  const delta = Number(cantidad) || 0;
+  return guardarEstadoHabitacion(usuario, {
+    ...actual,
+    granos: Math.max(0, (actual.granos || 0) + delta)
+  });
+}
