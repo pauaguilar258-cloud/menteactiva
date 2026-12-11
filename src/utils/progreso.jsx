@@ -17,7 +17,8 @@ export const CATALOGO_PROGRESO = [
   { id: 'escalera', nombre: 'Escalera de Palabras', totalNiveles: NIVELES_POR_JUEGO },
   { id: 'nonograma', nombre: 'Nonograma', totalNiveles: NIVELES_POR_JUEGO },
   { id: 'estimacion', nombre: 'Estimación Rápida', totalNiveles: NIVELES_POR_JUEGO },
-  { id: 'deduccion', nombre: 'Reglas y Deducción', totalNiveles: NIVELES_POR_JUEGO }
+  { id: 'deduccion', nombre: 'Reglas y Deducción', totalNiveles: NIVELES_POR_JUEGO },
+  { id: 'codigo-cooperativo', nombre: 'Código Cooperativo', totalNiveles: NIVELES_POR_JUEGO }
 ];
 
 function obtenerClaveFechaLocal(fecha = new Date()) {
@@ -646,7 +647,7 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
 }
 
 export function calcularInsigniasUsuario(resumen) {
-  const totalJuegos = resumen?.totalActividades || CATALOGO_PROGRESO.length || 14;
+  const totalJuegos = resumen?.totalActividades || CATALOGO_PROGRESO.length || 15;
   const iniciados = resumen?.juegosIniciados || 0;
   const completados = resumen?.juegosCompletados || 0;
   const niveles = resumen?.nivelesSuperados || 0;

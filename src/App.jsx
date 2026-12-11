@@ -3,8 +3,8 @@ import {
   BookOpen, Grid3X3, Layers, Hexagon, Calculator,
   Search, Clock, FileQuestion, BrainCircuit, TrendingUp,
   KeyRound, GitCommitHorizontal, LayoutGrid, Scale, ListChecks,
-  BarChart3, User, Play, RotateCcw, X, Flame, Sparkles, CheckCircle2,
-  NotebookPen
+  Users, Trophy, BarChart3, User, Play, RotateCcw, X, Flame,
+  Sparkles, CheckCircle2, NotebookPen
 } from 'lucide-react';
 import PalabraSecreta from './games/PalabraSecreta';
 import ConexionPalabras from './games/ConexionPalabras';
@@ -20,8 +20,10 @@ import EscaleraPalabras from './games/EscaleraPalabras';
 import Nonograma from './games/Nonograma';
 import EstimacionRapida from './games/EstimacionRapida';
 import ReglasDeduccion from './games/ReglasDeduccion';
+import CodigoCooperativo from './games/CodigoCooperativo';
 import Estadisticas from './components/Estadisticas';
 import PanelAdmin from './components/PanelAdmin';
+import RankingOnline from './components/RankingOnline';
 import BlocNotas from './components/BlocNotas';
 import {
   NIVELES_POR_JUEGO,
@@ -148,6 +150,14 @@ const CATALOGO_JUEGOS = [
     categoria: 'Lógica Proposicional',
     icono: ListChecks,
     color: 'bg-indigo-600'
+  },
+  {
+    id: 'codigo-cooperativo',
+    titulo: 'Código Cooperativo',
+    descripcion: 'Modo 2 jugadores (offline y online): cada uno elige 4 cifras (1-9) y se marcan los aciertos en posición exacta.',
+    categoria: 'Cooperativo 2J',
+    icono: Users,
+    color: 'bg-rose-600'
   }
 ];
 
@@ -155,6 +165,7 @@ export default function App() {
   const [juegoActivo, setJuegoActivo] = useState(null);
   const [modoDiarioActivo, setModoDiarioActivo] = useState(false);
   const [verEstadisticas, setVerEstadisticas] = useState(false);
+  const [verRanking, setVerRanking] = useState(false);
   const [verAdmin, setVerAdmin] = useState(false);
   const [blocAbierto, setBlocAbierto] = useState(false);
   const [estadoProgreso, setEstadoProgreso] = useState(() => cargarEstadoProgreso());
@@ -175,7 +186,7 @@ export default function App() {
 
   useEffect(() => {
     setEstadoProgreso(cargarEstadoProgreso());
-  }, [verEstadisticas, verAdmin, juegoActivo]);
+  }, [verEstadisticas, verRanking, verAdmin, juegoActivo]);
 
   const listaConNiveles = useMemo(
     () =>
@@ -263,6 +274,7 @@ export default function App() {
     const actualizado = registrarPartidaJugada(idJuego, listaConNiveles);
     setEstadoProgreso(actualizado);
     setVerEstadisticas(false);
+    setVerRanking(false);
     setVerAdmin(false);
     setModoDiarioActivo(esDiario);
     setJuegoActivo(idJuego);
@@ -287,6 +299,7 @@ export default function App() {
     setJuegoActivo(null);
     setModoDiarioActivo(false);
     setVerEstadisticas(false);
+    setVerRanking(false);
     setVerAdmin(false);
   };
 
@@ -348,6 +361,22 @@ export default function App() {
               onClick={() => {
                 setJuegoActivo(null);
                 setModoDiarioActivo(false);
+                setVerEstadisticas(false);
+                setVerAdmin(false);
+                setVerRanking(true);
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-50/70 text-amber-900 hover:bg-amber-100 border border-amber-200 cursor-pointer"
+            >
+              <Trophy className="w-4 h-4 text-amber-600" />
+              <span>Ranking</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setJuegoActivo(null);
+                setModoDiarioActivo(false);
+                setVerRanking(false);
                 setVerAdmin(false);
                 setVerEstadisticas(true);
               }}
@@ -358,7 +387,7 @@ export default function App() {
             </button>
 
             <span className="hidden sm:inline-block text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
-              14 Juegos · {NIVELES_POR_JUEGO} niveles c/u
+              {listaConNiveles.length} Juegos · {NIVELES_POR_JUEGO} niveles c/u
             </span>
           </div>
         </div>
@@ -369,6 +398,12 @@ export default function App() {
           <PanelAdmin
             listaJuegos={listaConNiveles}
             alVolver={() => setVerAdmin(false)}
+          />
+        ) : verRanking ? (
+          <RankingOnline
+            usuarioActual={resumen.usuario}
+            listaJuegos={listaConNiveles}
+            alVolver={() => setVerRanking(false)}
           />
         ) : verEstadisticas ? (
           <Estadisticas
@@ -410,6 +445,8 @@ export default function App() {
           <EstimacionRapida {...propsComunesJuego('estimacion')} />
         ) : juegoActivo === 'deduccion' ? (
           <ReglasDeduccion {...propsComunesJuego('deduccion')} />
+        ) : juegoActivo === 'codigo-cooperativo' ? (
+          <CodigoCooperativo {...propsComunesJuego('codigo-cooperativo')} />
         ) : (
           <div className="max-w-5xl mx-auto px-4 py-10">
             <div className="text-center max-w-2xl mx-auto mb-8">
