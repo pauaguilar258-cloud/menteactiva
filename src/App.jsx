@@ -42,6 +42,7 @@ import {
 
 const CLAVE_AMBIENTE = 'menteactiva_ambiente_cozy_v1';
 const CLAVE_LECTURA = 'menteactiva_lectura_comoda_v1';
+const CLAVE_RACHAS_JUEGO = 'menteactiva_rachas_por_juego_v1';
 
 const AMBIENTES_COZY = {
   cafecito: {
@@ -247,6 +248,16 @@ const PISTAS_POR_JUEGO = {
   ]
 };
 
+function cargarRachasPorJuego() {
+  try {
+    const raw = localStorage.getItem(CLAVE_RACHAS_JUEGO);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
 function obtenerPistaSutil(idJuego, nivel = 1, indicePista = 0) {
   const lista = PISTAS_POR_JUEGO[idJuego] || [
     'Divide el problema en partes pequeñas y descarta primero lo que contradiga las pistas actuales.',
@@ -282,7 +293,12 @@ export default function App() {
     }
   });
 
+  const [rachasPorJuego, setRachasPorJuego] = useState(() => cargarRachasPorJuego());
+
   const [juegoActivo, setJuegoActivo] = useState(null);
+  const [nivelEnPartida, setNivelEnPartida] = useState(null);
+  const [partidaCompletadaEnCurso, setPartidaCompletadaEnCurso] = useState(false);
+
   const [selectorJuegoId, setSelectorJuegoId] = useState(null);
   const [bloqueNiveles, setBloqueNiveles] = useState(0);
   const [filtroNiveles, setFiltroNiveles] = useState('todos');
@@ -318,6 +334,39 @@ export default function App() {
       // Ignorar
     }
   }, [lecturaGrande]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CLAVE_RACHAS_JUEGO, JSON.stringify(rachasPorJuego));
+    } catch {
+      // Ignorar
+    }
+  }, [rachasPorJuego]);
+
+  const sumarRachaJuego = useCallback((idJuego) => {
+    if (!idJuego) return;
+    setRachasPorJuego((prev) => {
+      const actual = prev[idJuego] || { racha: 0, mejor: 0 };
+      const nuevaRacha = (actual.racha || 0) + 1;
+      const nuevoMejor = Math.max(actual.mejor || 0, nuevaRacha);
+      return {
+        ...prev,
+        [idJuego]: { racha: nuevaRacha, mejor: nuevoMejor }
+      };
+    });
+  }, []);
+
+  const resetearRachaJuego = useCallback((idJuego) => {
+    if (!idJuego) return;
+    setRachasPorJuego((prev) => {
+      const actual = prev[idJuego] || { racha: 0, mejor: 0 };
+      if (!actual.racha) return prev;
+      return {
+        ...prev,
+        [idJuego]: { racha: 0, mejor: actual.mejor || 0 }
+      };
+    });
+  }, []);
 
   useEffect(() => {
     let activo = true;
@@ -360,6 +409,8 @@ export default function App() {
       const meta = listaConNiveles.find((j) => j.id === idJuego);
       const nivelNum = Number(nivel) || mapaDetalle[idJuego]?.nivelActual || 1;
       const siguiente = Math.min(NIVELES_POR_JUEGO, nivelNum + 1);
+      setPartidaCompletadaEnCurso(true);
+      sumarRachaJuego(idJuego);
       setNivelesSesionHoy((prev) => prev + 1);
       setAvisoNivelCompletado({
         idJuego,
@@ -369,7 +420,7 @@ export default function App() {
         esDiario
       });
     },
-    [listaConNiveles, mapaDetalle]
+    [listaConNiveles, mapaDetalle, sumarRachaJuego]
   );
 
   useEffect(() => {
@@ -394,20 +445,45 @@ export default function App() {
       setEstadoProgreso(actualizado);
     };
 
+    const onPartidaPerdida = (e) => {
+      const { idJuego } = e.detail || {};
+      const objetivo = idJuego || juegoActivo;
+      if (objetivo) resetearRachaJuego(objetivo);
+    };
+
     window.addEventListener('menteactiva:nivel-completado', onNivelCompletado);
     window.addEventListener('menteactiva:partida-jugada', onPartidaJugada);
+    window.addEventListener('menteactiva:partida-perdida', onPartidaPerdida);
     return () => {
       window.removeEventListener('menteactiva:nivel-completado', onNivelCompletado);
       window.removeEventListener('menteactiva:partida-jugada', onPartidaJugada);
+      window.removeEventListener('menteactiva:partida-perdida', onPartidaPerdida);
     };
-  }, [modoDiarioActivo, juegoRetoDia, retoInfo, listaConNiveles, registrarCelebracionNivel]);
+  }, [
+    modoDiarioActivo,
+    juegoRetoDia,
+    retoInfo,
+    listaConNiveles,
+    registrarCelebracionNivel,
+    juegoActivo,
+    resetearRachaJuego
+  ]);
+
+  const cerrarPartidaSinCompletarSiAplica = useCallback(() => {
+    if (juegoActivo && !partidaCompletadaEnCurso && juegoActivo !== 'codigo-cooperativo') {
+      resetearRachaJuego(juegoActivo);
+    }
+  }, [juegoActivo, partidaCompletadaEnCurso, resetearRachaJuego]);
 
   const lanzarPartidaDirecta = useCallback(
     (idJuego, opciones = {}) => {
+      cerrarPartidaSinCompletarSiAplica();
       const esDiario = Boolean(opciones.esDiario);
       let actualizado = registrarPartidaJugada(idJuego, listaConNiveles);
+      let nivelElegido = mapaDetalle[idJuego]?.nivelSiguientePendiente || mapaDetalle[idJuego]?.nivelActual || 1;
       if (!esDiario && typeof opciones.nivel === 'number' && opciones.nivel >= 1) {
         actualizado = seleccionarNivelJuego(idJuego, opciones.nivel, listaConNiveles);
+        nivelElegido = opciones.nivel;
       }
       setEstadoProgreso(actualizado);
       setSelectorJuegoId(null);
@@ -417,14 +493,17 @@ export default function App() {
       setPistaVisible(false);
       setIndicePista(0);
       setAvisoNivelCompletado(null);
+      setPartidaCompletadaEnCurso(false);
       setModoDiarioActivo(esDiario);
+      setNivelEnPartida(nivelElegido);
       setJuegoActivo(idJuego);
     },
-    [listaConNiveles]
+    [cerrarPartidaSinCompletarSiAplica, listaConNiveles, mapaDetalle]
   );
 
   const abrirSelectorDeJuego = useCallback(
     (idJuego) => {
+      cerrarPartidaSinCompletarSiAplica();
       if (idJuego === 'codigo-cooperativo') {
         lanzarPartidaDirecta(idJuego);
         return;
@@ -434,6 +513,8 @@ export default function App() {
       const bloqueInicial = Math.floor((Math.max(1, nivelBase) - 1) / 50);
 
       setJuegoActivo(null);
+      setNivelEnPartida(null);
+      setPartidaCompletadaEnCurso(false);
       setModoDiarioActivo(false);
       setVerEstadisticas(false);
       setVerRanking(false);
@@ -444,18 +525,21 @@ export default function App() {
       setBloqueNiveles(Math.min(9, Math.max(0, bloqueInicial)));
       setSelectorJuegoId(idJuego);
     },
-    [lanzarPartidaDirecta, mapaDetalle]
+    [cerrarPartidaSinCompletarSiAplica, lanzarPartidaDirecta, mapaDetalle]
   );
 
   const irAPortada = useCallback(() => {
+    cerrarPartidaSinCompletarSiAplica();
     setJuegoActivo(null);
+    setNivelEnPartida(null);
+    setPartidaCompletadaEnCurso(false);
     setSelectorJuegoId(null);
     setModoDiarioActivo(false);
     setVerEstadisticas(false);
     setVerRanking(false);
     setVerAdmin(false);
     setPistaVisible(false);
-  }, []);
+  }, [cerrarPartidaSinCompletarSiAplica]);
 
   const juegoSelectorMeta = useMemo(
     () => listaConNiveles.find((j) => j.id === selectorJuegoId) || null,
@@ -469,13 +553,16 @@ export default function App() {
     const infoJuego = datosUser.juegos?.[selectorJuegoId] || {};
     const setSuperados = new Set(infoJuego.nivelesCompletados || []);
     const detalle = mapaDetalle[selectorJuegoId];
+    const rachaData = rachasPorJuego[selectorJuegoId] || { racha: 0, mejor: 0 };
     return {
       setSuperados,
       nivelActual: detalle?.nivelActual || 1,
       nivelSiguientePendiente: detalle?.nivelSiguientePendiente || 1,
-      superadosCount: detalle?.superados || 0
+      superadosCount: detalle?.superados || 0,
+      rachaJuego: rachaData.racha || 0,
+      mejorRachaJuego: rachaData.mejor || 0
     };
-  }, [selectorJuegoId, estadoProgreso, mapaDetalle]);
+  }, [selectorJuegoId, estadoProgreso, mapaDetalle, rachasPorJuego]);
 
   useEffect(() => {
     const manejarTeclado = (e) => {
@@ -575,7 +662,7 @@ export default function App() {
     const detalleJuego = mapaDetalle[idJuego];
     const nivelActual = modoDiarioActivo && retoInfo?.nivelDiario
       ? retoInfo.nivelDiario
-      : detalleJuego?.nivelActual || 1;
+      : nivelEnPartida || detalleJuego?.nivelActual || 1;
     const semillaNivel = modoDiarioActivo && retoInfo?.semillaDiaria
       ? retoInfo.semillaDiaria
       : obtenerSemillaNivel(idJuego, nivelActual);
@@ -623,10 +710,17 @@ export default function App() {
     () => listaConNiveles.find((j) => j.id === juegoActivo) || null,
     [listaConNiveles, juegoActivo]
   );
+  const rachaJuegoActivo = useMemo(() => {
+    if (!juegoActivo) return { racha: 0, mejor: 0 };
+    return rachasPorJuego[juegoActivo] || { racha: 0, mejor: 0 };
+  }, [juegoActivo, rachasPorJuego]);
+
   const tienePistasSutiles = Boolean(
     juegoActivo && !modoDiarioActivo && JUEGOS_CON_PISTAS_DENSAS.has(juegoActivo)
   );
-  const nivelEnCurso = juegoActivo ? (mapaDetalle[juegoActivo]?.nivelActual || 1) : 1;
+  const nivelEnCurso = juegoActivo
+    ? (nivelEnPartida || mapaDetalle[juegoActivo]?.nivelActual || 1)
+    : 1;
 
   const renderJuegoActivo = () => {
     switch (juegoActivo) {
@@ -786,7 +880,7 @@ export default function App() {
                   ? `¡Reto diario de ${avisoNivelCompletado.titulo} completado!`
                   : `¡Nivel ${avisoNivelCompletado.nivel} de ${avisoNivelCompletado.titulo} superado!`}{' '}
                 <span className="font-semibold opacity-85">
-                  ({nivelesSesionHoy} {nivelesSesionHoy === 1 ? 'nivel hoy' : 'niveles hoy'} · Racha: {resumen.rachaActual}d)
+                  (Racha en juego: {(rachasPorJuego[avisoNivelCompletado.idJuego]?.racha || 0)} · {nivelesSesionHoy} {nivelesSesionHoy === 1 ? 'nivel hoy' : 'niveles hoy'})
                 </span>
               </span>
             </div>
@@ -859,9 +953,16 @@ export default function App() {
                   <ArrowLeft className="w-4 h-4" /> Volver a juegos
                 </button>
                 <div>
-                  <h2 className={`text-xl sm:text-2xl font-extrabold ${tema.titleText}`}>
-                    {juegoSelectorMeta.titulo} · Selector de niveles
-                  </h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className={`text-xl sm:text-2xl font-extrabold ${tema.titleText}`}>
+                      {juegoSelectorMeta.titulo} · Selector de niveles
+                    </h2>
+                    <span className="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#F1DFC0] text-[#8E430E] border border-[#DEC396]">
+                      <Flame className="w-3.5 h-3.5 text-[#C86D0A]" />
+                      Racha seguidas: {infoUsuarioSelector.rachaJuego}
+                      {infoUsuarioSelector.mejorRachaJuego > 0 ? ` · Récord: ${infoUsuarioSelector.mejorRachaJuego}` : ''}
+                    </span>
+                  </div>
                   <p className={`text-xs ${tema.softText}`}>
                     {infoUsuarioSelector.superadosCount} de {NIVELES_POR_JUEGO} niveles superados · Pulsa Enter para continuar o Esc para volver
                   </p>
@@ -983,45 +1084,58 @@ export default function App() {
           </div>
         ) : juegoActivoMeta ? (
           <div className="space-y-2">
-            {tienePistasSutiles && (
-              <div className="max-w-5xl mx-auto px-4 pt-4">
-                <div className={`border rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-2xs ${tema.cardBg}`}>
-                  <div className={`flex items-center gap-2 text-xs ${tema.mutedText}`}>
-                    <Lightbulb className="w-4 h-4 text-[#B45309] shrink-0" />
-                    <span className="font-bold">
-                      Pista sutil de razonamiento ({juegoActivoMeta.titulo} · Nv. {nivelEnCurso})
-                    </span>
-                  </div>
+            <div className="max-w-5xl mx-auto px-4 pt-4 space-y-2">
+              <div className={`border rounded-2xl px-4 py-2 flex flex-wrap items-center justify-between gap-2 shadow-2xs ${tema.cardBg}`}>
+                <span className={`text-xs font-bold ${tema.mutedText}`}>
+                  {juegoActivoMeta.titulo} · Nivel {nivelEnCurso}
+                </span>
+                <span className="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#F1DFC0] text-[#8E430E] border border-[#DEC396]">
+                  <Flame className="w-3.5 h-3.5 text-[#C86D0A]" />
+                  Racha sin perder: {rachaJuegoActivo.racha}
+                  {rachaJuegoActivo.mejor > 0 ? ` · Récord: ${rachaJuegoActivo.mejor}` : ''}
+                </span>
+              </div>
 
-                  <div className="flex items-center gap-2">
-                    {pistaVisible && (
+              {tienePistasSutiles && (
+                <div>
+                  <div className={`border rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-2xs ${tema.cardBg}`}>
+                    <div className={`flex items-center gap-2 text-xs ${tema.mutedText}`}>
+                      <Lightbulb className="w-4 h-4 text-[#B45309] shrink-0" />
+                      <span className="font-bold">
+                        Pista sutil de razonamiento ({juegoActivoMeta.titulo} · Nv. {nivelEnCurso})
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      {pistaVisible && (
+                        <button
+                          type="button"
+                          onClick={() => setIndicePista((prev) => prev + 1)}
+                          className={`px-2.5 py-1 rounded-xl border text-[11px] font-bold cursor-pointer ${tema.subCardBg} ${tema.mutedText}`}
+                        >
+                          Otra pista sutil
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={() => setIndicePista((prev) => prev + 1)}
-                        className={`px-2.5 py-1 rounded-xl border text-[11px] font-bold cursor-pointer ${tema.subCardBg} ${tema.mutedText}`}
+                        onClick={() => setPistaVisible((prev) => !prev)}
+                        className={`px-3 py-1 rounded-xl border text-xs font-extrabold cursor-pointer ${tema.subCardBg} text-[#C87D4B]`}
                       >
-                        Otra pista sutil
+                        {pistaVisible ? 'Ocultar pista' : 'Ver pista sutil'}
                       </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setPistaVisible((prev) => !prev)}
-                      className={`px-3 py-1 rounded-xl border text-xs font-extrabold cursor-pointer ${tema.subCardBg} text-[#C87D4B]`}
-                    >
-                      {pistaVisible ? 'Ocultar pista' : 'Ver pista sutil'}
-                    </button>
+                    </div>
                   </div>
-                </div>
 
-                {pistaVisible && (
-                  <div className={`mt-2 bg-[#F2E3C4] border border-[#D4B379] rounded-2xl px-4 py-3 text-[#2B1D14] leading-relaxed ${
-                    lecturaGrande ? 'text-sm sm:text-base' : 'text-xs sm:text-sm'
-                  }`}>
-                    {obtenerPistaSutil(juegoActivo, nivelEnCurso, indicePista)}
-                  </div>
-                )}
-              </div>
-            )}
+                  {pistaVisible && (
+                    <div className={`mt-2 bg-[#F2E3C4] border border-[#D4B379] rounded-2xl px-4 py-3 text-[#2B1D14] leading-relaxed ${
+                      lecturaGrande ? 'text-sm sm:text-base' : 'text-xs sm:text-sm'
+                    }`}>
+                      {obtenerPistaSutil(juegoActivo, nivelEnCurso, indicePista)}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
 
             {renderJuegoActivo()}
           </div>
@@ -1203,6 +1317,7 @@ export default function App() {
                     porcentaje: 0,
                     completado: false
                   };
+                  const rachaCard = rachasPorJuego[juego.id]?.racha || 0;
 
                   return (
                     <div
@@ -1211,13 +1326,21 @@ export default function App() {
                       className={`rounded-3xl border hover:border-[#A87A54] hover:shadow-md p-5 flex flex-col justify-between transition-all cursor-pointer shadow-2xs ${tema.cardBg}`}
                     >
                       <div>
-                        <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center justify-between gap-2 mb-4">
                           <div className={`${juego.color} p-3 rounded-2xl text-[#F7F0E2] shadow-2xs`}>
                             <Icono className="w-6 h-6" />
                           </div>
-                          <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${tema.subCardBg} ${tema.mutedText}`}>
-                            {juego.categoria}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            {rachaCard > 0 && (
+                              <span className="inline-flex items-center gap-0.5 text-[11px] font-extrabold px-2 py-1 rounded-full bg-[#F1DFC0] text-[#8E430E] border border-[#DEC396]">
+                                <Flame className="w-3 h-3 text-[#C86D0A]" />
+                                {rachaCard}
+                              </span>
+                            )}
+                            <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${tema.subCardBg} ${tema.mutedText}`}>
+                              {juego.categoria}
+                            </span>
+                          </div>
                         </div>
 
                         <h3 className={`font-bold text-lg mb-1.5 ${tema.titleText}`}>
