@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import {
-  X, NotebookPen, Trash2, Check, Type, Pencil, Eraser, Undo2
+  X, NotebookPen, Trash2, Check, Type, Pencil, Eraser, Undo2, Copy, Download
 } from 'lucide-react';
 
 const CLAVE_NOTAS = 'menteactiva_bloc_notas_v1';
@@ -24,6 +24,7 @@ export default function BlocNotas({ abierto, alCerrar }) {
     }
   });
   const [guardadoAviso, setGuardadoAviso] = useState(false);
+  const [copiadoTexto, setCopiadoTexto] = useState(false);
 
   // Estado para modo lápiz
   const canvasRef = useRef(null);
@@ -182,6 +183,28 @@ export default function BlocNotas({ abierto, alCerrar }) {
     redibujarCanvas(siguiente);
   };
 
+  const copiarNotas = async () => {
+    if (!texto) return;
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiadoTexto(true);
+      setTimeout(() => setCopiadoTexto(false), 1600);
+    } catch {
+      setCopiadoTexto(false);
+    }
+  };
+
+  const descargarDibujoPng = () => {
+    const canvas = canvasRef.current;
+    if (!canvas || trazos.length === 0) return;
+    redibujarCanvas(trazos);
+    const url = canvas.toDataURL('image/png');
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = `esquema-notas-${new Date().toISOString().slice(0, 10)}.png`;
+    enlace.click();
+  };
+
   const limpiarTodo = () => {
     if (modo === 'texto') {
       setTexto('');
@@ -236,33 +259,66 @@ export default function BlocNotas({ abierto, alCerrar }) {
         </div>
 
         <div className="p-5 space-y-3.5">
-          {/* Selector Texto / Lápiz */}
-          <div className="inline-flex p-1 rounded-2xl bg-[#EFE4D2] border border-[#D4C2A6]">
-            <button
-              type="button"
-              onClick={() => setModo('texto')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                modo === 'texto'
-                  ? 'bg-[#352319] text-[#F7F0E2]'
-                  : 'text-[#634F41] hover:text-[#2B1D14]'
-              }`}
-            >
-              <Type className="w-3.5 h-3.5" />
-              <span>Texto</span>
-            </button>
+          {/* Selector Texto / Lápiz + acción rápida de exportar/copiar */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex p-1 rounded-2xl bg-[#EFE4D2] border border-[#D4C2A6]">
+              <button
+                type="button"
+                onClick={() => setModo('texto')}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                  modo === 'texto'
+                    ? 'bg-[#352319] text-[#F7F0E2]'
+                    : 'text-[#634F41] hover:text-[#2B1D14]'
+                }`}
+              >
+                <Type className="w-3.5 h-3.5" />
+                <span>Texto</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => setModo('lapiz')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
-                modo === 'lapiz'
-                  ? 'bg-[#7E492B] text-[#F7F0E2]'
-                  : 'text-[#634F41] hover:text-[#2B1D14]'
-              }`}
-            >
-              <Pencil className="w-3.5 h-3.5" />
-              <span>Lápiz</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => setModo('lapiz')}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                  modo === 'lapiz'
+                    ? 'bg-[#7E492B] text-[#F7F0E2]'
+                    : 'text-[#634F41] hover:text-[#2B1D14]'
+                }`}
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                <span>Lápiz</span>
+              </button>
+            </div>
+
+            {modo === 'texto' ? (
+              <button
+                type="button"
+                onClick={() => void copiarNotas()}
+                disabled={!texto}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EFE4D2] hover:bg-[#E5D7C1] disabled:opacity-40 border border-[#D4C2A6] text-xs font-bold text-[#352319] transition-colors cursor-pointer"
+              >
+                {copiadoTexto ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-[#3B5E2B]" />
+                    <span className="text-[#3B5E2B]">Copiado</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copiar texto</span>
+                  </>
+                )}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={descargarDibujoPng}
+                disabled={trazos.length === 0}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EFE4D2] hover:bg-[#E5D7C1] disabled:opacity-40 border border-[#D4C2A6] text-xs font-bold text-[#352319] transition-colors cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Descargar PNG</span>
+              </button>
+            )}
           </div>
 
           {modo === 'texto' ? (
