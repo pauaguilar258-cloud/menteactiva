@@ -1,7 +1,7 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import {
   ArrowLeft, Home, Store, Check, Sparkles, Eye, EyeOff, RotateCcw,
-  Move, ZoomIn, ZoomOut, Compass, Hand, RotateCw
+  Move, ZoomIn, ZoomOut, Compass, RotateCw
 } from 'lucide-react';
 import {
   CATALOGO_MUEBLES,
@@ -10,49 +10,14 @@ import {
   guardarEstadoHabitacion
 } from '../utils/tiendaHabitacion';
 import MuebleArte, { GranoCafeIcon } from './MuebleArte';
+import Habitacion3D from './Habitacion3D';
 
-const POSICIONES_CAMARA = {
-  frente: {
-    id: 'frente',
-    etiqueta: 'Frente',
-    rotateX: 0,
-    rotateY: 0,
-    rotateZ: 0,
-    scale: 1,
-    offsetX: 0,
-    offsetY: 0
-  },
-  izquierda: {
-    id: 'izquierda',
-    etiqueta: 'Desde izq.',
-    rotateX: 8,
-    rotateY: -18,
-    rotateZ: -4,
-    scale: 0.96,
-    offsetX: 36,
-    offsetY: 10
-  },
-  derecha: {
-    id: 'derecha',
-    etiqueta: 'Desde der.',
-    rotateX: 8,
-    rotateY: 18,
-    rotateZ: 4,
-    scale: 0.96,
-    offsetX: -36,
-    offsetY: 10
-  },
-  arriba: {
-    id: 'arriba',
-    etiqueta: 'Desde arriba',
-    rotateX: 22,
-    rotateY: 0,
-    rotateZ: 0,
-    scale: 0.94,
-    offsetX: 0,
-    offsetY: 22
-  }
-};
+const VISTAS_CAMARA_3D = [
+  { id: 'esquina', etiqueta: 'Esquina', azimuth: Math.PI / 4, polar: 0.92, distance: 13.5 },
+  { id: 'izquierda', etiqueta: 'Lado izq.', azimuth: 0.18, polar: 0.95, distance: 13.5 },
+  { id: 'derecha', etiqueta: 'Lado der.', azimuth: 1.38, polar: 0.95, distance: 13.5 },
+  { id: 'arriba', etiqueta: 'Desde arriba', azimuth: Math.PI / 4, polar: 0.42, distance: 14.5 }
+];
 
 export default function ZonaPersonal({
   usuario = 'Invitado',
@@ -65,20 +30,17 @@ export default function ZonaPersonal({
   const [pestana, setPestana] = useState(pestanaInicial);
   const [categoriaTienda, setCategoriaTienda] = useState('Todos');
   const [muebleSeleccionadoId, setMuebleSeleccionadoId] = useState(null);
-  const [modoCamara, setModoCamara] = useState(false);
-  const [posicionCamaraId, setPosicionCamaraId] = useState('frente');
-  const [camara, setCamara] = useState({ x: 0, y: 0, zoom: 1 });
+  const [camaraVista, setCamaraVista] = useState({
+    azimuth: Math.PI / 4,
+    polar: 0.92,
+    distance: 13.5
+  });
   const [mensaje, setMensaje] = useState('');
-
-  const arrastrandoCamaraRef = useRef(false);
-  const origenArrastreRef = useRef({ x: 0, y: 0, camX: 0, camY: 0 });
-  const seMovioCamaraRef = useRef(false);
 
   const esVela = ambienteId === 'vela';
   const granos = estadoHabitacion?.granos || 0;
   const comprados = estadoHabitacion?.comprados || [];
   const colocados = estadoHabitacion?.colocados || {};
-  const vista = POSICIONES_CAMARA[posicionCamaraId] || POSICIONES_CAMARA.frente;
 
   const cardClass = esVela
     ? 'bg-[#31241B] border-[#4C382A] text-[#F4E9D8]'
@@ -115,8 +77,7 @@ export default function ZonaPersonal({
     };
     actualizarHabitacion(nuevoEstado);
     setMuebleSeleccionadoId(mueble.id);
-    setModoCamara(false);
-    setMensaje(`¡Has comprado "${mueble.nombre}" y ya está colocado en tu habitación!`);
+    setMensaje(`¡Has comprado "${mueble.nombre}" y ya está colocado en tu habitación 3D!`);
   };
 
   const alternarColocado = (mueble) => {
@@ -128,7 +89,6 @@ export default function ZonaPersonal({
     } else {
       nuevosColocados[mueble.id] = { x: mueble.x, y: mueble.y };
       setMuebleSeleccionadoId(mueble.id);
-      setModoCamara(false);
     }
     actualizarHabitacion({
       ...estadoHabitacion,
@@ -136,74 +96,16 @@ export default function ZonaPersonal({
     });
   };
 
-  const ajustarCamara = (dx, dy, dz = 0) => {
-    setCamara((prev) => {
-      const nuevoZoom = Math.min(1.5, Math.max(0.75, Number((prev.zoom + dz).toFixed(2))));
-      const maxPan = 220;
-      const nuevoX = Math.min(maxPan, Math.max(-maxPan, prev.x + dx));
-      const nuevoY = Math.min(maxPan, Math.max(-maxPan, prev.y + dy));
-      return { x: nuevoX, y: nuevoY, zoom: nuevoZoom };
-    });
-  };
-
-  const centrarCamara = () => {
-    setCamara({ x: 0, y: 0, zoom: 1 });
-    setPosicionCamaraId('frente');
-  };
-
-  const manejarPointerDownLienzo = (e) => {
-    if (modoCamara || e.button === 1) {
-      arrastrandoCamaraRef.current = true;
-      seMovioCamaraRef.current = false;
-      origenArrastreRef.current = {
-        x: e.clientX,
-        y: e.clientY,
-        camX: camara.x,
-        camY: camara.y
-      };
-    }
-  };
-
-  const manejarPointerMoveLienzo = (e) => {
-    if (!arrastrandoCamaraRef.current) return;
-    const dx = e.clientX - origenArrastreRef.current.x;
-    const dy = e.clientY - origenArrastreRef.current.y;
-    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
-      seMovioCamaraRef.current = true;
-    }
-    const maxPan = 220;
-    setCamara((prev) => ({
-      ...prev,
-      x: Math.min(maxPan, Math.max(-maxPan, origenArrastreRef.current.camX + dx)),
-      y: Math.min(maxPan, Math.max(-maxPan, origenArrastreRef.current.camY + dy))
+  const orbitarCamara = (dAzimuth, dPolar, dDist = 0) => {
+    setCamaraVista((prev) => ({
+      azimuth: prev.azimuth + dAzimuth,
+      polar: Math.max(0.35, Math.min(1.32, prev.polar + dPolar)),
+      distance: Math.max(8, Math.min(20, prev.distance + dDist))
     }));
   };
 
-  const manejarPointerUpLienzo = () => {
-    arrastrandoCamaraRef.current = false;
-  };
-
-  const moverEnHabitacion = (e) => {
-    if (seMovioCamaraRef.current) {
-      seMovioCamaraRef.current = false;
-      return;
-    }
-    if (modoCamara || !muebleSeleccionadoId || !colocados[muebleSeleccionadoId]) return;
-
-    const rect = e.currentTarget.getBoundingClientRect();
-    const xPct = Math.round(((e.clientX - rect.left) / rect.width) * 100);
-    const yPct = Math.round(((e.clientY - rect.top) / rect.height) * 100);
-
-    const xLim = Math.min(82, Math.max(18, xPct));
-    const yLim = Math.min(76, Math.max(24, yPct));
-
-    actualizarHabitacion({
-      ...estadoHabitacion,
-      colocados: {
-        ...colocados,
-        [muebleSeleccionadoId]: { x: xLim, y: yLim }
-      }
-    });
+  const centrarCamara = () => {
+    setCamaraVista({ azimuth: Math.PI / 4, polar: 0.92, distance: 13.5 });
   };
 
   const restaurarPosicionesPorDefecto = () => {
@@ -227,19 +129,6 @@ export default function ZonaPersonal({
       ? CATALOGO_MUEBLES
       : CATALOGO_MUEBLES.filter((m) => m.categoria === categoriaTienda);
 
-  const mueblesColocadosLista = CATALOGO_MUEBLES.filter((m) => Boolean(colocados[m.id])).sort(
-    (a, b) => (colocados[a.id]?.y || 0) - (colocados[b.id]?.y || 0)
-  );
-
-  const transformHabitacion = [
-    `translate3d(${camara.x + vista.offsetX}px, ${camara.y + vista.offsetY}px, 0)`,
-    `scale(${camara.zoom * vista.scale})`,
-    `perspective(1100px)`,
-    `rotateX(${vista.rotateX}deg)`,
-    `rotateY(${vista.rotateY}deg)`,
-    `rotateZ(${vista.rotateZ}deg)`
-  ].join(' ');
-
   return (
     <div
       className="max-w-7xl mx-auto px-3 sm:px-4 py-7 space-y-6"
@@ -256,7 +145,7 @@ export default function ZonaPersonal({
           </button>
           <div>
             <h2 className={`text-xl sm:text-2xl font-extrabold ${titleClass}`}>
-              Rincón personal de {usuario}
+              Rincón personal 3D de {usuario}
             </h2>
             <p className={`text-xs ${mutedClass}`}>
               Gana +{GRANOS_POR_NIVEL} granitos por nivel y +{GRANOS_RETO_DIARIO} por reto diario para decorar tu sala
@@ -320,48 +209,35 @@ export default function ZonaPersonal({
           <div className={`border rounded-3xl p-4 sm:p-5 shadow-2xs space-y-3 ${cardClass}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className={`text-xs sm:text-sm font-bold ${mutedClass}`}>
-                {modoCamara
-                  ? 'Arrastra la sala o usa los botones para mover la cámara.'
-                  : muebleSeleccionadoId
-                    ? 'Haz clic en la habitación para colocar el objeto seleccionado.'
-                    : 'Elige una posición de cámara o haz clic en un objeto para moverlo.'}
+                {muebleSeleccionadoId
+                  ? 'Haz clic en cualquier punto del suelo 3D para colocar el objeto seleccionado (o arrastra para girar la cámara).'
+                  : 'Arrastra para girar la cámara alrededor de la sala · Haz clic en un objeto para seleccionarlo y moverlo.'}
               </p>
 
               <div className="flex items-center gap-1.5 flex-wrap">
                 <div className={`inline-flex items-center p-0.5 rounded-xl border ${subCardClass}`}>
                   <RotateCw className="w-3 h-3 text-[#C87D4B] mx-1.5" />
-                  {Object.values(POSICIONES_CAMARA).map((pos) => (
+                  {VISTAS_CAMARA_3D.map((v) => (
                     <button
-                      key={pos.id}
+                      key={v.id}
                       type="button"
-                      onClick={() => setPosicionCamaraId(pos.id)}
-                      className={`px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
-                        posicionCamaraId === pos.id
-                          ? 'bg-[#7E492B] text-[#F7F0E2]'
-                          : `${mutedClass} hover:opacity-100 opacity-80`
-                      }`}
+                      onClick={() =>
+                        setCamaraVista({
+                          azimuth: v.azimuth,
+                          polar: v.polar,
+                          distance: v.distance
+                        })
+                      }
+                      className={`px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${subCardClass} ${mutedClass} hover:bg-[#7E492B] hover:text-[#F7F0E2]`}
                     >
-                      {pos.etiqueta}
+                      {v.etiqueta}
                     </button>
                   ))}
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => setModoCamara((prev) => !prev)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${
-                    modoCamara
-                      ? 'bg-[#7E492B] text-[#F7F0E2] border-[#65381F]'
-                      : `${subCardClass} ${mutedClass}`
-                  }`}
-                >
-                  <Hand className="w-3.5 h-3.5" />
-                  <span>{modoCamara ? 'Cámara activa' : 'Mover cámara'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => ajustarCamara(0, 0, 0.15)}
+                  onClick={() => orbitarCamara(0, 0, -1.4)}
                   title="Acercar cámara"
                   className={`p-1.5 rounded-xl border cursor-pointer ${subCardClass} ${mutedClass}`}
                 >
@@ -369,7 +245,7 @@ export default function ZonaPersonal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => ajustarCamara(0, 0, -0.15)}
+                  onClick={() => orbitarCamara(0, 0, 1.4)}
                   title="Alejar cámara"
                   className={`p-1.5 rounded-xl border cursor-pointer ${subCardClass} ${mutedClass}`}
                 >
@@ -382,7 +258,7 @@ export default function ZonaPersonal({
                   className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${subCardClass} ${mutedClass}`}
                 >
                   <Compass className="w-3.5 h-3.5" />
-                  <span>{Math.round(camara.zoom * 100)}%</span>
+                  <span>Centrar</span>
                 </button>
 
                 <button
@@ -406,207 +282,69 @@ export default function ZonaPersonal({
             </div>
 
             <div
-              onPointerDown={manejarPointerDownLienzo}
-              onPointerMove={manejarPointerMoveLienzo}
-              onPointerUp={manejarPointerUpLienzo}
-              onPointerLeave={manejarPointerUpLienzo}
-              className={`relative w-full h-[560px] sm:h-[640px] rounded-3xl overflow-hidden border-2 border-[#7E492B]/50 select-none shadow-inner ${
-                modoCamara ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
-              }`}
+              className="relative w-full h-[540px] sm:h-[620px] rounded-3xl overflow-hidden border-2 border-[#7E492B]/50 select-none shadow-inner"
               style={{
                 background: esVela
                   ? 'radial-gradient(circle at center, #2B1F17 0%, #160F0B 100%)'
                   : 'radial-gradient(circle at center, #E6D6BC 0%, #CBB694 100%)'
               }}
             >
-              <div className="absolute top-3 left-3 z-30 pointer-events-none px-3 py-1 rounded-full bg-[#2B1D14]/80 text-[#F7EFE2] text-[11px] font-extrabold tracking-wide border border-[#F7EFE2]/20">
-                CÁMARA · {vista.etiqueta.toUpperCase()} ({camara.x}, {camara.y})
+              <div className="absolute top-3 left-3 z-20 pointer-events-none px-3 py-1 rounded-full bg-[#2B1D14]/80 text-[#F7EFE2] text-[11px] font-extrabold tracking-wide border border-[#F7EFE2]/20">
+                SALA 3D · ARRASTRA PARA ROTAR CÁMARA
               </div>
 
-              {/* Bloque conjunto de habitación + muebles */}
-              <div
-                onClick={moverEnHabitacion}
-                className="relative w-full h-full transition-transform duration-300 ease-out"
-                style={{
-                  transform: transformHabitacion,
-                  transformOrigin: 'center center'
-                }}
-              >
-                <svg
-                  viewBox="0 0 1000 660"
-                  className="w-full h-full pointer-events-none"
-                  preserveAspectRatio="xMidYMid meet"
-                >
-                  <polygon
-                    points="500,632 95,404 500,176 905,404"
-                    fill="#1C120C"
-                    opacity={esVela ? '0.45' : '0.2'}
-                  />
+              <Habitacion3D
+                colocados={colocados}
+                muebleSeleccionadoId={muebleSeleccionadoId}
+                esVela={esVela}
+                camaraVista={camaraVista}
+                onSeleccionarMueble={(id) =>
+                  setMuebleSeleccionadoId((prev) => (prev === id ? null : id))
+                }
+                onMoverMueble={(id, coords) =>
+                  actualizarHabitacion({
+                    ...estadoHabitacion,
+                    colocados: {
+                      ...colocados,
+                      [id]: coords
+                    }
+                  })
+                }
+                onActualizarCamara={setCamaraVista}
+              />
 
-                  <polygon
-                    points="110,395 500,175 500,15 110,235"
-                    fill={esVela ? '#3B2A1E' : '#EAD9BE'}
-                    stroke="#5C361E"
-                    strokeWidth="2.5"
-                  />
-                  <polygon
-                    points="110,235 500,15 508,20 118,240"
-                    fill={esVela ? '#634835' : '#C7A97E'}
-                    stroke="#5C361E"
-                    strokeWidth="1.5"
-                  />
-
-                  <polygon
-                    points="500,175 890,395 890,235 500,15"
-                    fill={esVela ? '#312218' : '#DEC8A6'}
-                    stroke="#5C361E"
-                    strokeWidth="2.5"
-                  />
-                  <polygon
-                    points="500,15 890,235 882,240 492,20"
-                    fill={esVela ? '#543B2A' : '#B5966B'}
-                    stroke="#5C361E"
-                    strokeWidth="1.5"
-                  />
-
-                  <polygon
-                    points="500,615 110,395 500,175 890,395"
-                    fill={esVela ? '#4A3222' : '#CFA06E'}
-                    stroke="#5C361E"
-                    strokeWidth="3.5"
-                  />
-
-                  {[0.2, 0.4, 0.6, 0.8].map((t) => {
-                    const xA = 110 + (500 - 110) * t;
-                    const yA = 395 + (175 - 395) * t;
-                    const xB = 500 + (890 - 500) * t;
-                    const yB = 615 + (395 - 615) * t;
-
-                    const xC = 500 + (890 - 500) * t;
-                    const yC = 175 + (395 - 175) * t;
-                    const xD = 110 + (500 - 110) * t;
-                    const yD = 395 + (615 - 395) * t;
-
-                    return (
-                      <g key={t} opacity="0.55">
-                        <line
-                          x1={xA}
-                          y1={yA}
-                          x2={xB}
-                          y2={yB}
-                          stroke={esVela ? '#331F13' : '#A87747'}
-                          strokeWidth="1.5"
-                        />
-                        <line
-                          x1={xC}
-                          y1={yC}
-                          x2={xD}
-                          y2={yD}
-                          stroke={esVela ? '#331F13' : '#A87747'}
-                          strokeWidth="1.5"
-                        />
-                      </g>
-                    );
-                  })}
-
-                  <polygon
-                    points="210,275 310,219 310,149 210,205"
-                    fill={esVela ? '#222F45' : '#C9E4EE'}
-                    stroke="#5C361E"
-                    strokeWidth="4"
-                  />
-                  <line x1="260" y1="177" x2="260" y2="247" stroke="#5C361E" strokeWidth="2.5" />
-                  <line x1="210" y1="240" x2="310" y2="184" stroke="#5C361E" strokeWidth="2.5" />
-
-                  <polygon
-                    points="690,219 790,275 790,205 690,149"
-                    fill={esVela ? '#222F45' : '#F7E5BE'}
-                    stroke="#5C361E"
-                    strokeWidth="4"
-                  />
-                  <line x1="740" y1="177" x2="740" y2="247" stroke="#5C361E" strokeWidth="2.5" />
-                  <line x1="690" y1="184" x2="790" y2="240" stroke="#5C361E" strokeWidth="2.5" />
-                </svg>
-
-                {mueblesColocadosLista.map((mueble) => {
-                  const pos = colocados[mueble.id];
-                  const seleccionado = muebleSeleccionadoId === mueble.id;
-                  const esAlfombra =
-                    mueble.id === 'alfombra-tejida' || mueble.id === 'tapete-redondo';
-                  const esGuirnalda = mueble.id === 'guirnalda-luces';
-
-                  return (
-                    <button
-                      key={mueble.id}
-                      type="button"
-                      onClick={(ev) => {
-                        if (modoCamara) return;
-                        ev.stopPropagation();
-                        setMuebleSeleccionadoId((prev) =>
-                          prev === mueble.id ? null : mueble.id
-                        );
-                      }}
-                      title={`${mueble.nombre} (clic para seleccionar y mover)`}
-                      style={{
-                        left: `${pos.x}%`,
-                        top: `${pos.y}%`,
-                        transform: 'translate(-50%, -50%)',
-                        zIndex: esAlfombra ? 2 : Math.round(pos.y) + 5
-                      }}
-                      className={`absolute transition-transform duration-150 rounded-xl p-0.5 ${
-                        modoCamara ? 'cursor-grab' : 'cursor-pointer'
-                      } ${
-                        seleccionado
-                          ? 'ring-2 ring-[#F5C95A] bg-[#F7EFE2]/25 scale-105'
-                          : 'hover:scale-105'
-                      }`}
-                    >
-                      <MuebleArte
-                        id={mueble.id}
-                        className={
-                          esGuirnalda
-                            ? 'w-24 h-10 sm:w-32 sm:h-12 drop-shadow-md'
-                            : esAlfombra
-                              ? 'w-24 h-14 sm:w-32 sm:h-16 drop-shadow-sm'
-                              : 'w-12 h-12 sm:w-14 sm:h-14 drop-shadow-md'
-                        }
-                      />
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="absolute bottom-3 right-3 z-30 flex items-center gap-1 bg-[#2B1D14]/80 text-[#F7F0E2] px-2.5 py-1.5 rounded-2xl backdrop-blur-xs border border-[#F7F0E2]/20">
+              {/* Controles de órbita de cámara */}
+              <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 bg-[#2B1D14]/80 text-[#F7F0E2] px-2.5 py-1.5 rounded-2xl backdrop-blur-xs border border-[#F7F0E2]/20">
                 <Move className="w-3.5 h-3.5 text-[#F5C95A] mr-1" />
                 <button
                   type="button"
-                  onClick={() => ajustarCamara(0, 45)}
+                  onClick={() => orbitarCamara(0, -0.14)}
                   className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
-                  title="Mover cámara arriba"
+                  title="Subir cámara"
                 >
                   ↑
                 </button>
                 <button
                   type="button"
-                  onClick={() => ajustarCamara(0, -45)}
+                  onClick={() => orbitarCamara(0, 0.14)}
                   className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
-                  title="Mover cámara abajo"
+                  title="Bajar cámara"
                 >
                   ↓
                 </button>
                 <button
                   type="button"
-                  onClick={() => ajustarCamara(45, 0)}
+                  onClick={() => orbitarCamara(-0.22, 0)}
                   className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
-                  title="Mover cámara izquierda"
+                  title="Orbitar cámara a la izquierda"
                 >
                   ←
                 </button>
                 <button
                   type="button"
-                  onClick={() => ajustarCamara(-45, 0)}
+                  onClick={() => orbitarCamara(0.22, 0)}
                   className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
-                  title="Mover cámara derecha"
+                  title="Orbitar cámara a la derecha"
                 >
                   →
                 </button>
