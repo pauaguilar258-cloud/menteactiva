@@ -13,10 +13,10 @@ import MuebleArte, { GranoCafeIcon } from './MuebleArte';
 import Habitacion3D from './Habitacion3D';
 
 const VISTAS_CAMARA_3D = [
-  { id: 'esquina', etiqueta: 'Esquina', azimuth: Math.PI / 4, polar: 0.92, distance: 13.5 },
-  { id: 'izquierda', etiqueta: 'Lado izq.', azimuth: 0.18, polar: 0.95, distance: 13.5 },
-  { id: 'derecha', etiqueta: 'Lado der.', azimuth: 1.38, polar: 0.95, distance: 13.5 },
-  { id: 'arriba', etiqueta: 'Desde arriba', azimuth: Math.PI / 4, polar: 0.42, distance: 14.5 }
+  { id: 'esquina', etiqueta: 'Esquina', azimuth: Math.PI / 4, polar: 0.92, distance: 17 },
+  { id: 'izquierda', etiqueta: 'Lado izq.', azimuth: 0.18, polar: 0.95, distance: 17 },
+  { id: 'derecha', etiqueta: 'Lado der.', azimuth: 1.38, polar: 0.95, distance: 17 },
+  { id: 'arriba', etiqueta: 'Desde arriba', azimuth: Math.PI / 4, polar: 0.42, distance: 18.5 }
 ];
 
 export default function ZonaPersonal({
@@ -33,7 +33,7 @@ export default function ZonaPersonal({
   const [camaraVista, setCamaraVista] = useState({
     azimuth: Math.PI / 4,
     polar: 0.92,
-    distance: 13.5
+    distance: 17
   });
   const [mensaje, setMensaje] = useState('');
 
@@ -100,12 +100,12 @@ export default function ZonaPersonal({
     setCamaraVista((prev) => ({
       azimuth: prev.azimuth + dAzimuth,
       polar: Math.max(0.35, Math.min(1.32, prev.polar + dPolar)),
-      distance: Math.max(8, Math.min(20, prev.distance + dDist))
+      distance: Math.max(8, Math.min(26, prev.distance + dDist))
     }));
   };
 
   const centrarCamara = () => {
-    setCamaraVista({ azimuth: Math.PI / 4, polar: 0.92, distance: 13.5 });
+    setCamaraVista({ azimuth: Math.PI / 4, polar: 0.92, distance: 17 });
   };
 
   const restaurarPosicionesPorDefecto = () => {
@@ -237,7 +237,7 @@ export default function ZonaPersonal({
 
                 <button
                   type="button"
-                  onClick={() => orbitarCamara(0, 0, -1.4)}
+                  onClick={() => orbitarCamara(0, 0, -1.6)}
                   title="Acercar cámara"
                   className={`p-1.5 rounded-xl border cursor-pointer ${subCardClass} ${mutedClass}`}
                 >
@@ -245,7 +245,7 @@ export default function ZonaPersonal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => orbitarCamara(0, 0, 1.4)}
+                  onClick={() => orbitarCamara(0, 0, 1.6)}
                   title="Alejar cámara"
                   className={`p-1.5 rounded-xl border cursor-pointer ${subCardClass} ${mutedClass}`}
                 >
@@ -313,7 +313,6 @@ export default function ZonaPersonal({
                 onActualizarCamara={setCamaraVista}
               />
 
-              {/* Controles de órbita de cámara */}
               <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 bg-[#2B1D14]/80 text-[#F7F0E2] px-2.5 py-1.5 rounded-2xl backdrop-blur-xs border border-[#F7F0E2]/20">
                 <Move className="w-3.5 h-3.5 text-[#F5C95A] mr-1" />
                 <button

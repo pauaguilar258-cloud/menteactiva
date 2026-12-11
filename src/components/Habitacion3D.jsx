@@ -1,17 +1,15 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
-// Convierte coordenadas porcentaje (18..82, 24..76) a coordenadas del suelo 3D (-4.4 .. +4.4)
 function pctAMundo(xPct, yPct) {
-  const nx = ((Number(xPct) || 50) - 50) / 34; // -1 a 1
-  const nz = ((Number(yPct) || 50) - 50) / 28; // -1 a 1
+  const nx = ((Number(xPct) || 50) - 50) / 34;
+  const nz = ((Number(yPct) || 50) - 50) / 28;
   return {
     x: Math.max(-4.3, Math.min(4.3, nx * 4.2)),
     z: Math.max(-4.3, Math.min(4.3, nz * 4.2))
   };
 }
 
-// Convierte coordenadas 3D (-4.4 .. +4.4) a porcentaje (18..82, 24..76)
 function mundoAPct(x, z) {
   const xPct = Math.round((x / 4.2) * 34 + 50);
   const yPct = Math.round((z / 4.2) * 28 + 50);
@@ -43,20 +41,14 @@ function crearMueble3D(id) {
         new THREE.MeshStandardMaterial({ color: 0xb65e3c, roughness: 0.95 })
       );
       base.position.y = 0.02;
-      const borde = new THREE.Mesh(
-        new THREE.BoxGeometry(2.2, 0.05, 1.4),
-        matCrema
-      );
+      const borde = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.05, 1.4), matCrema);
       borde.position.y = 0.025;
       grupo.add(base, borde);
       break;
     }
 
     case 'tapete-redondo': {
-      const disco = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.05, 1.05, 0.04, 28),
-        matCrema
-      );
+      const disco = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.04, 28), matCrema);
       disco.position.y = 0.02;
       const centro = new THREE.Mesh(
         new THREE.CylinderGeometry(0.75, 0.75, 0.045, 24),
@@ -97,7 +89,10 @@ function crearMueble3D(id) {
     }
 
     case 'mesita-cafe': {
-      const tablero = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.07, 20), matMaderaClara);
+      const tablero = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.55, 0.55, 0.07, 20),
+        matMaderaClara
+      );
       tablero.position.y = 0.48;
       grupo.add(tablero);
       [
@@ -225,7 +220,11 @@ function crearMueble3D(id) {
         tele.position.y = 0.81;
         const pantalla = new THREE.Mesh(
           new THREE.BoxGeometry(0.48, 0.36, 0.04),
-          new THREE.MeshStandardMaterial({ color: 0x3b4d59, emissive: 0x223340, emissiveIntensity: 0.5 })
+          new THREE.MeshStandardMaterial({
+            color: 0x3b4d59,
+            emissive: 0x223340,
+            emissiveIntensity: 0.5
+          })
         );
         pantalla.position.set(0, 0.82, 0.21);
         grupo.add(tele, pantalla);
@@ -240,7 +239,10 @@ function crearMueble3D(id) {
     case 'baul-tesoros': {
       const caja = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.48, 0.56), matMadera);
       caja.position.y = 0.24;
-      const tapa = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.95, 12), matMaderaClara);
+      const tapa = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.28, 0.28, 0.95, 12),
+        matMaderaClara
+      );
       tapa.rotation.z = Math.PI / 2;
       tapa.position.y = 0.48;
       grupo.add(caja, tapa);
@@ -260,7 +262,10 @@ function crearMueble3D(id) {
     }
 
     case 'guitarra-acustica': {
-      const cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.12, 16), matMaderaClara);
+      const cuerpo = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.28, 0.12, 16),
+        matMaderaClara
+      );
       cuerpo.rotation.x = Math.PI / 2;
       cuerpo.position.y = 0.34;
       const mastil = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.65, 0.06), matMadera);
@@ -285,7 +290,6 @@ function crearMueble3D(id) {
     }
 
     default: {
-      // Cuadros, reloj, pizarra, guirnalda
       const cartel = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.62, 0.1), matMaderaClara);
       cartel.position.y = 0.55;
       const interior = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.48, 0.12), matLuz);
@@ -309,7 +313,7 @@ export default function Habitacion3D({
   colocados = {},
   muebleSeleccionadoId = null,
   esVela = false,
-  camaraVista = { azimuth: Math.PI / 4, polar: 0.92, distance: 13.5 },
+  camaraVista = { azimuth: Math.PI / 4, polar: 0.92, distance: 17 },
   onSeleccionarMueble,
   onMoverMueble,
   onActualizarCamara
@@ -338,7 +342,6 @@ export default function Habitacion3D({
     onActualizarCamara
   };
 
-  // Inicializar escena 3D una vez
   useEffect(() => {
     const contenedor = contenedorRef.current;
     if (!contenedor) return undefined;
@@ -361,7 +364,6 @@ export default function Habitacion3D({
     contenedor.appendChild(renderer.domElement);
     rendererRef.current = renderer;
 
-    // Luces
     const luzAmbiental = new THREE.AmbientLight(0xfff4e0, 0.85);
     scene.add(luzAmbiental);
 
@@ -372,7 +374,6 @@ export default function Habitacion3D({
     luzSol.shadow.mapSize.height = 1024;
     scene.add(luzSol);
 
-    // Suelo de madera (10 x 10 unidades)
     const sueloGeo = new THREE.BoxGeometry(10, 0.35, 10);
     const sueloMat = new THREE.MeshStandardMaterial({
       color: esVela ? 0x4e3524 : 0xcfa06e,
@@ -384,14 +385,12 @@ export default function Habitacion3D({
     scene.add(sueloMesh);
     sueloMeshRef.current = sueloMesh;
 
-    // Cuadrícula sutil sobre el suelo
     const grid = new THREE.GridHelper(10, 10, 0x7e492b, 0x9c6b3e);
     grid.position.y = 0.005;
     grid.material.opacity = 0.25;
     grid.material.transparent = true;
     scene.add(grid);
 
-    // Pared trasera izquierda (z = -5) y pared trasera derecha (x = -5)
     const paredMat = new THREE.MeshStandardMaterial({
       color: esVela ? 0x38271c : 0xead9be,
       roughness: 0.85
@@ -409,7 +408,6 @@ export default function Habitacion3D({
     paredIzq.castShadow = true;
     scene.add(paredIzq);
 
-    // Ventanas en ambas paredes
     const cristalMat = new THREE.MeshStandardMaterial({
       color: esVela ? 0x283854 : 0xd6eef8,
       emissive: esVela ? 0x1b273d : 0xfff3d1,
@@ -429,12 +427,10 @@ export default function Habitacion3D({
     marco2.position.set(-5.15, 2.0, -1.2);
     scene.add(marco2, ventana2);
 
-    // Grupo contenedor de muebles
     const grupoMuebles = new THREE.Group();
     scene.add(grupoMuebles);
     grupoMueblesRef.current = grupoMuebles;
 
-    // Aro dorado para marcar el objeto seleccionado
     const anillo = new THREE.Mesh(
       new THREE.RingGeometry(0.55, 0.72, 28),
       new THREE.MeshBasicMaterial({ color: 0xf5c95a, side: THREE.DoubleSide })
@@ -445,7 +441,6 @@ export default function Habitacion3D({
     scene.add(anillo);
     anilloSeleccionRef.current = anillo;
 
-    // Controles de órbita con puntero + selección/colocación por Raycaster
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let arrastrando = false;
@@ -489,7 +484,6 @@ export default function Habitacion3D({
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
 
-      // 1. Comprobar si se hizo clic sobre un mueble
       const hitsMuebles = raycaster.intersectObjects(grupoMuebles.children, true);
       if (hitsMuebles.length > 0) {
         let obj = hitsMuebles[0].object;
@@ -502,7 +496,6 @@ export default function Habitacion3D({
         }
       }
 
-      // 2. Si hay mueble seleccionado y clic en el suelo, moverlo ahí
       const selId = propsRef.current.muebleSeleccionadoId;
       if (selId && sueloMeshRef.current) {
         const hitsSuelo = raycaster.intersectObject(sueloMeshRef.current);
@@ -517,7 +510,7 @@ export default function Habitacion3D({
     const onWheel = (e) => {
       e.preventDefault();
       const actual = vistaRef.current;
-      const nuevaDist = Math.max(8, Math.min(20, actual.distance + e.deltaY * 0.008));
+      const nuevaDist = Math.max(8, Math.min(26, actual.distance + e.deltaY * 0.008));
       propsRef.current.onActualizarCamara?.({
         azimuth: actual.azimuth,
         polar: actual.polar,
@@ -566,7 +559,6 @@ export default function Habitacion3D({
     };
   }, [esVela]);
 
-  // Actualizar muebles colocados y selección
   useEffect(() => {
     const grupo = grupoMueblesRef.current;
     const anillo = anilloSeleccionRef.current;
