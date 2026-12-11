@@ -3,7 +3,8 @@ import {
   BookOpen, Grid3X3, Layers, Hexagon, Calculator,
   Search, Clock, FileQuestion, BrainCircuit, TrendingUp,
   KeyRound, GitCommitHorizontal, LayoutGrid, Scale, ListChecks,
-  BarChart3, User, Play, RotateCcw, X, Flame, Sparkles, CheckCircle2
+  BarChart3, User, Play, RotateCcw, X, Flame, Sparkles, CheckCircle2,
+  NotebookPen
 } from 'lucide-react';
 import PalabraSecreta from './games/PalabraSecreta';
 import ConexionPalabras from './games/ConexionPalabras';
@@ -21,6 +22,7 @@ import EstimacionRapida from './games/EstimacionRapida';
 import ReglasDeduccion from './games/ReglasDeduccion';
 import Estadisticas from './components/Estadisticas';
 import PanelAdmin from './components/PanelAdmin';
+import BlocNotas from './components/BlocNotas';
 import {
   NIVELES_POR_JUEGO,
   cargarEstadoProgreso,
@@ -154,6 +156,7 @@ export default function App() {
   const [modoDiarioActivo, setModoDiarioActivo] = useState(false);
   const [verEstadisticas, setVerEstadisticas] = useState(false);
   const [verAdmin, setVerAdmin] = useState(false);
+  const [blocAbierto, setBlocAbierto] = useState(false);
   const [estadoProgreso, setEstadoProgreso] = useState(() => cargarEstadoProgreso());
   const [filtroCategoria, setFiltroCategoria] = useState('Todos');
   const [busqueda, setBusqueda] = useState('');
@@ -331,6 +334,15 @@ export default function App() {
           </button>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setBlocAbierto(true)}
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 cursor-pointer"
+            >
+              <NotebookPen className="w-4 h-4" />
+              <span>Notas</span>
+            </button>
+
             <button
               type="button"
               onClick={() => {
@@ -594,7 +606,7 @@ export default function App() {
                         <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
                           <span>
                             {prog.completado
-                              ? `500/500 completados`
+                              ? '500/500 completados'
                               : `Nivel ${prog.nivelActual}/${prog.totalNiveles} (${prog.superados} sup.)`}
                           </span>
                           <span className={prog.completado ? 'text-emerald-600' : 'text-indigo-600'}>
@@ -625,6 +637,8 @@ export default function App() {
           </div>
         )}
       </main>
+
+      <BlocNotas abierto={blocAbierto} alCerrar={() => setBlocAbierto(false)} />
     </div>
   );
 }
