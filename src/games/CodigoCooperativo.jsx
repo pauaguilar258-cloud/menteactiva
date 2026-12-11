@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
   ArrowLeft, Users, Wifi, Smartphone, Eye, EyeOff, CheckCircle2,
-  RotateCcw, Sparkles, HelpCircle, ShieldCheck, Copy, Check, RefreshCw
+  RotateCcw, Trophy, HelpCircle, ShieldCheck, Copy, Check, RefreshCw
 } from 'lucide-react';
 import { supabase } from '../utils/supabaseClient';
 
@@ -63,8 +63,7 @@ export default function CodigoCooperativo({
 
   const [secretoJ1, setSecretoJ1] = useState([]);
   const [secretoJ2, setSecretoJ2] = useState([]);
-  const [resueltoJ1, setResueltoJ1] = useState(false);
-  const [resueltoJ2, setResueltoJ2] = useState(false);
+  const [ganadorNumero, setGanadorNumero] = useState(null); // 1 | 2 | null
   const [historial, setHistorial] = useState([]);
 
   // --- ESTADO MODO ONLINE ---
@@ -121,8 +120,7 @@ export default function CodigoCooperativo({
     setErrorSetup('');
     setSecretoJ1(digits1);
     setSecretoJ2(digits2);
-    setResueltoJ1(false);
-    setResueltoJ2(false);
+    setGanadorNumero(null);
     setHistorial([]);
     setIntentoInput('');
     setErrorIntento('');
@@ -145,8 +143,10 @@ export default function CodigoCooperativo({
 
     setErrorIntento('');
     const objetivoSecreto = turnoPreguntaDe === 1 ? secretoJ2 : secretoJ1;
-    const quienPregunta = turnoPreguntaDe === 1 ? (nombreJ1.trim() || 'Jugador 1') : (nombreJ2.trim() || 'Jugador 2');
-    const duenoSecreto = turnoPreguntaDe === 1 ? (nombreJ2.trim() || 'Jugador 2') : (nombreJ1.trim() || 'Jugador 1');
+    const quienPregunta =
+      turnoPreguntaDe === 1 ? (nombreJ1.trim() || 'Jugador 1') : (nombreJ2.trim() || 'Jugador 2');
+    const duenoSecreto =
+      turnoPreguntaDe === 1 ? (nombreJ2.trim() || 'Jugador 2') : (nombreJ1.trim() || 'Jugador 1');
 
     const evaluacion = evaluarIntento(digitsIntento, objetivoSecreto);
     const aciertosExactos = evaluacion.filter((c) => c.enPosicion).length;
@@ -156,6 +156,7 @@ export default function CodigoCooperativo({
       id: `${Date.now()}-${historial.length + 1}`,
       numeroIntento: historial.length + 1,
       quienPregunta,
+      quienPreguntaNum: turnoPreguntaDe,
       duenoSecreto,
       evaluacion,
       aciertosExactos,
@@ -165,34 +166,15 @@ export default function CodigoCooperativo({
     setHistorial([nuevoRegistro, ...historial]);
     setIntentoInput('');
 
-    let nuevoResueltoJ1 = resueltoJ1;
-    let nuevoResueltoJ2 = resueltoJ2;
-
     if (aciertoTotal) {
-      if (turnoPreguntaDe === 1) {
-        nuevoResueltoJ2 = true;
-        setResueltoJ2(true);
-      } else {
-        nuevoResueltoJ1 = true;
-        setResueltoJ1(true);
-      }
-    }
-
-    if (nuevoResueltoJ1 && nuevoResueltoJ2) {
+      setGanadorNumero(turnoPreguntaDe);
       setFase('completado');
       setOcultarSecretos(false);
       notificarVictoria();
       return;
     }
 
-    const siguienteTurno = turnoPreguntaDe === 1 ? 2 : 1;
-    if (siguienteTurno === 1 && nuevoResueltoJ2 && !nuevoResueltoJ1) {
-      setTurnoPreguntaDe(2);
-    } else if (siguienteTurno === 2 && nuevoResueltoJ1 && !nuevoResueltoJ2) {
-      setTurnoPreguntaDe(1);
-    } else {
-      setTurnoPreguntaDe(siguienteTurno);
-    }
+    setTurnoPreguntaDe(turnoPreguntaDe === 1 ? 2 : 1);
   };
 
   const reiniciarOffline = () => {
@@ -201,8 +183,7 @@ export default function CodigoCooperativo({
     setSecretoJ2Input('');
     setSecretoJ1([]);
     setSecretoJ2([]);
-    setResueltoJ1(false);
-    setResueltoJ2(false);
+    setGanadorNumero(null);
     setHistorial([]);
     setIntentoInput('');
     setErrorIntento('');
@@ -225,7 +206,7 @@ export default function CodigoCooperativo({
     }
     if (data) {
       setSalaData(data);
-      if (data.resuelto_j1 && data.resuelto_j2) {
+      if (data.fase === 'completado' || data.resuelto_j1 || data.resuelto_j2) {
         notificarVictoria();
       }
     }
@@ -249,7 +230,11 @@ export default function CodigoCooperativo({
         (payload) => {
           if (payload.new) {
             setSalaData(payload.new);
-            if (payload.new.resuelto_j1 && payload.new.resuelto_j2) {
+            if (
+              payload.new.fase === 'completado' ||
+              payload.new.resuelto_j1 ||
+              payload.new.resuelto_j2
+            ) {
               notificarVictoria();
             }
           }
@@ -447,36 +432,26 @@ export default function CodigoCooperativo({
         id: `${Date.now()}-${histActual.length + 1}`,
         numeroIntento: histActual.length + 1,
         quienPregunta,
+        quienPreguntaNum: rolOnline,
         duenoSecreto,
         evaluacion,
         aciertosExactos,
         aciertoTotal
       };
 
-      let nuevoResueltoJ1 = Boolean(salaData.resuelto_j1);
-      let nuevoResueltoJ2 = Boolean(salaData.resuelto_j2);
-
-      if (aciertoTotal) {
-        if (rolOnline === 1) nuevoResueltoJ2 = true;
-        else nuevoResueltoJ1 = true;
-      }
-
-      const completado = nuevoResueltoJ1 && nuevoResueltoJ2;
-      let siguienteTurno = rolOnline === 1 ? 2 : 1;
-      if (siguienteTurno === 1 && nuevoResueltoJ2 && !nuevoResueltoJ1) {
-        siguienteTurno = 2;
-      } else if (siguienteTurno === 2 && nuevoResueltoJ1 && !nuevoResueltoJ2) {
-        siguienteTurno = 1;
-      }
+      // En este modo, quien adivina primero el código del otro gana y cierra la partida
+      const ganadorJ1 = aciertoTotal && rolOnline === 1;
+      const ganadorJ2 = aciertoTotal && rolOnline === 2;
+      const siguienteTurno = rolOnline === 1 ? 2 : 1;
 
       const { data, error } = await supabase
         .from('salas_cooperativas')
         .update({
           historial: [nuevoRegistro, ...histActual],
-          resuelto_j1: nuevoResueltoJ1,
-          resuelto_j2: nuevoResueltoJ2,
+          resuelto_j1: ganadorJ1,
+          resuelto_j2: ganadorJ2,
           turno_pregunta_de: siguienteTurno,
-          fase: completado ? 'completado' : 'jugando',
+          fase: aciertoTotal ? 'completado' : 'jugando',
           actualizado_en: new Date().toISOString()
         })
         .eq('codigo_sala', salaData.codigo_sala)
@@ -490,7 +465,7 @@ export default function CodigoCooperativo({
 
       setSalaData(data);
       setIntentoInput('');
-      if (completado) {
+      if (aciertoTotal) {
         notificarVictoria();
       }
     } finally {
@@ -545,11 +520,21 @@ export default function CodigoCooperativo({
   const labelJ2 = nombreJ2.trim() || 'Jugador 2';
   const preguntadorActual = turnoPreguntaDe === 1 ? labelJ1 : labelJ2;
   const objetivoActual = turnoPreguntaDe === 1 ? labelJ2 : labelJ1;
+  const nombreGanadorOffline = ganadorNumero === 1 ? labelJ1 : labelJ2;
 
   const onlineListoJ1 = Boolean(salaData?.secreto_j1 && /^[1-9]{4}$/.test(salaData.secreto_j1));
   const onlineListoJ2 = Boolean(salaData?.secreto_j2 && /^[1-9]{4}$/.test(salaData.secreto_j2));
   const onlineEnJuego = Boolean(salaData && onlineListoJ1 && onlineListoJ2);
-  const onlineCompletado = Boolean(salaData?.resuelto_j1 && salaData?.resuelto_j2);
+
+  const ganadorOnlineNum = useMemoGanadorOnline(salaData);
+  const onlineCompletado = Boolean(
+    salaData && (salaData.fase === 'completado' || ganadorOnlineNum === 1 || ganadorOnlineNum === 2)
+  );
+  const nombreGanadorOnline =
+    ganadorOnlineNum === 1
+      ? (salaData?.nombre_j1 || 'Jugador 1')
+      : (salaData?.nombre_j2 || 'Jugador 2');
+
   const esMiTurnoOnline = Boolean(
     salaData && onlineEnJuego && !onlineCompletado && salaData.turno_pregunta_de === rolOnline
   );
@@ -574,7 +559,7 @@ export default function CodigoCooperativo({
               </h2>
             </div>
             <p className="text-xs text-slate-500">
-              4 dígitos del 1 al 9 · Se marca cada cifra en la posición exacta
+              4 dígitos del 1 al 9 · Gana quien adivine antes los 4 dígitos del otro en verde
             </p>
           </div>
         </div>
@@ -638,11 +623,11 @@ export default function CodigoCooperativo({
 
       {mostrarAyuda && (
         <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 mb-6 text-xs sm:text-sm text-indigo-950 space-y-1.5">
-          <p className="font-extrabold">Reglas cooperativas:</p>
+          <p className="font-extrabold">Cómo se juega:</p>
           <p>1. Cada jugador elige un número secreto de <strong>4 cifras del 1 al 9</strong> (sin ceros).</p>
-          <p>2. En <strong>Offline</strong> jugáis en el mismo dispositivo; en <strong>Online</strong> creáis o entráis en una sala con código para jugar cada uno desde su móvil o PC.</p>
+          <p>2. Por turnos, cada jugador intenta adivinar el código del otro.</p>
           <p>3. Cada dígito que coincida <strong>en la posición exacta</strong> se marca en <strong>verde</strong>.</p>
-          <p>4. Ganáis juntos cuando ambos códigos quedan descubiertos.</p>
+          <p>4. <strong>Gana el primero que consiga los 4 dígitos en verde</strong> (el código entero del rival).</p>
         </div>
       )}
 
@@ -738,17 +723,17 @@ export default function CodigoCooperativo({
                   <div>
                     <p className="text-xs font-bold text-slate-500">Código de {labelJ1}</p>
                     <p className="text-lg font-black tracking-[0.25em] text-slate-900 mt-0.5">
-                      {ocultarSecretos && !resueltoJ1 ? '••••' : secretoJ1.join(' ')}
+                      {ocultarSecretos ? '••••' : secretoJ1.join(' ')}
                     </p>
                   </div>
                   <span
                     className={`px-2.5 py-1 rounded-full text-xs font-bold ${
-                      resueltoJ1
+                      ganadorNumero === 2
                         ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-amber-100 text-amber-800'
+                        : 'bg-slate-100 text-slate-600'
                     }`}
                   >
-                    {resueltoJ1 ? 'Descubierto' : 'Pendiente'}
+                    {ganadorNumero === 2 ? `Adivinado por ${labelJ2}` : 'Oculto'}
                   </span>
                 </div>
 
@@ -756,17 +741,17 @@ export default function CodigoCooperativo({
                   <div>
                     <p className="text-xs font-bold text-slate-500">Código de {labelJ2}</p>
                     <p className="text-lg font-black tracking-[0.25em] text-slate-900 mt-0.5">
-                      {ocultarSecretos && !resueltoJ2 ? '••••' : secretoJ2.join(' ')}
+                      {ocultarSecretos ? '••••' : secretoJ2.join(' ')}
                     </p>
                   </div>
                   <span
                     className={`px-2.5 py-1 rounded-full text-xs font-bold ${
-                      resueltoJ2
+                      ganadorNumero === 1
                         ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-amber-100 text-amber-800'
+                        : 'bg-slate-100 text-slate-600'
                     }`}
                   >
-                    {resueltoJ2 ? 'Descubierto' : 'Pendiente'}
+                    {ganadorNumero === 1 ? `Adivinado por ${labelJ1}` : 'Oculto'}
                   </span>
                 </div>
               </div>
@@ -774,13 +759,13 @@ export default function CodigoCooperativo({
               {fase === 'completado' ? (
                 <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-center space-y-3">
                   <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center mx-auto">
-                    <Sparkles className="w-6 h-6" />
+                    <Trophy className="w-6 h-6" />
                   </div>
                   <h3 className="text-xl font-extrabold text-emerald-950">
-                    ¡Reto cooperativo superado en {historial.length} {historial.length === 1 ? 'intento' : 'intentos'}!
+                    ¡Victoria de {nombreGanadorOffline}!
                   </h3>
                   <p className="text-sm text-emerald-800">
-                    Habéis descubierto ambos números secretos trabajando en equipo.
+                    Ha adivinado primero los 4 dígitos en verde (total de intentos de la ronda: {historial.length}).
                   </p>
                   <button
                     type="button"
@@ -798,7 +783,7 @@ export default function CodigoCooperativo({
                         <ShieldCheck className="w-3.5 h-3.5" /> Turno de {preguntadorActual}
                       </span>
                       <h3 className="text-base font-extrabold text-slate-900 mt-1.5">
-                        Pregunta una combinación para adivinar el número de {objetivoActual}
+                        Intenta adivinar el número de 4 cifras de {objetivoActual}
                       </h3>
                     </div>
 
@@ -854,7 +839,7 @@ export default function CodigoCooperativo({
                       >
                         <div className="space-y-1">
                           <p className="text-xs font-bold text-slate-500">
-                            #{reg.numeroIntento} · <strong>{reg.quienPregunta}</strong> preguntó por el código de <strong>{reg.duenoSecreto}</strong>
+                            #{reg.numeroIntento} · <strong>{reg.quienPregunta}</strong> intentó adivinar el código de <strong>{reg.duenoSecreto}</strong>
                           </p>
                           <div className="flex items-center gap-2">
                             {reg.evaluacion.map((casilla, i) => (
@@ -883,7 +868,7 @@ export default function CodigoCooperativo({
                                 : 'bg-indigo-50 text-indigo-700 border border-indigo-200'
                             }`}
                           >
-                            {reg.aciertosExactos}/4 en posición
+                            {reg.aciertosExactos}/4 en verde
                           </span>
                         </div>
                       </div>
@@ -902,10 +887,10 @@ export default function CodigoCooperativo({
             <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-5 shadow-2xs">
               <div>
                 <h3 className="text-base font-extrabold text-slate-900">
-                  Jugar online con otra persona
+                  Duelo online con otra persona
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Crea una sala y comparte su código, o únete a una sala existente con 4 cifras del 1 al 9.
+                  Crea una sala y comparte su código, o únete a una sala existente con 4 cifras del 1 al 9. Gana quien adivine antes los 4 dígitos en verde.
                 </p>
               </div>
 
@@ -1028,21 +1013,21 @@ export default function CodigoCooperativo({
                   <div>
                     <p className="text-xs font-bold text-slate-500">{salaData.nombre_j1 || 'Jugador 1'}</p>
                     <p className="text-lg font-black tracking-[0.25em] text-slate-900 mt-0.5">
-                      {rolOnline === 1 || salaData.resuelto_j1
+                      {rolOnline === 1 || onlineCompletado
                         ? (salaData.secreto_j1 || '••••').split('').join(' ')
                         : (onlineListoJ1 ? '••••' : 'Esperando...')}
                     </p>
                   </div>
                   <span
                     className={`px-2.5 py-1 rounded-full text-xs font-bold ${
-                      salaData.resuelto_j1
+                      ganadorOnlineNum === 1
                         ? 'bg-emerald-100 text-emerald-800'
                         : onlineListoJ1
                           ? 'bg-indigo-100 text-indigo-800'
                           : 'bg-amber-100 text-amber-800'
                     }`}
                   >
-                    {salaData.resuelto_j1 ? 'Descubierto' : onlineListoJ1 ? 'Listo' : 'Pendiente'}
+                    {ganadorOnlineNum === 1 ? 'Ganador' : onlineListoJ1 ? 'Listo' : 'Pendiente'}
                   </span>
                 </div>
 
@@ -1050,21 +1035,21 @@ export default function CodigoCooperativo({
                   <div>
                     <p className="text-xs font-bold text-slate-500">{salaData.nombre_j2 || 'Jugador 2'}</p>
                     <p className="text-lg font-black tracking-[0.25em] text-slate-900 mt-0.5">
-                      {rolOnline === 2 || salaData.resuelto_j2
+                      {rolOnline === 2 || onlineCompletado
                         ? (salaData.secreto_j2 || '••••').split('').join(' ')
                         : (onlineListoJ2 ? '••••' : 'Esperando...')}
                     </p>
                   </div>
                   <span
                     className={`px-2.5 py-1 rounded-full text-xs font-bold ${
-                      salaData.resuelto_j2
+                      ganadorOnlineNum === 2
                         ? 'bg-emerald-100 text-emerald-800'
                         : onlineListoJ2
                           ? 'bg-indigo-100 text-indigo-800'
                           : 'bg-amber-100 text-amber-800'
                     }`}
                   >
-                    {salaData.resuelto_j2 ? 'Descubierto' : onlineListoJ2 ? 'Listo' : 'Pendiente'}
+                    {ganadorOnlineNum === 2 ? 'Ganador' : onlineListoJ2 ? 'Listo' : 'Pendiente'}
                   </span>
                 </div>
               </div>
@@ -1107,11 +1092,14 @@ export default function CodigoCooperativo({
               ) : onlineCompletado ? (
                 <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-6 text-center space-y-3">
                   <div className="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center mx-auto">
-                    <Sparkles className="w-6 h-6" />
+                    <Trophy className="w-6 h-6" />
                   </div>
                   <h3 className="text-xl font-extrabold text-emerald-950">
-                    ¡Reto cooperativo online superado en {historialOnline.length} {historialOnline.length === 1 ? 'intento' : 'intentos'}!
+                    ¡Victoria de {nombreGanadorOnline}!
                   </h3>
+                  <p className="text-sm text-emerald-800">
+                    Ha adivinado primero los 4 dígitos del rival en verde en {historialOnline.length} {historialOnline.length === 1 ? 'intento' : 'intentos'} de la sala.
+                  </p>
                   <button
                     type="button"
                     onClick={() => void reiniciarSalaOnline()}
@@ -1138,7 +1126,7 @@ export default function CodigoCooperativo({
                       </span>
                       <h3 className="text-base font-extrabold text-slate-900 mt-1.5">
                         {esMiTurnoOnline
-                          ? `Pregunta una combinación para adivinar el número de ${
+                          ? `Intenta adivinar el número de 4 cifras de ${
                               rolOnline === 1 ? salaData.nombre_j2 : salaData.nombre_j1
                             }`
                           : 'Espera a que el otro jugador envíe su combinación...'}
@@ -1191,7 +1179,7 @@ export default function CodigoCooperativo({
                       >
                         <div className="space-y-1">
                           <p className="text-xs font-bold text-slate-500">
-                            #{reg.numeroIntento} · <strong>{reg.quienPregunta}</strong> preguntó por el código de <strong>{reg.duenoSecreto}</strong>
+                            #{reg.numeroIntento} · <strong>{reg.quienPregunta}</strong> intentó adivinar el código de <strong>{reg.duenoSecreto}</strong>
                           </p>
                           <div className="flex items-center gap-2">
                             {(reg.evaluacion || []).map((casilla, i) => (
@@ -1220,7 +1208,7 @@ export default function CodigoCooperativo({
                                 : 'bg-indigo-50 text-indigo-700 border border-indigo-200'
                             }`}
                           >
-                            {reg.aciertosExactos}/4 en posición
+                            {reg.aciertosExactos}/4 en verde
                           </span>
                         </div>
                       </div>
@@ -1234,4 +1222,19 @@ export default function CodigoCooperativo({
       )}
     </div>
   );
+}
+
+function useMemoGanadorOnline(salaData) {
+  if (!salaData) return null;
+  if (salaData.resuelto_j1) return 1;
+  if (salaData.resuelto_j2) return 2;
+  const hist = Array.isArray(salaData.historial) ? salaData.historial : [];
+  const ganadorHist = hist.find((item) => item && item.aciertoTotal);
+  if (ganadorHist) {
+    if (ganadorHist.quienPreguntaNum === 1 || ganadorHist.quienPreguntaNum === 2) {
+      return ganadorHist.quienPreguntaNum;
+    }
+    return ganadorHist.quienPregunta === salaData.nombre_j2 ? 2 : 1;
+  }
+  return null;
 }
