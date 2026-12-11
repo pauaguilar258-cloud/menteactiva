@@ -5,7 +5,7 @@ import {
   KeyRound, GitCommitHorizontal, LayoutGrid, Scale, ListChecks,
   Users, Trophy, BarChart3, User, Play, RotateCcw, X, Flame,
   Sparkles, CheckCircle2, NotebookPen, Coffee, ArrowLeft, Lightbulb,
-  Sun, Moon
+  Sun, Moon, Type, ArrowRight
 } from 'lucide-react';
 import PalabraSecreta from './games/PalabraSecreta';
 import ConexionPalabras from './games/ConexionPalabras';
@@ -41,6 +41,7 @@ import {
 } from './utils/progreso.jsx';
 
 const CLAVE_AMBIENTE = 'menteactiva_ambiente_cozy_v1';
+const CLAVE_LECTURA = 'menteactiva_lectura_comoda_v1';
 
 const AMBIENTES_COZY = {
   cafecito: {
@@ -273,12 +274,23 @@ export default function App() {
     }
   });
 
+  const [lecturaGrande, setLecturaGrande] = useState(() => {
+    try {
+      return localStorage.getItem(CLAVE_LECTURA) === '1';
+    } catch {
+      return false;
+    }
+  });
+
   const [juegoActivo, setJuegoActivo] = useState(null);
   const [selectorJuegoId, setSelectorJuegoId] = useState(null);
   const [bloqueNiveles, setBloqueNiveles] = useState(0);
   const [filtroNiveles, setFiltroNiveles] = useState('todos');
   const [indicePista, setIndicePista] = useState(0);
   const [pistaVisible, setPistaVisible] = useState(false);
+
+  const [nivelesSesionHoy, setNivelesSesionHoy] = useState(0);
+  const [avisoNivelCompletado, setAvisoNivelCompletado] = useState(null);
 
   const [modoDiarioActivo, setModoDiarioActivo] = useState(false);
   const [verEstadisticas, setVerEstadisticas] = useState(false);
@@ -298,6 +310,14 @@ export default function App() {
       // Ignorar si localStorage no está disponible
     }
   }, [ambienteId]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CLAVE_LECTURA, lecturaGrande ? '1' : '0');
+    } catch {
+      // Ignorar si localStorage no está disponible
+    }
+  }, [lecturaGrande]);
 
   useEffect(() => {
     let activo = true;
@@ -335,6 +355,20 @@ export default function App() {
   const retoCompletadoHoy = Boolean(resumen.retoDiarioCompletadoHoy);
   const saludoCozy = useMemo(() => obtenerSaludoCozy(), []);
 
+  const registrarCelebracionNivel = (idJuego, nivel, esDiario = false) => {
+    const meta = listaConNiveles.find((j) => j.id === idJuego);
+    const nivelNum = Number(nivel) || mapaDetalle[idJuego]?.nivelActual || 1;
+    const siguiente = Math.min(NIVELES_POR_JUEGO, nivelNum + 1);
+    setNivelesSesionHoy((prev) => prev + 1);
+    setAvisoNivelCompletado({
+      idJuego,
+      titulo: meta?.titulo || 'Juego',
+      nivel: nivelNum,
+      siguienteNivel: siguiente,
+      esDiario
+    });
+  };
+
   useEffect(() => {
     const onNivelCompletado = (e) => {
       const { idJuego, nivel } = e.detail || {};
@@ -342,10 +376,12 @@ export default function App() {
       if (modoDiarioActivo && juegoRetoDia && idJuego === juegoRetoDia.id) {
         const actualizado = registrarRetoDiarioCompletado(idJuego, listaConNiveles);
         setEstadoProgreso(actualizado);
+        registrarCelebracionNivel(idJuego, retoInfo?.nivelDiario || 1, true);
         return;
       }
       const actualizado = registrarNivelCompletado(idJuego, nivel, listaConNiveles);
       setEstadoProgreso(actualizado);
+      registrarCelebracionNivel(idJuego, nivel, false);
     };
 
     const onPartidaJugada = (e) => {
@@ -361,7 +397,7 @@ export default function App() {
       window.removeEventListener('menteactiva:nivel-completado', onNivelCompletado);
       window.removeEventListener('menteactiva:partida-jugada', onPartidaJugada);
     };
-  }, [modoDiarioActivo, juegoRetoDia, listaConNiveles]);
+  }, [modoDiarioActivo, juegoRetoDia, retoInfo, listaConNiveles, mapaDetalle]);
 
   const categoriasDisponibles = useMemo(() => {
     const unicas = Array.from(new Set(listaConNiveles.map((j) => j.categoria)));
@@ -431,6 +467,7 @@ export default function App() {
     setVerAdmin(false);
     setPistaVisible(false);
     setIndicePista(0);
+    setAvisoNivelCompletado(null);
     setModoDiarioActivo(esDiario);
     setJuegoActivo(idJuego);
   };
@@ -439,10 +476,12 @@ export default function App() {
     if (modoDiarioActivo && juegoRetoDia && idJuego === juegoRetoDia.id) {
       const actualizado = registrarRetoDiarioCompletado(idJuego, listaConNiveles);
       setEstadoProgreso(actualizado);
+      registrarCelebracionNivel(idJuego, retoInfo?.nivelDiario || 1, true);
       return;
     }
     const actualizado = registrarNivelCompletado(idJuego, nivel, listaConNiveles);
     setEstadoProgreso(actualizado);
+    registrarCelebracionNivel(idJuego, nivel, false);
   };
 
   const registrarPartidaJuego = (idJuego) => {
@@ -500,6 +539,47 @@ export default function App() {
       superadosCount: detalle?.superados || 0
     };
   }, [selectorJuegoId, estadoProgreso, mapaDetalle]);
+
+  // Atajos de teclado: Esc para volver atrás y Enter para continuar nivel en el selector
+  useEffect(() => {
+    const manejarTeclado = (e) => {
+      if (blocAbierto) return;
+      const tag = (e.target?.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+      if (e.key === 'Escape') {
+        if (juegoActivo) {
+          e.preventDefault();
+          if (modoDiarioActivo || juegoActivo === 'codigo-cooperativo') {
+            irAPortada();
+          } else {
+            abrirSelectorDeJuego(juegoActivo);
+          }
+        } else if (selectorJuegoId || verEstadisticas || verRanking || verAdmin) {
+          e.preventDefault();
+          irAPortada();
+        }
+      } else if (e.key === 'Enter' && selectorJuegoMeta && infoUsuarioSelector) {
+        e.preventDefault();
+        lanzarPartidaDirecta(selectorJuegoMeta.id, {
+          nivel: infoUsuarioSelector.nivelSiguientePendiente
+        });
+      }
+    };
+
+    window.addEventListener('keydown', manejarTeclado);
+    return () => window.removeEventListener('keydown', manejarTeclado);
+  }, [
+    blocAbierto,
+    juegoActivo,
+    modoDiarioActivo,
+    selectorJuegoId,
+    verEstadisticas,
+    verRanking,
+    verAdmin,
+    selectorJuegoMeta,
+    infoUsuarioSelector
+  ]);
 
   const nivelesVisibles = useMemo(() => {
     if (!infoUsuarioSelector) return [];
@@ -575,7 +655,10 @@ export default function App() {
   };
 
   return (
-    <div className={`min-h-screen transition-colors duration-200 ${tema.pageBg}`}>
+    <div
+      className={`min-h-screen transition-colors duration-200 ${tema.pageBg}`}
+      style={{ fontSize: lecturaGrande ? '107%' : '100%' }}
+    >
       <header className={`backdrop-blur-xs border-b sticky top-0 z-10 ${tema.headerBg}`}>
         <div className="max-w-5xl mx-auto px-4 min-h-16 py-2.5 flex flex-wrap items-center justify-between gap-2">
           <button
@@ -597,6 +680,7 @@ export default function App() {
           </button>
 
           <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            {/* Selector de ambiente cálido */}
             <div className={`inline-flex p-0.5 rounded-xl border ${tema.subCardBg}`}>
               {Object.values(AMBIENTES_COZY).map((amb) => {
                 const IconAmb = amb.icono;
@@ -619,6 +703,21 @@ export default function App() {
                 );
               })}
             </div>
+
+            {/* Botón lectura cómoda */}
+            <button
+              type="button"
+              onClick={() => setLecturaGrande((prev) => !prev)}
+              title="Alternar tamaño de texto cómodo"
+              className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-xl border transition-colors cursor-pointer ${
+                lecturaGrande
+                  ? 'bg-[#7E492B] text-[#F7F0E2] border-[#65381F]'
+                  : `${tema.subCardBg} ${tema.mutedText}`
+              }`}
+            >
+              <Type className="w-3.5 h-3.5" />
+              <span>{lecturaGrande ? 'A+' : 'A'}</span>
+            </button>
 
             <button
               type="button"
@@ -668,6 +767,50 @@ export default function App() {
         </div>
       </header>
 
+      {/* Banner de resumen de nivel superado en sesión */}
+      {avisoNivelCompletado && (
+        <div className="max-w-5xl mx-auto px-4 pt-4">
+          <div className="bg-[#DCE6D5] border border-[#9BB68D] text-[#243B1B] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+            <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold">
+              <CheckCircle2 className="w-5 h-5 text-[#3B6347] shrink-0" />
+              <span>
+                {avisoNivelCompletado.esDiario
+                  ? `¡Reto diario de ${avisoNivelCompletado.titulo} completado!`
+                  : `¡Nivel ${avisoNivelCompletado.nivel} de ${avisoNivelCompletado.titulo} superado!`}{' '}
+                <span className="font-semibold opacity-85">
+                  ({nivelesSesionHoy} {nivelesSesionHoy === 1 ? 'nivel hoy' : 'niveles hoy'} · Racha: {resumen.rachaActual}d)
+                </span>
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {!avisoNivelCompletado.esDiario && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    lanzarPartidaDirecta(avisoNivelCompletado.idJuego, {
+                      nivel: avisoNivelCompletado.siguienteNivel
+                    })
+                  }
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#355427] hover:bg-[#27401C] text-[#F7F0E2] text-xs font-extrabold cursor-pointer transition-colors"
+                >
+                  <span>Nivel {avisoNivelCompletado.siguienteNivel}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setAvisoNivelCompletado(null)}
+                aria-label="Cerrar aviso"
+                className="p-1 rounded-lg hover:bg-[#C6D6BC] text-[#243B1B] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <main>
         {verAdmin ? (
           <PanelAdmin
@@ -702,6 +845,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={irAPortada}
+                  title="Volver a juegos (Esc)"
                   className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${tema.cardBg}`}
                 >
                   <ArrowLeft className="w-4 h-4" /> Volver a juegos
@@ -711,7 +855,7 @@ export default function App() {
                     {juegoSelectorMeta.titulo} · Selector de niveles
                   </h2>
                   <p className={`text-xs ${tema.softText}`}>
-                    {infoUsuarioSelector.superadosCount} de {NIVELES_POR_JUEGO} niveles superados · Elige un número para jugar
+                    {infoUsuarioSelector.superadosCount} de {NIVELES_POR_JUEGO} niveles superados · Pulsa Enter para continuar o Esc para volver
                   </p>
                 </div>
               </div>
@@ -862,7 +1006,9 @@ export default function App() {
                 </div>
 
                 {pistaVisible && (
-                  <div className="mt-2 bg-[#F2E3C4] border border-[#D4B379] rounded-2xl px-4 py-3 text-xs sm:text-sm text-[#2B1D14] leading-relaxed">
+                  <div className={`mt-2 bg-[#F2E3C4] border border-[#D4B379] rounded-2xl px-4 py-3 text-[#2B1D14] leading-relaxed ${
+                    lecturaGrande ? 'text-sm sm:text-base' : 'text-xs sm:text-sm'
+                  }`}>
                     {obtenerPistaSutil(juegoActivo, nivelEnCurso, indicePista)}
                   </div>
                 )}
@@ -881,7 +1027,7 @@ export default function App() {
               <h2 className={`text-3xl sm:text-4xl font-extrabold mb-3 tracking-tight ${tema.titleText}`}>
                 Entrena tu mente a tu ritmo
               </h2>
-              <p className={`text-base sm:text-lg ${tema.mutedText}`}>
+              <p className={`${lecturaGrande ? 'text-lg sm:text-xl' : 'text-base sm:text-lg'} ${tema.mutedText}`}>
                 500 niveles por juego y un reto diario independiente para disfrutar cada día con calma.
               </p>
             </div>
@@ -900,6 +1046,11 @@ export default function App() {
                     Racha: {resumen.rachaActual} {resumen.rachaActual === 1 ? 'día' : 'días'}
                     {resumen.mejorRacha > 0 ? ` · Récord: ${resumen.mejorRacha}d` : ''}
                   </span>
+                  {nivelesSesionHoy > 0 && (
+                    <span className="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#DCE6D5] text-[#355427] border border-[#B7C9AB]">
+                      Hoy: +{nivelesSesionHoy} {nivelesSesionHoy === 1 ? 'nivel' : 'niveles'}
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-3">
@@ -953,7 +1104,7 @@ export default function App() {
                     <h3 className="text-lg font-extrabold leading-snug text-[#F7F0E2]">
                       {juegoRetoDia.titulo}
                     </h3>
-                    <p className="text-xs sm:text-sm text-[#E2CBB0]">
+                    <p className={`${lecturaGrande ? 'text-sm sm:text-base' : 'text-xs sm:text-sm'} text-[#E2CBB0]`}>
                       {juegoRetoDia.descripcion}
                     </p>
                   </div>
@@ -1064,7 +1215,7 @@ export default function App() {
                         <h3 className={`font-bold text-lg mb-1.5 ${tema.titleText}`}>
                           {juego.titulo}
                         </h3>
-                        <p className={`text-sm leading-relaxed mb-4 ${tema.mutedText}`}>
+                        <p className={`${lecturaGrande ? 'text-base' : 'text-sm'} leading-relaxed mb-4 ${tema.mutedText}`}>
                           {juego.descripcion}
                         </p>
                       </div>
@@ -1108,7 +1259,7 @@ export default function App() {
       </main>
 
       <footer className={`max-w-5xl mx-auto px-4 py-6 text-center text-xs ${tema.softText}`}>
-        El hiper foco de Nes · Espacio tranquilo para jugar y aprender cada día
+        El hiper foco de Nes · Espacio tranquilo para jugar y aprender cada día · Atajos: Esc volver · Enter jugar
       </footer>
 
       <BlocNotas abierto={blocAbierto} alCerrar={() => setBlocAbierto(false)} />
