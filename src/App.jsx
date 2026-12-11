@@ -5,7 +5,7 @@ import {
   KeyRound, GitCommitHorizontal, LayoutGrid, Scale, ListChecks,
   Users, Trophy, BarChart3, User, Play, RotateCcw, X, Flame,
   Sparkles, CheckCircle2, NotebookPen, Coffee, ArrowLeft, Lightbulb,
-  Sun, Moon, Type, ArrowRight
+  Sun, Moon, Type, ArrowRight, HeartHandshake
 } from 'lucide-react';
 import PalabraSecreta from './games/PalabraSecreta';
 import ConexionPalabras from './games/ConexionPalabras';
@@ -43,6 +43,7 @@ import {
 const CLAVE_AMBIENTE = 'menteactiva_ambiente_cozy_v1';
 const CLAVE_LECTURA = 'menteactiva_lectura_comoda_v1';
 const CLAVE_RACHAS_JUEGO = 'menteactiva_rachas_por_juego_v1';
+const CADA_NIVELES_DESCANSO = 15;
 
 const AMBIENTES_COZY = {
   cafecito: {
@@ -307,6 +308,7 @@ export default function App() {
 
   const [nivelesSesionHoy, setNivelesSesionHoy] = useState(0);
   const [avisoNivelCompletado, setAvisoNivelCompletado] = useState(null);
+  const [avisoDescanso, setAvisoDescanso] = useState(false);
 
   const [modoDiarioActivo, setModoDiarioActivo] = useState(false);
   const [verEstadisticas, setVerEstadisticas] = useState(false);
@@ -411,7 +413,13 @@ export default function App() {
       const siguiente = Math.min(NIVELES_POR_JUEGO, nivelNum + 1);
       setPartidaCompletadaEnCurso(true);
       sumarRachaJuego(idJuego);
-      setNivelesSesionHoy((prev) => prev + 1);
+      setNivelesSesionHoy((prev) => {
+        const totalHoy = prev + 1;
+        if (totalHoy % CADA_NIVELES_DESCANSO === 0) {
+          setAvisoDescanso(true);
+        }
+        return totalHoy;
+      });
       setAvisoNivelCompletado({
         idJuego,
         titulo: meta?.titulo || 'Juego',
@@ -869,6 +877,26 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      {avisoDescanso && (
+        <div className="max-w-5xl mx-auto px-4 pt-4">
+          <div className="bg-[#F5E7CE] border border-[#D4B47C] text-[#4A2E14] rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+            <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold">
+              <HeartHandshake className="w-5 h-5 text-[#9C521A] shrink-0" />
+              <span>
+                ¡Lleváis {nivelesSesionHoy} niveles superados hoy! Buen momento para estirar, tomar un sorbo o descansar la vista un ratito.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAvisoDescanso(false)}
+              className="px-3 py-1 rounded-xl bg-[#7E492B] hover:bg-[#65381F] text-[#F7F0E2] text-xs font-bold cursor-pointer transition-colors"
+            >
+              Entendido
+            </button>
+          </div>
+        </div>
+      )}
 
       {avisoNivelCompletado && (
         <div className="max-w-5xl mx-auto px-4 pt-4">
