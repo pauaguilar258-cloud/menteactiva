@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react';
 import {
   ArrowLeft, Home, Store, Check, Sparkles, Eye, EyeOff, RotateCcw,
-  Move, ZoomIn, ZoomOut, Compass, Hand
+  Move, ZoomIn, ZoomOut, Compass, Hand, RotateCw
 } from 'lucide-react';
 import {
   CATALOGO_MUEBLES,
@@ -10,6 +10,50 @@ import {
   guardarEstadoHabitacion
 } from '../utils/tiendaHabitacion';
 import MuebleArte, { GranoCafeIcon } from './MuebleArte';
+
+const ANGULOS_CAMARA = {
+  frente: {
+    id: 'frente',
+    etiqueta: 'Frente',
+    scaleX: 1,
+    scaleY: 1,
+    skewX: 0,
+    rotarCoord: (x, y) => ({ x, y })
+  },
+  izquierda: {
+    id: 'izquierda',
+    etiqueta: 'Ala izq.',
+    scaleX: 0.96,
+    scaleY: 1.04,
+    skewX: 4,
+    rotarCoord: (x, y) => ({
+      x: Math.min(82, Math.max(18, 100 - (y - 18) * 0.9 - 12)),
+      y: Math.min(76, Math.max(24, 24 + (x - 18) * 0.72))
+    })
+  },
+  derecha: {
+    id: 'derecha',
+    etiqueta: 'Ala der.',
+    scaleX: 0.96,
+    scaleY: 1.04,
+    skewX: -4,
+    rotarCoord: (x, y) => ({
+      x: Math.min(82, Math.max(18, 18 + (y - 18) * 0.9 + 12)),
+      y: Math.min(76, Math.max(24, 24 + (82 - x) * 0.72))
+    })
+  },
+  cenital: {
+    id: 'cenital',
+    etiqueta: 'Alta',
+    scaleX: 1.02,
+    scaleY: 0.88,
+    skewX: 0,
+    rotarCoord: (x, y) => ({
+      x,
+      y: Math.min(78, Math.max(22, 22 + (y - 24) * 0.92))
+    })
+  }
+};
 
 export default function ZonaPersonal({
   usuario = 'Invitado',
@@ -23,6 +67,7 @@ export default function ZonaPersonal({
   const [categoriaTienda, setCategoriaTienda] = useState('Todos');
   const [muebleSeleccionadoId, setMuebleSeleccionadoId] = useState(null);
   const [modoCamara, setModoCamara] = useState(false);
+  const [anguloId, setAnguloId] = useState('frente');
   const [camara, setCamara] = useState({ x: 0, y: 0, zoom: 1 });
   const [mensaje, setMensaje] = useState('');
 
@@ -34,6 +79,7 @@ export default function ZonaPersonal({
   const granos = estadoHabitacion?.granos || 0;
   const comprados = estadoHabitacion?.comprados || [];
   const colocados = estadoHabitacion?.colocados || {};
+  const angulo = ANGULOS_CAMARA[anguloId] || ANGULOS_CAMARA.frente;
 
   const cardClass = esVela
     ? 'bg-[#31241B] border-[#4C382A] text-[#F4E9D8]'
@@ -91,18 +137,20 @@ export default function ZonaPersonal({
     });
   };
 
+  // Sentido natural: flecha ↑ mueve la cámara hacia arriba (el escenario baja), flecha ← mueve hacia la izquierda (el escenario va a la derecha)
   const ajustarCamara = (dx, dy, dz = 0) => {
     setCamara((prev) => {
       const nuevoZoom = Math.min(1.5, Math.max(0.75, Number((prev.zoom + dz).toFixed(2))));
       const maxPan = 240;
-      const nuevoX = Math.min(maxPan, Math.max(-maxPan, prev.x + dx));
-      const nuevoY = Math.min(maxPan, Math.max(-maxPan, prev.y + dy));
+      const nuevoX = Math.min(maxPan, Math.max(-maxPan, prev.x - dx));
+      const nuevoY = Math.min(maxPan, Math.max(-maxPan, prev.y - dy));
       return { x: nuevoX, y: nuevoY, zoom: nuevoZoom };
     });
   };
 
   const centrarCamara = () => {
     setCamara({ x: 0, y: 0, zoom: 1 });
+    setAnguloId('frente');
   };
 
   const manejarPointerDownLienzo = (e) => {
@@ -273,6 +321,25 @@ export default function ZonaPersonal({
               </p>
 
               <div className="flex items-center gap-1.5 flex-wrap">
+                {/* Ángulos de cámara */}
+                <div className={`inline-flex items-center p-0.5 rounded-xl border ${subCardClass}`}>
+                  <RotateCw className="w-3 h-3 text-[#C87D4B] mx-1.5" />
+                  {Object.values(ANGULOS_CAMARA).map((ang) => (
+                    <button
+                      key={ang.id}
+                      type="button"
+                      onClick={() => setAnguloId(ang.id)}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
+                        anguloId === ang.id
+                          ? 'bg-[#7E492B] text-[#F7F0E2]'
+                          : `${mutedClass} hover:opacity-100 opacity-80`
+                      }`}
+                    >
+                      {ang.etiqueta}
+                    </button>
+                  ))}
+                </div>
+
                 <button
                   type="button"
                   onClick={() => setModoCamara((prev) => !prev)}
@@ -347,14 +414,14 @@ export default function ZonaPersonal({
               }}
             >
               <div className="absolute top-3 left-3 z-30 pointer-events-none px-3 py-1 rounded-full bg-[#2B1D14]/80 text-[#F7EFE2] text-[11px] font-extrabold tracking-wide border border-[#F7EFE2]/20">
-                VISTA ISOMÉTRICA · CÁMARA LIBRE ({camara.x}, {camara.y})
+                VISTA ISOMÉTRICA · {angulo.etiqueta.toUpperCase()} ({camara.x}, {camara.y})
               </div>
 
               <div
                 onClick={moverEnHabitacion}
-                className="relative w-full h-full transition-transform duration-150 ease-out"
+                className="relative w-full h-full transition-transform duration-200 ease-out"
                 style={{
-                  transform: `translate(${camara.x}px, ${camara.y}px) scale(${camara.zoom})`,
+                  transform: `translate(${camara.x}px, ${camara.y}px) scale(${camara.zoom * angulo.scaleX}, ${camara.zoom * angulo.scaleY}) skewX(${angulo.skewX}deg)`,
                   transformOrigin: 'center center'
                 }}
               >
@@ -370,14 +437,13 @@ export default function ZonaPersonal({
                     opacity={esVela ? '0.45' : '0.2'}
                   />
 
-                  {/* Pared trasera izquierda (conectada al borde superior izquierdo del suelo) */}
+                  {/* Pared trasera izquierda */}
                   <polygon
                     points="110,395 500,175 500,15 110,235"
                     fill={esVela ? '#3B2A1E' : '#EAD9BE'}
                     stroke="#5C361E"
                     strokeWidth="2.5"
                   />
-                  {/* Remate superior pared izquierda */}
                   <polygon
                     points="110,235 500,15 508,20 118,240"
                     fill={esVela ? '#634835' : '#C7A97E'}
@@ -385,14 +451,13 @@ export default function ZonaPersonal({
                     strokeWidth="1.5"
                   />
 
-                  {/* Pared trasera derecha (conectada al borde superior derecho del suelo) */}
+                  {/* Pared trasera derecha */}
                   <polygon
                     points="500,175 890,395 890,235 500,15"
                     fill={esVela ? '#312218' : '#DEC8A6'}
                     stroke="#5C361E"
                     strokeWidth="2.5"
                   />
-                  {/* Remate superior pared derecha */}
                   <polygon
                     points="500,15 890,235 882,240 492,20"
                     fill={esVela ? '#543B2A' : '#B5966B'}
@@ -442,7 +507,7 @@ export default function ZonaPersonal({
                     );
                   })}
 
-                  {/* Ventana isométrica izquierda encajada en la pared */}
+                  {/* Ventana isométrica izquierda */}
                   <polygon
                     points="210,275 310,219 310,149 210,205"
                     fill={esVela ? '#222F45' : '#C9E4EE'}
@@ -452,7 +517,7 @@ export default function ZonaPersonal({
                   <line x1="260" y1="177" x2="260" y2="247" stroke="#5C361E" strokeWidth="2.5" />
                   <line x1="210" y1="240" x2="310" y2="184" stroke="#5C361E" strokeWidth="2.5" />
 
-                  {/* Ventana isométrica derecha encajada en la pared */}
+                  {/* Ventana isométrica derecha */}
                   <polygon
                     points="690,219 790,275 790,205 690,149"
                     fill={esVela ? '#222F45' : '#F7E5BE'}
@@ -464,7 +529,8 @@ export default function ZonaPersonal({
                 </svg>
 
                 {mueblesColocadosLista.map((mueble) => {
-                  const pos = colocados[mueble.id];
+                  const posRaw = colocados[mueble.id];
+                  const pos = angulo.rotarCoord(posRaw.x, posRaw.y);
                   const seleccionado = muebleSeleccionadoId === mueble.id;
                   const esAlfombra =
                     mueble.id === 'alfombra-tejida' || mueble.id === 'tapete-redondo';
@@ -488,7 +554,7 @@ export default function ZonaPersonal({
                         transform: 'translate(-50%, -50%)',
                         zIndex: esAlfombra ? 2 : Math.round(pos.y) + 5
                       }}
-                      className={`absolute transition-transform duration-150 rounded-2xl p-1 ${
+                      className={`absolute transition-all duration-200 rounded-xl p-0.5 ${
                         modoCamara ? 'cursor-grab' : 'cursor-pointer'
                       } ${
                         seleccionado
@@ -500,10 +566,10 @@ export default function ZonaPersonal({
                         id={mueble.id}
                         className={
                           esGuirnalda
-                            ? 'w-32 h-14 sm:w-44 sm:h-16 drop-shadow-md'
+                            ? 'w-24 h-10 sm:w-32 sm:h-12 drop-shadow-md'
                             : esAlfombra
-                              ? 'w-36 h-20 sm:w-48 sm:h-24 drop-shadow-sm'
-                              : 'w-20 h-20 sm:w-24 sm:h-24 drop-shadow-md'
+                              ? 'w-24 h-14 sm:w-32 sm:h-16 drop-shadow-sm'
+                              : 'w-12 h-12 sm:w-14 sm:h-14 drop-shadow-md'
                         }
                       />
                     </button>
@@ -561,7 +627,7 @@ export default function ZonaPersonal({
                     key={mueble.id}
                     className={`rounded-2xl border p-3 flex flex-col items-center text-center gap-2 ${subCardClass}`}
                   >
-                    <MuebleArte id={mueble.id} className="w-16 h-16" />
+                    <MuebleArte id={mueble.id} className="w-14 h-14" />
                     <p className={`text-xs font-extrabold ${titleClass}`}>{mueble.nombre}</p>
                     <button
                       type="button"
@@ -622,7 +688,7 @@ export default function ZonaPersonal({
                     </div>
 
                     <div className={`rounded-2xl border p-4 mb-3 flex items-center justify-center ${subCardClass}`}>
-                      <MuebleArte id={mueble.id} className="w-24 h-24" />
+                      <MuebleArte id={mueble.id} className="w-20 h-20" />
                     </div>
 
                     <h3 className={`text-base font-extrabold ${titleClass}`}>{mueble.nombre}</h3>
