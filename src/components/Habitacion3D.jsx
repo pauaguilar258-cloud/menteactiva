@@ -1,6 +1,13 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
+export const OBJETOS_PARED_ID = new Set([
+  'reloj-cuco',
+  'cuadro-paisaje',
+  'pizarra-notas',
+  'guirnalda-luces'
+]);
+
 function pctAMundo(xPct, yPct) {
   const nx = ((Number(xPct) || 50) - 50) / 34;
   const nz = ((Number(yPct) || 50) - 50) / 28;
@@ -250,76 +257,63 @@ function crearMueble3D(id) {
     }
 
     case 'cuadro-paisaje': {
-      const pie1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.95, 0.08), matMaderaOscura);
-      pie1.position.set(-0.32, 0.475, -0.04);
-      pie1.rotation.x = -0.08;
-      const pie2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.95, 0.08), matMaderaOscura);
-      pie2.position.set(0.32, 0.475, -0.04);
-      pie2.rotation.x = -0.08;
-
       const marco = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.68, 0.08), matMadera);
-      marco.position.y = 0.68;
+      marco.position.y = 0.34;
 
       const cielo = new THREE.Mesh(
         new THREE.BoxGeometry(0.78, 0.54, 0.09),
         new THREE.MeshStandardMaterial({ color: 0xf5b971, roughness: 0.8 })
       );
-      cielo.position.set(0, 0.68, 0.005);
+      cielo.position.set(0, 0.34, 0.005);
 
       const sol = new THREE.Mesh(
         new THREE.SphereGeometry(0.11, 14, 14),
         new THREE.MeshStandardMaterial({ color: 0xffe082, emissive: 0xffb74d, emissiveIntensity: 0.4 })
       );
-      sol.position.set(0.16, 0.78, 0.05);
+      sol.position.set(0.16, 0.44, 0.05);
 
       const montana = new THREE.Mesh(
         new THREE.ConeGeometry(0.34, 0.24, 4),
         new THREE.MeshStandardMaterial({ color: 0x6d597a, roughness: 0.85 })
       );
-      montana.position.set(-0.14, 0.54, 0.05);
+      montana.position.set(-0.14, 0.2, 0.05);
 
-      grupo.add(pie1, pie2, marco, cielo, sol, montana);
+      grupo.add(marco, cielo, sol, montana);
       break;
     }
 
     case 'pizarra-notas': {
       const marco = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.74, 0.08), matMadera);
-      marco.position.y = 0.68;
+      marco.position.y = 0.37;
       const superficie = new THREE.Mesh(
         new THREE.BoxGeometry(0.88, 0.6, 0.09),
         new THREE.MeshStandardMaterial({ color: 0x2d4739, roughness: 0.9 })
       );
-      superficie.position.set(0, 0.68, 0.005);
+      superficie.position.set(0, 0.37, 0.005);
 
       const trazo1 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.03, 0.02), matCrema);
-      trazo1.position.set(-0.08, 0.82, 0.055);
+      trazo1.position.set(-0.08, 0.51, 0.055);
       const trazo2 = new THREE.Mesh(
         new THREE.BoxGeometry(0.34, 0.03, 0.02),
         new THREE.MeshStandardMaterial({ color: 0xf5c95a })
       );
-      trazo2.position.set(-0.14, 0.72, 0.055);
+      trazo2.position.set(-0.14, 0.41, 0.055);
       const bandeja = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.05, 0.14), matMaderaClara);
-      bandeja.position.set(0, 0.3, 0.04);
+      bandeja.position.set(0, -0.02, 0.04);
 
       grupo.add(marco, superficie, trazo1, trazo2, bandeja);
       break;
     }
 
     case 'guirnalda-luces': {
-      const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.35, 10), matMaderaOscura);
-      poste.position.set(-0.45, 0.675, 0);
-      const basePoste = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.06, 14), matMadera);
-      basePoste.position.set(-0.45, 0.03, 0);
-      grupo.add(poste, basePoste);
-
-      const cable = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.025, 0.025), matMetal);
-      cable.position.set(0.05, 1.24, 0);
-      cable.rotation.z = -0.14;
+      const cable = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.025, 0.025), matMetal);
+      cable.position.set(0, 0.1, 0);
+      cable.rotation.z = -0.08;
       grupo.add(cable);
 
-      [-0.25, 0.05, 0.35, 0.55].forEach((bx, idx) => {
+      [-0.42, -0.14, 0.14, 0.42].forEach((bx, idx) => {
         const bombilla = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), matLuz);
-        bombilla.position.set(bx, 1.15 - idx * 0.03, 0);
+        bombilla.position.set(bx, idx % 2 === 0 ? -0.01 : -0.06, 0);
         grupo.add(bombilla);
       });
       break;
@@ -537,6 +531,7 @@ export default function Habitacion3D({
   onSeleccionarMueble,
   onMoverMueble,
   onRotarMueble,
+  onCambiarAlturaMueble,
   onActualizarCamara
 }) {
   const contenedorRef = useRef(null);
@@ -547,6 +542,8 @@ export default function Habitacion3D({
   const grupoMueblesRef = useRef(null);
   const anilloSeleccionRef = useRef(null);
   const meshesPorIdRef = useRef({});
+  const colocadosRef = useRef(colocados);
+  colocadosRef.current = colocados;
 
   const vistaRef = useRef(camaraVista);
   vistaRef.current = camaraVista;
@@ -557,6 +554,7 @@ export default function Habitacion3D({
     onSeleccionarMueble,
     onMoverMueble,
     onRotarMueble,
+    onCambiarAlturaMueble,
     onActualizarCamara
   });
   propsRef.current = {
@@ -565,6 +563,7 @@ export default function Habitacion3D({
     onSeleccionarMueble,
     onMoverMueble,
     onRotarMueble,
+    onCambiarAlturaMueble,
     onActualizarCamara
   };
 
@@ -674,6 +673,7 @@ export default function Habitacion3D({
 
     let modoArrastre = null;
     let muebleArrastradoId = null;
+    let alturaArrastre = 0;
     let seArrastro = false;
     let prevX = 0;
     let prevY = 0;
@@ -707,6 +707,9 @@ export default function Habitacion3D({
         if (obj?.userData?.muebleId) {
           modoArrastre = 'mueble';
           muebleArrastradoId = obj.userData.muebleId;
+          const esPared = OBJETOS_PARED_ID.has(muebleArrastradoId);
+          alturaArrastre = esPared ? Number(colocadosRef.current[muebleArrastradoId]?.alt ?? 1.2) : 0;
+          planoSuelo.set(new THREE.Vector3(0, 1, 0), -alturaArrastre);
           seArrastro = false;
           ultimaCoordsMueble = null;
           propsRef.current.onSeleccionarMueble?.(muebleArrastradoId);
@@ -753,7 +756,7 @@ export default function Habitacion3D({
 
           const malla = meshesPorIdRef.current[muebleArrastradoId];
           if (malla) {
-            malla.position.set(xClamped, 0.08, zClamped);
+            malla.position.set(xClamped, alturaArrastre + (alturaArrastre === 0 ? 0.08 : 0), zClamped);
           }
           if (anilloSeleccionRef.current) {
             anilloSeleccionRef.current.visible = true;
@@ -768,7 +771,7 @@ export default function Habitacion3D({
       if (modoArrastre === 'mueble' && muebleArrastradoId) {
         const malla = meshesPorIdRef.current[muebleArrastradoId];
         if (malla) {
-          malla.position.y = 0;
+          malla.position.y = alturaArrastre;
         }
         if (seArrastro && ultimaCoordsMueble) {
           propsRef.current.onMoverMueble?.(muebleArrastradoId, ultimaCoordsMueble);
@@ -776,15 +779,22 @@ export default function Habitacion3D({
       }
       modoArrastre = null;
       muebleArrastradoId = null;
+      alturaArrastre = 0;
       seArrastro = false;
       ultimaCoordsMueble = null;
     };
 
     const onWheel = (e) => {
       e.preventDefault();
-      if (e.shiftKey && propsRef.current.muebleSeleccionadoId) {
+      const selId = propsRef.current.muebleSeleccionadoId;
+      if (e.altKey && selId && OBJETOS_PARED_ID.has(selId)) {
+        const deltaAlt = e.deltaY > 0 ? -0.15 : 0.15;
+        propsRef.current.onCambiarAlturaMueble?.(selId, deltaAlt);
+        return;
+      }
+      if (e.shiftKey && selId) {
         const deltaRot = e.deltaY > 0 ? Math.PI / 8 : -Math.PI / 8;
-        propsRef.current.onRotarMueble?.(propsRef.current.muebleSeleccionadoId, deltaRot);
+        propsRef.current.onRotarMueble?.(selId, deltaRot);
         return;
       }
 
@@ -853,7 +863,10 @@ export default function Habitacion3D({
     Object.entries(colocados).forEach(([id, posPct]) => {
       const modelo = crearMueble3D(id);
       const { x, z } = pctAMundo(posPct.x, posPct.y);
-      modelo.position.set(x, 0, z);
+      const esPared = OBJETOS_PARED_ID.has(id);
+      const alturaY = esPared ? Number(posPct.alt ?? 1.2) : 0;
+
+      modelo.position.set(x, alturaY, z);
       modelo.rotation.y = Number(posPct.rot) || 0;
       modelo.userData.muebleId = id;
       grupo.add(modelo);

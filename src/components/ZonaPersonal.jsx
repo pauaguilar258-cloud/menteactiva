@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import {
   ArrowLeft, Home, Store, Check, Sparkles, Eye, EyeOff, RotateCcw,
-  Move, ZoomIn, ZoomOut, Compass, RotateCw, Hand, Undo2, Redo2
+  Move, ZoomIn, ZoomOut, Compass, RotateCw, Hand, Undo2, Redo2,
+  ArrowUp, ArrowDown
 } from 'lucide-react';
 import {
   CATALOGO_MUEBLES,
@@ -10,7 +11,7 @@ import {
   guardarEstadoHabitacion
 } from '../utils/tiendaHabitacion';
 import MuebleArte, { GranoCafeIcon } from './MuebleArte';
-import Habitacion3D from './Habitacion3D';
+import Habitacion3D, { OBJETOS_PARED_ID } from './Habitacion3D';
 
 const VISTAS_CAMARA_3D = [
   { id: 'esquina', etiqueta: 'Esquina', azimuth: Math.PI / 4, polar: 0.92, distance: 17 },
@@ -18,6 +19,10 @@ const VISTAS_CAMARA_3D = [
   { id: 'derecha', etiqueta: 'Lado der.', azimuth: 1.38, polar: 0.95, distance: 17 },
   { id: 'arriba', etiqueta: 'Desde arriba', azimuth: Math.PI / 4, polar: 0.42, distance: 18.5 }
 ];
+
+function alturaInicialObjeto(id) {
+  return OBJETOS_PARED_ID.has(id) ? 1.2 : 0;
+}
 
 export default function ZonaPersonal({
   usuario = 'Invitado',
@@ -73,7 +78,12 @@ export default function ZonaPersonal({
       comprados: [...comprados, mueble.id],
       colocados: {
         ...colocados,
-        [mueble.id]: { x: mueble.x, y: mueble.y, rot: 0 }
+        [mueble.id]: {
+          x: mueble.x,
+          y: mueble.y,
+          rot: 0,
+          alt: alturaInicialObjeto(mueble.id)
+        }
       }
     };
     actualizarHabitacion(nuevoEstado);
@@ -89,7 +99,12 @@ export default function ZonaPersonal({
       delete nuevosColocados[mueble.id];
       if (muebleSeleccionadoId === mueble.id) setMuebleSeleccionadoId(null);
     } else {
-      nuevosColocados[mueble.id] = { x: mueble.x, y: mueble.y, rot: 0 };
+      nuevosColocados[mueble.id] = {
+        x: mueble.x,
+        y: mueble.y,
+        rot: 0,
+        alt: alturaInicialObjeto(mueble.id)
+      };
       setMuebleSeleccionadoId(mueble.id);
       setAgarrarCamara(false);
     }
@@ -130,6 +145,23 @@ export default function ZonaPersonal({
     });
   };
 
+  const cambiarAlturaMueble = (id, deltaAlt) => {
+    if (!id || !colocados[id] || !OBJETOS_PARED_ID.has(id)) return;
+    const actualObjeto = colocados[id];
+    const altActual = Number(actualObjeto.alt ?? 1.2);
+    const nuevaAlt = Math.max(0.2, Math.min(2.6, Number((altActual + deltaAlt).toFixed(2))));
+    actualizarHabitacion({
+      ...estadoHabitacion,
+      colocados: {
+        ...colocados,
+        [id]: {
+          ...actualObjeto,
+          alt: nuevaAlt
+        }
+      }
+    });
+  };
+
   const orbitarCamara = (dAzimuth, dPolar, dDist = 0) => {
     setCamaraVista((prev) => ({
       azimuth: prev.azimuth + dAzimuth,
@@ -146,7 +178,12 @@ export default function ZonaPersonal({
     const reiniciados = {};
     CATALOGO_MUEBLES.forEach((m) => {
       if (colocados[m.id]) {
-        reiniciados[m.id] = { x: m.x, y: m.y, rot: 0 };
+        reiniciados[m.id] = {
+          x: m.x,
+          y: m.y,
+          rot: 0,
+          alt: alturaInicialObjeto(m.id)
+        };
       }
     });
     actualizarHabitacion({
@@ -154,7 +191,7 @@ export default function ZonaPersonal({
       colocados: reiniciados
     });
     centrarCamara();
-    setMensaje('Objetos recolocados, orientaciones reiniciadas y cámara centrada.');
+    setMensaje('Objetos recolocados, alturas y orientaciones reiniciadas y cámara centrada.');
   };
 
   const categorias = ['Todos', ...Array.from(new Set(CATALOGO_MUEBLES.map((m) => m.categoria)))];
@@ -164,6 +201,9 @@ export default function ZonaPersonal({
       : CATALOGO_MUEBLES.filter((m) => m.categoria === categoriaTienda);
 
   const muebleSeleccionadoInfo = CATALOGO_MUEBLES.find((m) => m.id === muebleSeleccionadoId);
+  const esObjetoDeParedSeleccionado = Boolean(
+    muebleSeleccionadoId && OBJETOS_PARED_ID.has(muebleSeleccionadoId) && colocados[muebleSeleccionadoId]
+  );
 
   return (
     <div
@@ -248,11 +288,36 @@ export default function ZonaPersonal({
                 {agarrarCamara
                   ? 'Agarrar cámara activado: arrastra para girar alrededor de la habitación.'
                   : muebleSeleccionadoInfo
-                    ? `Seleccionado: ${muebleSeleccionadoInfo.nombre} · Arrastra para mover o usa Girar izq./der. (o Shift + rueda).`
-                    : 'Arrastra un objeto para moverlo o haz clic en él para girarlo.'}
+                    ? esObjetoDeParedSeleccionado
+                      ? `Seleccionado: ${muebleSeleccionadoInfo.nombre} · Arrastra para mover, gira o usa Subir/Bajar (o Alt + rueda).`
+                      : `Seleccionado: ${muebleSeleccionadoInfo.nombre} · Arrastra para mover o usa Girar izq./der. (o Shift + rueda).`
+                    : 'Arrastra un objeto para moverlo o haz clic en él para girarlo o subirlo/bajarlo.'}
               </p>
 
               <div className="flex items-center gap-1.5 flex-wrap">
+                {esObjetoDeParedSeleccionado && (
+                  <div className={`inline-flex items-center gap-1 p-0.5 rounded-xl border ${subCardClass}`}>
+                    <button
+                      type="button"
+                      onClick={() => cambiarAlturaMueble(muebleSeleccionadoId, 0.2)}
+                      title="Subir objeto"
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors ${subCardClass} ${titleClass} hover:bg-[#7E492B] hover:text-[#F7F0E2]`}
+                    >
+                      <ArrowUp className="w-3.5 h-3.5" />
+                      <span>Subir</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => cambiarAlturaMueble(muebleSeleccionadoId, -0.2)}
+                      title="Bajar objeto"
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors ${subCardClass} ${titleClass} hover:bg-[#7E492B] hover:text-[#F7F0E2]`}
+                    >
+                      <ArrowDown className="w-3.5 h-3.5" />
+                      <span>Bajar</span>
+                    </button>
+                  </div>
+                )}
+
                 {muebleSeleccionadoId && colocados[muebleSeleccionadoId] && (
                   <div className={`inline-flex items-center gap-1 p-0.5 rounded-xl border ${subCardClass}`}>
                     <button
@@ -366,7 +431,7 @@ export default function ZonaPersonal({
               <div className="absolute top-3 left-3 z-20 pointer-events-none px-3 py-1 rounded-full bg-[#2B1D14]/80 text-[#F7EFE2] text-[11px] font-extrabold tracking-wide border border-[#F7EFE2]/20">
                 {agarrarCamara
                   ? 'CÁMARA DESBLOQUEADA (ARRASTRA PARA GIRAR)'
-                  : 'ARRASTRA UN OBJETO PARA MOVERLO · USA GIRAR PARA ORIENTARLO'}
+                  : 'ARRASTRA OBJETOS · GIRA O SUBE/BAJA LOS DE PARED'}
               </div>
 
               <Habitacion3D
@@ -380,6 +445,7 @@ export default function ZonaPersonal({
                 }
                 onMoverMueble={moverMueble}
                 onRotarMueble={rotarMueble}
+                onCambiarAlturaMueble={cambiarAlturaMueble}
                 onActualizarCamara={setCamaraVista}
               />
 
