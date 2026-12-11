@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import {
-  ArrowLeft, Home, Store, Coins, Check, Sparkles, Eye, EyeOff, RotateCcw
+  ArrowLeft, Home, Store, Check, Sparkles, Eye, EyeOff, RotateCcw
 } from 'lucide-react';
 import {
   CATALOGO_MUEBLES,
-  MONEDAS_POR_NIVEL,
-  MONEDAS_RETO_DIARIO,
+  GRANOS_POR_NIVEL,
+  GRANOS_RETO_DIARIO,
   guardarEstadoHabitacion
 } from '../utils/tiendaHabitacion';
-import MuebleArte from './MuebleArte';
+import MuebleArte, { GranoCafeIcon } from './MuebleArte';
 
 export default function ZonaPersonal({
   usuario = 'Invitado',
@@ -24,7 +24,7 @@ export default function ZonaPersonal({
   const [mensaje, setMensaje] = useState('');
 
   const esVela = ambienteId === 'vela';
-  const monedas = estadoHabitacion?.monedas || 0;
+  const granos = estadoHabitacion?.granos || 0;
   const comprados = estadoHabitacion?.comprados || [];
   const colocados = estadoHabitacion?.colocados || {};
 
@@ -46,13 +46,13 @@ export default function ZonaPersonal({
 
   const comprarMueble = (mueble) => {
     if (comprados.includes(mueble.id)) return;
-    if (monedas < mueble.precio) {
-      setMensaje(`Te faltan ${mueble.precio - monedas} monedas para ${mueble.nombre}. ¡Sigue jugando niveles!`);
+    if (granos < mueble.precio) {
+      setMensaje(`Te faltan ${mueble.precio - granos} granitos de café para ${mueble.nombre}. ¡Sigue jugando niveles!`);
       return;
     }
 
     const nuevoEstado = {
-      monedas: monedas - mueble.precio,
+      granos: granos - mueble.precio,
       comprados: [...comprados, mueble.id],
       colocados: {
         ...colocados,
@@ -86,8 +86,8 @@ export default function ZonaPersonal({
     const xPct = Math.round(((e.clientX - rect.left) / rect.width) * 100);
     const yPct = Math.round(((e.clientY - rect.top) / rect.height) * 100);
 
-    const xLim = Math.min(88, Math.max(12, xPct));
-    const yLim = Math.min(84, Math.max(24, yPct));
+    const xLim = Math.min(90, Math.max(10, xPct));
+    const yLim = Math.min(84, Math.max(18, yPct));
 
     actualizarHabitacion({
       ...estadoHabitacion,
@@ -109,7 +109,7 @@ export default function ZonaPersonal({
       ...estadoHabitacion,
       colocados: reiniciados
     });
-    setMensaje('Muebles recolocados en sus posiciones iniciales.');
+    setMensaje('Objetos recolocados en sus posiciones iniciales.');
   };
 
   const categorias = ['Todos', ...Array.from(new Set(CATALOGO_MUEBLES.map((m) => m.categoria)))];
@@ -127,7 +127,6 @@ export default function ZonaPersonal({
       className="max-w-5xl mx-auto px-4 py-8 space-y-6"
       style={{ color: esVela ? '#F4E9D8' : '#2B1D14' }}
     >
-      {/* Cabecera */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
@@ -142,15 +141,15 @@ export default function ZonaPersonal({
               Rincón personal de {usuario}
             </h2>
             <p className={`text-xs ${mutedClass}`}>
-              Gana +{MONEDAS_POR_NIVEL} monedas por nivel y +{MONEDAS_RETO_DIARIO} por reto diario para decorar tu sala
+              Gana +{GRANOS_POR_NIVEL} granitos por nivel y +{GRANOS_RETO_DIARIO} por reto diario para decorar tu sala
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#F2DFB3] text-[#7D4412] border border-[#D8B872] text-xs sm:text-sm font-black shadow-2xs">
-            <Coins className="w-4 h-4 text-[#B86B14]" />
-            <span>{monedas} monedas</span>
+          <div className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#F2DFB3] text-[#6E3914] border border-[#D8B872] text-xs sm:text-sm font-black shadow-2xs">
+            <GranoCafeIcon className="w-4 h-4 text-[#7E492B]" />
+            <span>{granos} granitos</span>
           </div>
 
           <div className={`inline-flex p-1 rounded-2xl border ${subCardClass}`}>
@@ -200,13 +199,12 @@ export default function ZonaPersonal({
 
       {pestana === 'habitacion' ? (
         <div className="space-y-5">
-          {/* Escenario de la habitación */}
           <div className={`border rounded-3xl p-4 sm:p-5 shadow-2xs space-y-3 ${cardClass}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className={`text-xs sm:text-sm font-bold ${mutedClass}`}>
                 {muebleSeleccionadoId
                   ? 'Haz clic en cualquier punto de la habitación para mover el objeto seleccionado.'
-                  : 'Haz clic sobre un mueble de tu habitación para seleccionarlo y moverlo donde prefieras.'}
+                  : 'Haz clic sobre un objeto de tu habitación para seleccionarlo y moverlo donde prefieras.'}
               </p>
 
               <div className="flex items-center gap-2">
@@ -229,12 +227,10 @@ export default function ZonaPersonal({
               </div>
             </div>
 
-            {/* Lienzo de la habitación */}
             <div
               onClick={moverEnHabitacion}
               className="relative w-full h-[360px] sm:h-[430px] rounded-3xl overflow-hidden border-2 border-[#7E492B]/40 select-none cursor-crosshair shadow-inner"
             >
-              {/* Pared superior */}
               <div
                 className="absolute inset-x-0 top-0 h-[56%]"
                 style={{
@@ -244,7 +240,6 @@ export default function ZonaPersonal({
                 }}
               />
 
-              {/* Ventana acogedora en la pared */}
               <div
                 className="absolute left-1/2 -translate-x-1/2 top-6 w-36 sm:w-44 h-24 sm:h-28 rounded-2xl border-4 border-[#6E4226] overflow-hidden shadow-sm pointer-events-none"
                 style={{
@@ -262,10 +257,8 @@ export default function ZonaPersonal({
                 <div className="absolute inset-y-0 left-1/2 w-1 bg-[#6E4226]" />
               </div>
 
-              {/* Rodapié */}
               <div className="absolute inset-x-0 top-[55%] h-3 bg-[#7E492B] border-y border-[#54301B]" />
 
-              {/* Suelo de madera */}
               <div
                 className="absolute inset-x-0 bottom-0 h-[44%]"
                 style={{
@@ -275,11 +268,11 @@ export default function ZonaPersonal({
                 }}
               />
 
-              {/* Objetos colocados */}
               {mueblesColocadosLista.map((mueble) => {
                 const pos = colocados[mueble.id];
                 const seleccionado = muebleSeleccionadoId === mueble.id;
-                const esAlfombra = mueble.id === 'alfombra-tejida';
+                const esAlfombra = mueble.id === 'alfombra-tejida' || mueble.id === 'tapete-redondo';
+                const esGuirnalda = mueble.id === 'guirnalda-luces';
 
                 return (
                   <button
@@ -307,9 +300,11 @@ export default function ZonaPersonal({
                     <MuebleArte
                       id={mueble.id}
                       className={
-                        esAlfombra
-                          ? 'w-36 h-20 sm:w-44 sm:h-24'
-                          : 'w-20 h-20 sm:w-24 sm:h-24'
+                        esGuirnalda
+                          ? 'w-32 h-14 sm:w-40 sm:h-16'
+                          : esAlfombra
+                            ? 'w-32 h-18 sm:w-40 sm:h-20'
+                            : 'w-18 h-18 sm:w-22 sm:h-22'
                       }
                     />
                   </button>
@@ -318,7 +313,6 @@ export default function ZonaPersonal({
             </div>
           </div>
 
-          {/* Inventario rápido */}
           <div className={`border rounded-3xl p-5 shadow-2xs space-y-3 ${cardClass}`}>
             <h3 className={`text-base font-extrabold ${titleClass}`}>
               Tu inventario ({comprados.length} objetos)
@@ -352,7 +346,6 @@ export default function ZonaPersonal({
           </div>
         </div>
       ) : (
-        /* Pestaña Tienda */
         <div className="space-y-4">
           <div className="flex flex-wrap gap-2">
             {categorias.map((cat) => (
@@ -374,7 +367,7 @@ export default function ZonaPersonal({
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {mueblesFiltrados.map((mueble) => {
               const yaComprado = comprados.includes(mueble.id);
-              const alcanza = monedas >= mueble.precio;
+              const alcanza = granos >= mueble.precio;
 
               return (
                 <div
@@ -386,8 +379,8 @@ export default function ZonaPersonal({
                       <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${subCardClass} ${mutedClass}`}>
                         {mueble.categoria}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-black px-2.5 py-1 rounded-full bg-[#F2DFB3] text-[#7D4412]">
-                        <Coins className="w-3.5 h-3.5 text-[#B86B14]" />
+                      <span className="inline-flex items-center gap-1 text-xs font-black px-2.5 py-1 rounded-full bg-[#F2DFB3] text-[#6E3914]">
+                        <GranoCafeIcon className="w-3.5 h-3.5 text-[#7E492B]" />
                         {mueble.precio}
                       </span>
                     </div>
@@ -416,7 +409,9 @@ export default function ZonaPersonal({
                       disabled={!alcanza}
                       className="w-full py-2.5 rounded-xl bg-[#7E492B] hover:bg-[#65381F] disabled:opacity-45 text-[#F7F0E2] text-xs font-extrabold cursor-pointer transition-colors"
                     >
-                      {alcanza ? `Comprar por ${mueble.precio} monedas` : `Faltan ${mueble.precio - monedas} monedas`}
+                      {alcanza
+                        ? `Comprar por ${mueble.precio} granitos`
+                        : `Faltan ${mueble.precio - granos} granitos`}
                     </button>
                   )}
                 </div>

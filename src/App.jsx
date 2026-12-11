@@ -5,7 +5,7 @@ import {
   KeyRound, GitCommitHorizontal, LayoutGrid, Scale, ListChecks,
   Users, Trophy, BarChart3, User, Play, RotateCcw, X, Flame,
   Sparkles, CheckCircle2, NotebookPen, Coffee, ArrowLeft, Lightbulb,
-  Sun, Moon, Type, ArrowRight, HeartHandshake, Home, Store, Coins
+  Sun, Moon, Type, ArrowRight, HeartHandshake, Home, Store
 } from 'lucide-react';
 import PalabraSecreta from './games/PalabraSecreta';
 import ConexionPalabras from './games/ConexionPalabras';
@@ -27,6 +27,7 @@ import PanelAdmin from './components/PanelAdmin';
 import RankingOnline from './components/RankingOnline';
 import BlocNotas from './components/BlocNotas';
 import ZonaPersonal from './components/ZonaPersonal';
+import { GranoCafeIcon } from './components/MuebleArte';
 import {
   NIVELES_POR_JUEGO,
   cargarEstadoProgreso,
@@ -41,10 +42,10 @@ import {
   CATALOGO_PROGRESO
 } from './utils/progreso.jsx';
 import {
-  MONEDAS_POR_NIVEL,
-  MONEDAS_RETO_DIARIO,
+  GRANOS_POR_NIVEL,
+  GRANOS_RETO_DIARIO,
   cargarEstadoHabitacion,
-  sumarMonedasHabitacion
+  sumarGranosHabitacion
 } from './utils/tiendaHabitacion';
 
 const CLAVE_AMBIENTE = 'menteactiva_ambiente_cozy_v1';
@@ -321,7 +322,7 @@ export default function App() {
   const [verEstadisticas, setVerEstadisticas] = useState(false);
   const [verRanking, setVerRanking] = useState(false);
   const [verAdmin, setVerAdmin] = useState(false);
-  const [vistaZonaPersonal, setVistaZonaPersonal] = useState(null); // null | 'habitacion' | 'tienda'
+  const [vistaZonaPersonal, setVistaZonaPersonal] = useState(null);
   const [blocAbierto, setBlocAbierto] = useState(false);
   const [estadoProgreso, setEstadoProgreso] = useState(() => cargarEstadoProgreso());
   const [estadoHabitacion, setEstadoHabitacion] = useState(() =>
@@ -426,10 +427,10 @@ export default function App() {
       const meta = listaConNiveles.find((j) => j.id === idJuego);
       const nivelNum = Number(nivel) || mapaDetalle[idJuego]?.nivelActual || 1;
       const siguiente = Math.min(NIVELES_POR_JUEGO, nivelNum + 1);
-      const monedasGanadas = esDiario ? MONEDAS_RETO_DIARIO : MONEDAS_POR_NIVEL;
-      const habActualizada = sumarMonedasHabitacion(
+      const granosGanados = esDiario ? GRANOS_RETO_DIARIO : GRANOS_POR_NIVEL;
+      const habActualizada = sumarGranosHabitacion(
         estadoProgreso.usuarioActivo || 'Invitado',
-        monedasGanadas
+        granosGanados
       );
       setEstadoHabitacion(habActualizada);
       setPartidaCompletadaEnCurso(true);
@@ -447,7 +448,7 @@ export default function App() {
         nivel: nivelNum,
         siguienteNivel: siguiente,
         esDiario,
-        monedasGanadas
+        granosGanados
       });
     },
     [listaConNiveles, mapaDetalle, sumarRachaJuego, estadoProgreso.usuarioActivo]
@@ -879,13 +880,13 @@ export default function App() {
             <button
               type="button"
               onClick={() => abrirZonaPersonal('tienda')}
-              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-[#F2DFB3] text-[#7D4412] hover:bg-[#EAD19A] border border-[#D8B872] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-[#F2DFB3] text-[#6E3914] hover:bg-[#EAD19A] border border-[#D8B872] transition-colors cursor-pointer"
             >
               <Store className="w-4 h-4 text-[#A84D0B]" />
               <span>Tienda</span>
-              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-[#7E492B] text-[#F7F0E2] text-[10px] font-extrabold">
-                <Coins className="w-2.5 h-2.5" />
-                {estadoHabitacion.monedas}
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#7E492B] text-[#F7F0E2] text-[10px] font-extrabold">
+                <GranoCafeIcon className="w-3 h-3 text-[#F5C95A]" />
+                {estadoHabitacion.granos}
               </span>
             </button>
 
@@ -965,7 +966,7 @@ export default function App() {
                   ? `¡Reto diario de ${avisoNivelCompletado.titulo} completado!`
                   : `¡Nivel ${avisoNivelCompletado.nivel} de ${avisoNivelCompletado.titulo} superado!`}{' '}
                 <span className="font-semibold opacity-85">
-                  (+{avisoNivelCompletado.monedasGanadas} monedas · Racha en juego: {(rachasPorJuego[avisoNivelCompletado.idJuego]?.racha || 0)} · {nivelesSesionHoy} {nivelesSesionHoy === 1 ? 'nivel hoy' : 'niveles hoy'})
+                  (+{avisoNivelCompletado.granosGanados} granitos de café · Racha en juego: {(rachasPorJuego[avisoNivelCompletado.idJuego]?.racha || 0)} · {nivelesSesionHoy} {nivelesSesionHoy === 1 ? 'nivel hoy' : 'niveles hoy'})
                 </span>
               </span>
             </div>
@@ -1261,6 +1262,10 @@ export default function App() {
                     <Flame className="w-3.5 h-3.5 text-[#C86D0A]" />
                     Racha: {resumen.rachaActual} {resumen.rachaActual === 1 ? 'día' : 'días'}
                     {resumen.mejorRacha > 0 ? ` · Récord: ${resumen.mejorRacha}d` : ''}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#F2DFB3] text-[#6E3914] border border-[#D8B872]">
+                    <GranoCafeIcon className="w-3.5 h-3.5 text-[#7E492B]" />
+                    {estadoHabitacion.granos} granitos
                   </span>
                   {nivelesSesionHoy > 0 && (
                     <span className="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#DCE6D5] text-[#355427] border border-[#B7C9AB]">
