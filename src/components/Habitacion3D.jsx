@@ -14,10 +14,16 @@ const RADIO_POR_OBJETO = {
   'planta-monstera': 0.42,
   'bonsai-calma': 0.42,
   'mesita-cafe': 0.62,
+  'mesita-noche': 0.46,
+  'lampara-mesa': 0.34,
+  'puf-cozy': 0.48,
+  'chimenea-lena': 0.72,
   'silla-lectura': 0.46,
   'sofa-mullido': 0.95,
   'cama-acogedora': 1.05,
   'estanteria-libros': 0.62,
+  'estanteria-baja': 0.76,
+  'estanteria-alta': 0.52,
   'lampara-pie': 0.4,
   'reloj-cuco': 0.42,
   'cuadro-paisaje': 0.52,
@@ -190,6 +196,105 @@ function crearMueble3D(id) {
       break;
     }
 
+    case 'mesita-noche': {
+      const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.5, 0.44), matMaderaClara);
+      cuerpo.position.y = 0.27;
+      const tapa = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.05, 0.48), matMadera);
+      tapa.position.y = 0.54;
+      const cajon = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.03), matMaderaOscura);
+      cajon.position.set(0, 0.36, 0.225);
+      const tirador = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.025, 0.03), matDorado);
+      tirador.position.set(0, 0.36, 0.245);
+
+      const lamparaBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.07, 0.08, 0.05, 14),
+        matTerracota
+      );
+      lamparaBase.position.set(-0.12, 0.59, -0.02);
+      const lamparaPantalla = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.16, 0.18, 16),
+        matLuz
+      );
+      lamparaPantalla.position.set(-0.12, 0.72, -0.02);
+
+      const libro = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 0.04, 0.22),
+        new THREE.MeshStandardMaterial({ color: 0x4d7c5b, roughness: 0.85 })
+      );
+      libro.position.set(0.11, 0.585, 0.04);
+      libro.rotation.y = -0.25;
+
+      [
+        [-0.22, -0.17],
+        [0.22, -0.17],
+        [-0.22, 0.17],
+        [0.22, 0.17]
+      ].forEach(([px, pz]) => {
+        const pata = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.06, 8), matMadera);
+        pata.position.set(px, 0.03, pz);
+        grupo.add(pata);
+      });
+
+      grupo.add(cuerpo, tapa, cajon, tirador, lamparaBase, lamparaPantalla, libro);
+      break;
+    }
+
+    case 'lampara-mesa': {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.05, 16), matMadera);
+      base.position.y = 0.025;
+      const pie = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.26, 12), matDorado);
+      pie.position.y = 0.17;
+      const pantalla = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.25, 0.24, 18), matLuz);
+      pantalla.position.y = 0.38;
+      grupo.add(base, pie, pantalla);
+      break;
+    }
+
+    case 'puf-cozy': {
+      const base = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.46, 0.36, 22),
+        new THREE.MeshStandardMaterial({ color: 0xc97b52, roughness: 0.92 })
+      );
+      base.position.y = 0.18;
+      const cojin = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.39, 0.41, 0.08, 22),
+        matCrema
+      );
+      cojin.position.y = 0.38;
+      grupo.add(base, cojin);
+      break;
+    }
+
+    case 'chimenea-lena': {
+      const cuerpo = new THREE.Mesh(
+        new THREE.BoxGeometry(1.3, 1.05, 0.56),
+        new THREE.MeshStandardMaterial({ color: 0x8a7d72, roughness: 0.9 })
+      );
+      cuerpo.position.y = 0.525;
+      const repisa = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.09, 0.64), matMadera);
+      repisa.position.y = 1.09;
+      const boca = new THREE.Mesh(
+        new THREE.BoxGeometry(0.76, 0.56, 0.1),
+        new THREE.MeshStandardMaterial({ color: 0x241914, roughness: 0.95 })
+      );
+      boca.position.set(0, 0.34, 0.25);
+      const llama = new THREE.Mesh(
+        new THREE.ConeGeometry(0.22, 0.32, 8),
+        new THREE.MeshStandardMaterial({
+          color: 0xffa73b,
+          emissive: 0xff6d1a,
+          emissiveIntensity: 1.1
+        })
+      );
+      llama.position.set(0, 0.26, 0.24);
+      const leno1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.36, 8), matMaderaOscura);
+      leno1.rotation.z = Math.PI / 2;
+      leno1.position.set(0, 0.12, 0.24);
+
+      grupo.add(cuerpo, repisa, boca, llama, leno1);
+      break;
+    }
+
     case 'silla-lectura': {
       const asiento = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.08, 0.62), matMaderaClara);
       asiento.position.y = 0.45;
@@ -262,6 +367,56 @@ function crearMueble3D(id) {
           );
           libro.position.set(-0.34 + b * 0.17, alt + 0.16, 0.05);
           grupo.add(libro);
+        }
+      });
+      break;
+    }
+
+    case 'estanteria-baja': {
+      const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.76, 0.38), matMaderaClara);
+      cuerpo.position.y = 0.38;
+      const tapa = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.05, 0.42), matMadera);
+      tapa.position.y = 0.78;
+      const baldaMedia = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.04, 0.39), matMadera);
+      baldaMedia.position.y = 0.4;
+      grupo.add(cuerpo, tapa, baldaMedia);
+
+      const cesta = new THREE.Mesh(
+        new THREE.BoxGeometry(0.36, 0.24, 0.3),
+        new THREE.MeshStandardMaterial({ color: 0xcfa06e, roughness: 0.9 })
+      );
+      cesta.position.set(-0.46, 0.16, 0.03);
+      const macetita = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.09, 0.15, 12),
+        matTerracota
+      );
+      macetita.position.set(0.45, 0.87, 0);
+      const copa = new THREE.Mesh(new THREE.DodecahedronGeometry(0.13, 0), matVerde);
+      copa.position.set(0.45, 0.99, 0);
+      grupo.add(cesta, macetita, copa);
+      break;
+    }
+
+    case 'estanteria-alta': {
+      const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.84, 2.15, 0.34), matMaderaOscura);
+      cuerpo.position.y = 1.075;
+      grupo.add(cuerpo);
+
+      const colores = [0xb65e3c, 0x4d7c5b, 0x5b7b8c, 0xe0b148];
+      [0.36, 0.78, 1.2, 1.62, 2.0].forEach((alt, idx) => {
+        const balda = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.045, 0.36), matMaderaClara);
+        balda.position.set(0, alt, 0.01);
+        grupo.add(balda);
+
+        if (idx < 4) {
+          for (let b = 0; b < 3; b += 1) {
+            const libro = new THREE.Mesh(
+              new THREE.BoxGeometry(0.14, 0.26, 0.22),
+              new THREE.MeshStandardMaterial({ color: colores[(b + idx) % colores.length] })
+            );
+            libro.position.set(-0.2 + b * 0.2, alt + 0.15, 0.04);
+            grupo.add(libro);
+          }
         }
       });
       break;

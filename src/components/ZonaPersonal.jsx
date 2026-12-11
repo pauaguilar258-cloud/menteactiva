@@ -474,7 +474,7 @@ export default function ZonaPersonal({
                 onActualizarCamara={setCamaraVista}
               />
 
-              <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 bg-[#2B1D14]/80 text-[#F7F0E2] px-2.5 py-1.5 rounded-2xl backdrop-blur-xs border border-[#F7F0E2]/20">
+              <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 bg-[#2B1D14]/80 text-[#F7EFE2] px-2.5 py-1.5 rounded-2xl backdrop-blur-xs border border-[#F7EFE2]/20">
                 <Move className="w-3.5 h-3.5 text-[#F5C95A] mr-1" />
                 <button
                   type="button"
