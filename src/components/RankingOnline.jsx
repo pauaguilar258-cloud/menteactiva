@@ -24,6 +24,7 @@ function esFechaDeHoy(isoString) {
 export default function RankingOnline({
   usuarioActual = 'Invitado',
   listaJuegos = CATALOGO_PROGRESO,
+  ambienteId = 'cafecito',
   alVolver
 }) {
   const [jugadores, setJugadores] = useState([]);
@@ -33,6 +34,8 @@ export default function RankingOnline({
   const [ordenarPor, setOrdenarPor] = useState('niveles'); // 'niveles' | 'racha' | 'porcentaje'
   const [soloActivosHoy, setSoloActivosHoy] = useState(false);
   const [ultimaSincronizacion, setUltimaSincronizacion] = useState(null);
+
+  const esVela = ambienteId === 'vela';
 
   const cargarRanking = useCallback(async () => {
     setCargando(true);
@@ -107,25 +110,44 @@ export default function RankingOnline({
     });
   }, [jugadores, busqueda, ordenarPor, soloActivosHoy]);
 
+  const cardClass = esVela
+    ? 'bg-[#31241B] border-[#4C382A] text-[#F4E9D8]'
+    : 'bg-[#F6EFE2] border-[#D4C2A6] text-[#2B1D14]';
+
+  const subCardClass = esVela
+    ? 'bg-[#261B14] border-[#463326] text-[#F4E9D8]'
+    : 'bg-[#EFE4D2] border-[#D4C2A6] text-[#2B1D14]';
+
+  const titleClass = esVela ? 'text-[#F7EFE2]' : 'text-[#2B1D14]';
+  const mutedClass = esVela ? 'text-[#C8B296]' : 'text-[#6F5949]';
+
+  const estiloTitulo = { color: esVela ? '#F7EFE2' : '#2B1D14' };
+  const estiloSubtexto = { color: esVela ? '#C8B296' : '#6F5949' };
+
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 text-[#2B1D14]">
+    <div
+      className="max-w-4xl mx-auto px-4 py-8"
+      style={{ color: esVela ? '#F4E9D8' : '#2B1D14' }}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={alVolver}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F6EFE2] border border-[#D4C2A6] hover:bg-[#EFE4D2] text-xs font-bold text-[#2B1D14] cursor-pointer transition-colors"
+            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${cardClass} ${
+              esVela ? 'hover:bg-[#3B2C21]' : 'hover:bg-[#EFE4D2]'
+            }`}
           >
             <ArrowLeft className="w-4 h-4" /> Volver
           </button>
           <div>
             <div className="flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-[#A84D0B]" />
-              <h2 className="text-xl sm:text-2xl font-extrabold text-[#2B1D14]">
+              <Trophy className="w-5 h-5 text-[#C87D4B]" />
+              <h2 className={`text-xl sm:text-2xl font-extrabold ${titleClass}`} style={estiloTitulo}>
                 Ranking de jugadores online
               </h2>
             </div>
-            <p className="text-xs text-[#6F5949]">
+            <p className={`text-xs ${mutedClass}`} style={estiloSubtexto}>
               Clasificación sincronizada desde la nube con todos los perfiles registrados
             </p>
           </div>
@@ -133,8 +155,11 @@ export default function RankingOnline({
 
         <div className="flex items-center gap-2">
           {ultimaSincronizacion && (
-            <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold text-[#6F5949] bg-[#F6EFE2] border border-[#D4C2A6] px-2.5 py-1.5 rounded-xl">
-              <CloudCheck className="w-3.5 h-3.5 text-[#4D7C5B]" />
+            <span
+              className={`hidden sm:inline-flex items-center gap-1 text-[11px] font-bold border px-2.5 py-1.5 rounded-xl ${cardClass} ${mutedClass}`}
+              style={estiloSubtexto}
+            >
+              <CloudCheck className="w-3.5 h-3.5 text-[#6E9E7B]" />
               Sincronizado {ultimaSincronizacion}
             </span>
           )}
@@ -151,15 +176,17 @@ export default function RankingOnline({
       </div>
 
       {/* Buscador, filtro de activos hoy y orden */}
-      <div className="bg-[#F6EFE2] border border-[#D4C2A6] rounded-3xl p-4 mb-6 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between shadow-2xs">
+      <div className={`border rounded-3xl p-4 mb-6 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between shadow-2xs ${cardClass}`}>
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#7D6655] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 ${mutedClass}`} />
           <input
             type="text"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Buscar jugador..."
-            className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-[#EFE4D2] border border-[#D4C2A6] text-xs sm:text-sm text-[#2B1D14] placeholder:text-[#8E7868] focus:outline-none focus:border-[#8C5230]"
+            className={`w-full pl-9 pr-3.5 py-2 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#8C5230] ${subCardClass} ${
+              esVela ? 'placeholder:text-[#A38B6F]' : 'placeholder:text-[#8E7868]'
+            }`}
           />
         </div>
 
@@ -170,14 +197,14 @@ export default function RankingOnline({
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
               soloActivosHoy
                 ? 'bg-[#4D7C5B] text-[#F7F0E2] border-[#3B6347]'
-                : 'bg-[#EFE4D2] text-[#634F41] border-[#D4C2A6] hover:text-[#2B1D14]'
+                : `${subCardClass} ${mutedClass}`
             }`}
           >
             <UserCheck className="w-3.5 h-3.5" />
             <span>Solo activos hoy</span>
           </button>
 
-          <span className="text-xs font-bold text-[#6F5949]">Ordenar:</span>
+          <span className={`text-xs font-bold ${mutedClass}`} style={estiloSubtexto}>Ordenar:</span>
           {[
             { id: 'niveles', label: 'Niveles' },
             { id: 'racha', label: 'Racha' },
@@ -189,8 +216,8 @@ export default function RankingOnline({
               onClick={() => setOrdenarPor(op.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
                 ordenarPor === op.id
-                  ? 'bg-[#352319] text-[#F7F0E2]'
-                  : 'bg-[#EFE4D2] text-[#634F41] border border-[#D4C2A6] hover:text-[#2B1D14]'
+                  ? 'bg-[#7E492B] text-[#F7F0E2]'
+                  : `${subCardClass} ${mutedClass}`
               }`}
             >
               {op.label}
@@ -206,11 +233,11 @@ export default function RankingOnline({
       )}
 
       {cargando ? (
-        <div className="bg-[#F6EFE2] border border-[#D4C2A6] rounded-3xl p-10 text-center text-sm font-semibold text-[#6F5949]">
+        <div className={`border rounded-3xl p-10 text-center text-sm font-semibold ${cardClass} ${mutedClass}`} style={estiloSubtexto}>
           Cargando clasificación online...
         </div>
       ) : jugadoresFiltrados.length === 0 ? (
-        <div className="bg-[#F6EFE2] border border-[#D4C2A6] rounded-3xl p-10 text-center text-sm text-[#6F5949]">
+        <div className={`border rounded-3xl p-10 text-center text-sm ${cardClass} ${mutedClass}`} style={estiloSubtexto}>
           {soloActivosHoy
             ? 'No hay jugadores activos hoy con ese filtro.'
             : 'No se encontraron jugadores en el ranking con ese criterio.'}
@@ -221,7 +248,7 @@ export default function RankingOnline({
             const posicion = index + 1;
             const esYo = jug.usuario === usuarioActual;
 
-            let badgePosicion = 'bg-[#EFE4D2] text-[#4A3525] border border-[#D4C2A6]';
+            let badgePosicion = `${subCardClass}`;
             if (posicion === 1) badgePosicion = 'bg-[#F2DFB3] text-[#7D4412] border border-[#D8B872]';
             else if (posicion === 2) badgePosicion = 'bg-[#EAE4DA] text-[#4A433B] border border-[#C9C0B2]';
             else if (posicion === 3) badgePosicion = 'bg-[#EAD3C3] text-[#6E3B1E] border border-[#CEAC95]';
@@ -231,8 +258,10 @@ export default function RankingOnline({
                 key={jug.usuario}
                 className={`rounded-3xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all shadow-2xs ${
                   esYo
-                    ? 'bg-[#F2E5CF] border-[#B68A5E]'
-                    : 'bg-[#F6EFE2] border-[#D4C2A6]'
+                    ? esVela
+                      ? 'bg-[#3F2E22] border-[#A87A54]'
+                      : 'bg-[#F2E5CF] border-[#B68A5E]'
+                    : cardClass
                 }`}
               >
                 <div className="flex items-center gap-3.5 min-w-0">
@@ -250,7 +279,7 @@ export default function RankingOnline({
 
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-extrabold text-base text-[#2B1D14] truncate">
+                      <span className={`font-extrabold text-base truncate ${titleClass}`} style={estiloTitulo}>
                         {jug.usuario}
                       </span>
                       {esYo && (
@@ -264,7 +293,7 @@ export default function RankingOnline({
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[#6F5949] mt-0.5">
+                    <p className={`text-xs mt-0.5 ${mutedClass}`} style={estiloSubtexto}>
                       {jug.juegosCompletados}/{jug.totalActividades} juegos al 100% · {jug.insigniasDesbloqueadas}/{jug.totalInsignias} insignias
                     </p>
                   </div>
@@ -277,10 +306,10 @@ export default function RankingOnline({
                   </div>
 
                   <div className="text-right">
-                    <p className="text-sm font-black text-[#7E492B]">
+                    <p className="text-sm font-black text-[#C87D4B]">
                       {jug.nivelesSuperados} / {jug.nivelesTotales}
                     </p>
-                    <p className="text-xs font-bold text-[#6F5949]">
+                    <p className={`text-xs font-bold ${mutedClass}`} style={estiloSubtexto}>
                       {jug.porcentaje}% global
                     </p>
                   </div>
