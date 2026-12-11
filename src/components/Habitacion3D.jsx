@@ -8,21 +8,59 @@ export const OBJETOS_PARED_ID = new Set([
   'guirnalda-luces'
 ]);
 
+const LIMITE_SALA = 4.82;
+const UMBRAL_PARED = 3.55;
+const POS_PARED_INTERIOR = -4.84;
+
 function pctAMundo(xPct, yPct) {
-  const nx = ((Number(xPct) || 50) - 50) / 34;
-  const nz = ((Number(yPct) || 50) - 50) / 28;
+  const nx = ((Number(xPct) || 50) - 50) / 36;
+  const nz = ((Number(yPct) || 50) - 50) / 32;
   return {
-    x: Math.max(-4.3, Math.min(4.3, nx * 4.2)),
-    z: Math.max(-4.3, Math.min(4.3, nz * 4.2))
+    x: Math.max(-LIMITE_SALA, Math.min(LIMITE_SALA, nx * LIMITE_SALA)),
+    z: Math.max(-LIMITE_SALA, Math.min(LIMITE_SALA, nz * LIMITE_SALA))
   };
 }
 
 function mundoAPct(x, z) {
-  const xPct = Math.round((x / 4.2) * 34 + 50);
-  const yPct = Math.round((z / 4.2) * 28 + 50);
+  const xPct = Math.round((x / LIMITE_SALA) * 36 + 50);
+  const yPct = Math.round((z / LIMITE_SALA) * 32 + 50);
   return {
-    x: Math.max(18, Math.min(82, xPct)),
-    y: Math.max(24, Math.min(76, yPct))
+    x: Math.max(12, Math.min(88, xPct)),
+    y: Math.max(16, Math.min(84, yPct))
+  };
+}
+
+function ajustarAParedSiAplica(id, x, z, rotActual = 0) {
+  if (!OBJETOS_PARED_ID.has(id)) {
+    return { x, z, rot: rotActual, pegadoAPared: false };
+  }
+
+  const cercaFondo = z <= UMBRAL_PARED;
+  const cercaIzq = x <= UMBRAL_PARED;
+
+  if (cercaFondo && (!cercaIzq || Math.abs(z - POS_PARED_INTERIOR) <= Math.abs(x - POS_PARED_INTERIOR))) {
+    return {
+      x: Math.max(-4.35, Math.min(4.35, x)),
+      z: POS_PARED_INTERIOR,
+      rot: 0,
+      pegadoAPared: true
+    };
+  }
+
+  if (cercaIzq) {
+    return {
+      x: POS_PARED_INTERIOR,
+      z: Math.max(-4.35, Math.min(4.35, z)),
+      rot: Math.PI / 2,
+      pegadoAPared: true
+    };
+  }
+
+  return {
+    x: Math.max(-LIMITE_SALA, Math.min(LIMITE_SALA, x)),
+    z: Math.max(-LIMITE_SALA, Math.min(LIMITE_SALA, z)),
+    rot: rotActual,
+    pegadoAPared: false
   };
 }
 
@@ -209,97 +247,97 @@ function crearMueble3D(id) {
     }
 
     case 'reloj-cuco': {
-      const base = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.12, 0.26), matMaderaOscura);
-      base.position.y = 0.06;
-      const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.54, 1.15, 0.22), matMadera);
-      cuerpo.position.y = 0.68;
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.12, 0.2), matMaderaOscura);
+      base.position.set(0, 0.06, 0.06);
+      const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.54, 1.15, 0.16), matMadera);
+      cuerpo.position.set(0, 0.68, 0.08);
       const tejadillo = new THREE.Mesh(
-        new THREE.ConeGeometry(0.46, 0.28, 4),
+        new THREE.ConeGeometry(0.44, 0.28, 4),
         matMaderaOscura
       );
       tejadillo.rotation.y = Math.PI / 4;
-      tejadillo.position.y = 1.38;
+      tejadillo.position.set(0, 1.38, 0.08);
 
       const esfera = new THREE.Mesh(
         new THREE.CylinderGeometry(0.18, 0.18, 0.04, 20),
         matCrema
       );
       esfera.rotation.x = Math.PI / 2;
-      esfera.position.set(0, 0.95, 0.12);
+      esfera.position.set(0, 0.95, 0.16);
 
       const manecilla1 = new THREE.Mesh(
         new THREE.BoxGeometry(0.025, 0.11, 0.02),
         matMetal
       );
-      manecilla1.position.set(0, 0.99, 0.145);
+      manecilla1.position.set(0, 0.99, 0.185);
 
       const manecilla2 = new THREE.Mesh(
         new THREE.BoxGeometry(0.08, 0.025, 0.02),
         matMetal
       );
-      manecilla2.position.set(0.035, 0.95, 0.145);
+      manecilla2.position.set(0.035, 0.95, 0.185);
 
       const ventanaPendulo = new THREE.Mesh(
         new THREE.BoxGeometry(0.24, 0.44, 0.04),
         matMaderaOscura
       );
-      ventanaPendulo.position.set(0, 0.52, 0.11);
+      ventanaPendulo.position.set(0, 0.52, 0.15);
 
       const pendulo = new THREE.Mesh(
         new THREE.CylinderGeometry(0.075, 0.075, 0.03, 16),
         matDorado
       );
       pendulo.rotation.x = Math.PI / 2;
-      pendulo.position.set(0, 0.42, 0.135);
+      pendulo.position.set(0, 0.42, 0.175);
 
       grupo.add(base, cuerpo, tejadillo, esfera, manecilla1, manecilla2, ventanaPendulo, pendulo);
       break;
     }
 
     case 'cuadro-paisaje': {
-      const marco = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.68, 0.08), matMadera);
-      marco.position.y = 0.34;
+      const marco = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.68, 0.06), matMadera);
+      marco.position.set(0, 0.34, 0.03);
 
       const cielo = new THREE.Mesh(
-        new THREE.BoxGeometry(0.78, 0.54, 0.09),
+        new THREE.BoxGeometry(0.78, 0.54, 0.07),
         new THREE.MeshStandardMaterial({ color: 0xf5b971, roughness: 0.8 })
       );
-      cielo.position.set(0, 0.34, 0.005);
+      cielo.position.set(0, 0.34, 0.035);
 
       const sol = new THREE.Mesh(
         new THREE.SphereGeometry(0.11, 14, 14),
         new THREE.MeshStandardMaterial({ color: 0xffe082, emissive: 0xffb74d, emissiveIntensity: 0.4 })
       );
-      sol.position.set(0.16, 0.44, 0.05);
+      sol.position.set(0.16, 0.44, 0.07);
 
       const montana = new THREE.Mesh(
         new THREE.ConeGeometry(0.34, 0.24, 4),
         new THREE.MeshStandardMaterial({ color: 0x6d597a, roughness: 0.85 })
       );
-      montana.position.set(-0.14, 0.2, 0.05);
+      montana.position.set(-0.14, 0.2, 0.07);
 
       grupo.add(marco, cielo, sol, montana);
       break;
     }
 
     case 'pizarra-notas': {
-      const marco = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.74, 0.08), matMadera);
-      marco.position.y = 0.37;
+      const marco = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.74, 0.06), matMadera);
+      marco.position.set(0, 0.37, 0.03);
       const superficie = new THREE.Mesh(
-        new THREE.BoxGeometry(0.88, 0.6, 0.09),
+        new THREE.BoxGeometry(0.88, 0.6, 0.07),
         new THREE.MeshStandardMaterial({ color: 0x2d4739, roughness: 0.9 })
       );
-      superficie.position.set(0, 0.37, 0.005);
+      superficie.position.set(0, 0.37, 0.035);
 
       const trazo1 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.03, 0.02), matCrema);
-      trazo1.position.set(-0.08, 0.51, 0.055);
+      trazo1.position.set(-0.08, 0.51, 0.075);
       const trazo2 = new THREE.Mesh(
         new THREE.BoxGeometry(0.34, 0.03, 0.02),
         new THREE.MeshStandardMaterial({ color: 0xf5c95a })
       );
-      trazo2.position.set(-0.14, 0.41, 0.055);
-      const bandeja = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.05, 0.14), matMaderaClara);
-      bandeja.position.set(0, -0.02, 0.04);
+      trazo2.position.set(-0.14, 0.41, 0.075);
+      const bandeja = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.05, 0.1), matMaderaClara);
+      bandeja.position.set(0, -0.02, 0.06);
 
       grupo.add(marco, superficie, trazo1, trazo2, bandeja);
       break;
@@ -307,13 +345,13 @@ function crearMueble3D(id) {
 
     case 'guirnalda-luces': {
       const cable = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.025, 0.025), matMetal);
-      cable.position.set(0, 0.1, 0);
+      cable.position.set(0, 0.1, 0.04);
       cable.rotation.z = -0.08;
       grupo.add(cable);
 
       [-0.42, -0.14, 0.14, 0.42].forEach((bx, idx) => {
         const bombilla = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), matLuz);
-        bombilla.position.set(bx, idx % 2 === 0 ? -0.01 : -0.06, 0);
+        bombilla.position.set(bx, idx % 2 === 0 ? -0.01 : -0.06, 0.05);
         grupo.add(bombilla);
       });
       break;
@@ -677,7 +715,7 @@ export default function Habitacion3D({
     let seArrastro = false;
     let prevX = 0;
     let prevY = 0;
-    let ultimaCoordsMueble = null;
+    let ultimaActualizacionMueble = null;
 
     const actualizarPointer = (e) => {
       const rect = renderer.domElement.getBoundingClientRect();
@@ -711,7 +749,7 @@ export default function Habitacion3D({
           alturaArrastre = esPared ? Number(colocadosRef.current[muebleArrastradoId]?.alt ?? 1.2) : 0;
           planoSuelo.set(new THREE.Vector3(0, 1, 0), -alturaArrastre);
           seArrastro = false;
-          ultimaCoordsMueble = null;
+          ultimaActualizacionMueble = null;
           propsRef.current.onSeleccionarMueble?.(muebleArrastradoId);
           return;
         }
@@ -751,18 +789,33 @@ export default function Habitacion3D({
         raycaster.setFromCamera(pointer, camera);
 
         if (raycaster.ray.intersectPlane(planoSuelo, puntoInterseccion)) {
-          const xClamped = Math.max(-4.3, Math.min(4.3, puntoInterseccion.x));
-          const zClamped = Math.max(-4.3, Math.min(4.3, puntoInterseccion.z));
+          const rotPrevia = Number(colocadosRef.current[muebleArrastradoId]?.rot) || 0;
+          const ajustado = ajustarAParedSiAplica(
+            muebleArrastradoId,
+            puntoInterseccion.x,
+            puntoInterseccion.z,
+            rotPrevia
+          );
 
           const malla = meshesPorIdRef.current[muebleArrastradoId];
           if (malla) {
-            malla.position.set(xClamped, alturaArrastre + (alturaArrastre === 0 ? 0.08 : 0), zClamped);
+            malla.position.set(
+              ajustado.x,
+              alturaArrastre + (alturaArrastre === 0 ? 0.08 : 0),
+              ajustado.z
+            );
+            malla.rotation.y = ajustado.rot;
           }
           if (anilloSeleccionRef.current) {
             anilloSeleccionRef.current.visible = true;
-            anilloSeleccionRef.current.position.set(xClamped, 0.03, zClamped);
+            anilloSeleccionRef.current.position.set(ajustado.x, 0.03, ajustado.z);
           }
-          ultimaCoordsMueble = mundoAPct(xClamped, zClamped);
+          const pct = mundoAPct(ajustado.x, ajustado.z);
+          ultimaActualizacionMueble = {
+            x: pct.x,
+            y: pct.y,
+            rot: ajustado.rot
+          };
         }
       }
     };
@@ -773,15 +826,15 @@ export default function Habitacion3D({
         if (malla) {
           malla.position.y = alturaArrastre;
         }
-        if (seArrastro && ultimaCoordsMueble) {
-          propsRef.current.onMoverMueble?.(muebleArrastradoId, ultimaCoordsMueble);
+        if (seArrastro && ultimaActualizacionMueble) {
+          propsRef.current.onMoverMueble?.(muebleArrastradoId, ultimaActualizacionMueble);
         }
       }
       modoArrastre = null;
       muebleArrastradoId = null;
       alturaArrastre = 0;
       seArrastro = false;
-      ultimaCoordsMueble = null;
+      ultimaActualizacionMueble = null;
     };
 
     const onWheel = (e) => {
@@ -865,15 +918,16 @@ export default function Habitacion3D({
       const { x, z } = pctAMundo(posPct.x, posPct.y);
       const esPared = OBJETOS_PARED_ID.has(id);
       const alturaY = esPared ? Number(posPct.alt ?? 1.2) : 0;
+      const ajustado = ajustarAParedSiAplica(id, x, z, Number(posPct.rot) || 0);
 
-      modelo.position.set(x, alturaY, z);
-      modelo.rotation.y = Number(posPct.rot) || 0;
+      modelo.position.set(ajustado.x, alturaY, ajustado.z);
+      modelo.rotation.y = ajustado.rot;
       modelo.userData.muebleId = id;
       grupo.add(modelo);
       meshesPorIdRef.current[id] = modelo;
 
       if (id === muebleSeleccionadoId) {
-        posSeleccionada = { x, z };
+        posSeleccionada = { x: ajustado.x, z: ajustado.z };
       }
     });
 
