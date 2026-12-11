@@ -1,22 +1,23 @@
 import { supabase } from './supabaseClient';
 
 const CLAVE_STORAGE = 'menteactiva_progreso_v2';
+export const NIVELES_POR_JUEGO = 500;
 
 export const CATALOGO_PROGRESO = [
-  { id: 'palabra-secreta', nombre: 'Palabra Secreta', totalNiveles: 3 },
-  { id: 'conexiones', nombre: 'Conexión de Palabras', totalNiveles: 4 },
-  { id: 'cifras', nombre: 'Cálculo Exprés', totalNiveles: 3 },
-  { id: 'sudoku', nombre: 'Sudoku Lógico', totalNiveles: 3 },
-  { id: 'panal', nombre: 'El Panal de Letras', totalNiveles: 3 },
-  { id: 'timeline', nombre: 'Línea del Tiempo', totalNiveles: 3 },
-  { id: 'sopa', nombre: 'Sopa de Letras', totalNiveles: 3 },
-  { id: 'autodefinido', nombre: 'Mini-Crucigrama', totalNiveles: 3 },
-  { id: 'secuencias', nombre: 'Secuencias Lógicas', totalNiveles: 4 },
-  { id: 'criptograma', nombre: 'Criptograma', totalNiveles: 3 },
-  { id: 'escalera', nombre: 'Escalera de Palabras', totalNiveles: 4 },
-  { id: 'nonograma', nombre: 'Nonograma', totalNiveles: 3 },
-  { id: 'estimacion', nombre: 'Estimación Rápida', totalNiveles: 3 },
-  { id: 'deduccion', nombre: 'Reglas y Deducción', totalNiveles: 3 }
+  { id: 'palabra-secreta', nombre: 'Palabra Secreta', totalNiveles: NIVELES_POR_JUEGO },
+  { id: 'conexiones', nombre: 'Conexión de Palabras', totalNiveles: NIVELES_POR_JUEGO },
+  { id: 'cifras', nombre: 'Cálculo Exprés', totalNiveles: NIVELES_POR_JUEGO },
+  { id: 'sudoku', nombre: 'Sudoku Lógico', totalNiveles: NIVELES_POR_JUEGO },
+  { id: 'panal', nombre: 'El Panal de Letras', totalNiveles: NIVELES_POR_JUEGO },
+  { id: 'timeline', nombre: 'Línea del Tiempo', totalNiveles: NIVELES_POR_JUEGO },
+  { id: 'sopa', nombre: 'Sopa de Letras', totalNiveles: NIVELES_POR_JUEGO },
+  { id: 'autodefinido', nombre: 'Mini-Crucigrama', totalNiveles: NIVELES_POR_JUEGO },
+  { id: 'secuencias', nombre: 'Secuencias Lógicas', totalNiveles: NIVELES_POR_JUEGO },
+  { id: 'criptograma', nombre: 'Criptograma', totalNiveles: NIVELES_POR_JUEGO },
+  { id: 'escalera', nombre: 'Escalera de Palabras', totalNiveles: NIVELES_POR_JUEGO },
+  { id: 'nonograma', nombre: 'Nonograma', totalNiveles: NIVELES_POR_JUEGO },
+  { id: 'estimacion', nombre: 'Estimación Rápida', totalNiveles: NIVELES_POR_JUEGO },
+  { id: 'deduccion', nombre: 'Reglas y Deducción', totalNiveles: NIVELES_POR_JUEGO }
 ];
 
 function obtenerClaveFechaLocal(fecha = new Date()) {
@@ -39,6 +40,7 @@ function crearPerfilUsuario(passwordHash = null) {
     rachaActual: 0,
     mejorRacha: 0,
     ultimaFechaActividad: null,
+    ultimaFechaRetoDiario: null,
     insigniasNotificadas: []
   };
 }
@@ -51,6 +53,7 @@ export function normalizarPerfilUsuario(perfil) {
     rachaActual: Number(base.rachaActual) || 0,
     mejorRacha: Number(base.mejorRacha) || 0,
     ultimaFechaActividad: base.ultimaFechaActividad || null,
+    ultimaFechaRetoDiario: base.ultimaFechaRetoDiario || null,
     insigniasNotificadas: Array.isArray(base.insigniasNotificadas)
       ? base.insigniasNotificadas
       : []
@@ -155,7 +158,10 @@ export async function refrescarPerfilActivoDesdeNube() {
     for (const [idJuego, infoLocal] of Object.entries(local.juegos)) {
       const infoRemota = juegosFusionados[idJuego];
       if (!infoRemota) {
-        juegosFusionados[idJuego] = infoLocal;
+        juegosFusionados[idJuego] = {
+          ...infoLocal,
+          totalNiveles: NIVELES_POR_JUEGO
+        };
       } else {
         const nivelesUnidos = Array.from(
           new Set([
@@ -163,7 +169,7 @@ export async function refrescarPerfilActivoDesdeNube() {
             ...(infoLocal.nivelesCompletados || [])
           ])
         ).sort((a, b) => a - b);
-        const totalNiveles = infoRemota.totalNiveles || infoLocal.totalNiveles || 3;
+        const totalNiveles = NIVELES_POR_JUEGO;
         juegosFusionados[idJuego] = {
           ...infoRemota,
           nivelesCompletados: nivelesUnidos,
@@ -188,6 +194,10 @@ export async function refrescarPerfilActivoDesdeNube() {
         (local.ultimaFechaActividad || '') > (remoto.ultimaFechaActividad || '')
           ? local.ultimaFechaActividad
           : remoto.ultimaFechaActividad,
+      ultimaFechaRetoDiario:
+        (local.ultimaFechaRetoDiario || '') > (remoto.ultimaFechaRetoDiario || '')
+          ? local.ultimaFechaRetoDiario
+          : remoto.ultimaFechaRetoDiario,
       insigniasNotificadas: Array.from(
         new Set([...remoto.insigniasNotificadas, ...local.insigniasNotificadas])
       )
@@ -401,7 +411,7 @@ function asegurarRegistroJuego(estado, idJuego, listaJuegos = CATALOGO_PROGRESO)
     estado.usuarios[user] = crearPerfilUsuario(null);
   }
   const metaJuego = listaJuegos.find((j) => j.id === idJuego);
-  const totalNiveles = metaJuego?.totalNiveles || 3;
+  const totalNiveles = metaJuego?.totalNiveles || NIVELES_POR_JUEGO;
 
   const actual = estado.usuarios[user].juegos[idJuego] || {
     nivelesCompletados: [],
@@ -489,6 +499,58 @@ export function registrarNivelCompletado(
   return estado;
 }
 
+export function registrarRetoDiarioCompletado(idJuego, listaJuegos = CATALOGO_PROGRESO) {
+  const estado = cargarEstadoProgreso();
+  const user = estado.usuarioActivo || 'Invitado';
+  if (!estado.usuarios[user]) {
+    estado.usuarios[user] = crearPerfilUsuario(null);
+  }
+  const hoy = obtenerClaveFechaLocal();
+  const perfilConRacha = actualizarRachaEnPerfil(estado.usuarios[user]);
+  const registroJuego = idJuego
+    ? asegurarRegistroJuego(
+        { ...estado, usuarios: { ...estado.usuarios, [user]: perfilConRacha } },
+        idJuego,
+        listaJuegos
+      )
+    : null;
+
+  const perfilActualizado = {
+    ...perfilConRacha,
+    ultimaFechaRetoDiario: hoy,
+    juegos: registroJuego
+      ? {
+          ...perfilConRacha.juegos,
+          [idJuego]: {
+            ...registroJuego.actual,
+            totalNiveles: registroJuego.totalNiveles,
+            partidas: (registroJuego.actual.partidas || 0) + 1,
+            victorias: (registroJuego.actual.victorias || 0) + 1,
+            ultimaActualizacion: new Date().toISOString()
+          }
+        }
+      : perfilConRacha.juegos
+  };
+
+  estado.usuarios[user] = perfilActualizado;
+  guardarEstadoProgreso(estado);
+  if (estado.sesionIniciada && user !== 'Invitado') {
+    void sincronizarPerfilEnNube(user, perfilActualizado);
+  }
+  return estado;
+}
+
+export function obtenerSemillaNivel(idJuego, nivel = 1) {
+  const nivelSeguro = Math.min(NIVELES_POR_JUEGO, Math.max(1, Number(nivel) || 1));
+  const texto = `${idJuego}::nivel::${nivelSeguro}`;
+  let hash = 2166136261;
+  for (let i = 0; i < texto.length; i += 1) {
+    hash ^= texto.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) || 1;
+}
+
 export function obtenerRetoDelDia(listaJuegos = CATALOGO_PROGRESO, fecha = new Date()) {
   if (!listaJuegos.length) return null;
   const clave = obtenerClaveFechaLocal(fecha);
@@ -497,9 +559,13 @@ export function obtenerRetoDelDia(listaJuegos = CATALOGO_PROGRESO, fecha = new D
     hash = (hash * 31 + clave.charCodeAt(i)) >>> 0;
   }
   const indice = hash % listaJuegos.length;
+  const juego = listaJuegos[indice];
+  const nivelDiario = (hash % NIVELES_POR_JUEGO) + 1;
   return {
     fecha: clave,
-    juego: listaJuegos[indice]
+    juego,
+    nivelDiario,
+    semillaDiaria: obtenerSemillaNivel(`${juego.id}:diario:${clave}`, nivelDiario)
   };
 }
 
@@ -522,13 +588,14 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
 
   const detalle = listaJuegos.map((juego) => {
     const info = datosUser.juegos[juego.id];
-    const totalNiveles = juego.totalNiveles || info?.totalNiveles || 3;
+    const totalNiveles = NIVELES_POR_JUEGO;
     const superados = Math.min(info?.nivelesCompletados?.length || 0, totalNiveles);
     const completado = Boolean(info?.completado || superados >= totalNiveles);
     const porcentajeJuego = Math.round((superados / totalNiveles) * 100);
     const jugadoHoy =
       typeof info?.ultimaActualizacion === 'string' &&
       obtenerClaveFechaLocal(new Date(info.ultimaActualizacion)) === hoy;
+    const nivelActual = completado ? totalNiveles : Math.min(totalNiveles, superados + 1);
 
     nivelesTotales += totalNiveles;
     nivelesSuperados += superados;
@@ -540,6 +607,7 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
       id: juego.id,
       nombre: juego.nombre || juego.titulo || juego.id,
       superados,
+      nivelActual,
       totalNiveles,
       completado,
       porcentaje: porcentajeJuego,
@@ -570,6 +638,7 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
     rachaActual: rachaActiva,
     mejorRacha: Math.max(datosUser.mejorRacha, rachaActiva),
     jugadoHoy: datosUser.ultimaFechaActividad === hoy,
+    retoDiarioCompletadoHoy: datosUser.ultimaFechaRetoDiario === hoy,
     insigniasNotificadas: datosUser.insigniasNotificadas,
     porcentaje: Math.min(100, Math.max(0, porcentaje)),
     detalle
@@ -632,7 +701,7 @@ export function calcularInsigniasUsuario(resumen) {
     {
       id: 'dominio-1',
       titulo: 'Primer dominio',
-      descripcion: 'Completa todos los niveles de 1 actividad.',
+      descripcion: `Completa los ${NIVELES_POR_JUEGO} niveles de 1 actividad.`,
       icono: 'Award',
       actual: Math.min(completados, 1),
       objetivo: 1,
@@ -641,7 +710,7 @@ export function calcularInsigniasUsuario(resumen) {
     {
       id: 'dominio-5',
       titulo: 'Mente versátil',
-      descripcion: 'Completa al 100 % al menos 5 actividades.',
+      descripcion: `Completa los ${NIVELES_POR_JUEGO} niveles en al menos 5 actividades.`,
       icono: 'Medal',
       actual: Math.min(completados, 5),
       objetivo: 5,
@@ -650,7 +719,7 @@ export function calcularInsigniasUsuario(resumen) {
     {
       id: 'maestro-total',
       titulo: 'Maestro del hiper foco',
-      descripcion: `Completa al 100 % las ${totalJuegos} actividades.`,
+      descripcion: `Completa los ${NIVELES_POR_JUEGO} niveles en las ${totalJuegos} actividades.`,
       icono: 'Crown',
       actual: Math.min(completados, totalJuegos),
       objetivo: totalJuegos,
