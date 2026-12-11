@@ -23,15 +23,17 @@ function crearMueble3D(id) {
   const grupo = new THREE.Group();
 
   const matMadera = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.7 });
+  const matMaderaOscura = new THREE.MeshStandardMaterial({ color: 0x5c3818, roughness: 0.75 });
   const matMaderaClara = new THREE.MeshStandardMaterial({ color: 0xc89666, roughness: 0.7 });
   const matCrema = new THREE.MeshStandardMaterial({ color: 0xf4ead5, roughness: 0.8 });
   const matVerde = new THREE.MeshStandardMaterial({ color: 0x4d7c5b, roughness: 0.75 });
   const matTerracota = new THREE.MeshStandardMaterial({ color: 0xb85d3b, roughness: 0.8 });
   const matMetal = new THREE.MeshStandardMaterial({ color: 0x3b3532, roughness: 0.4, metalness: 0.5 });
+  const matDorado = new THREE.MeshStandardMaterial({ color: 0xe0b148, roughness: 0.35, metalness: 0.6 });
   const matLuz = new THREE.MeshStandardMaterial({
     color: 0xffdf8e,
     emissive: 0xffb84d,
-    emissiveIntensity: 0.7
+    emissiveIntensity: 0.85
   });
 
   switch (id) {
@@ -199,40 +201,223 @@ function crearMueble3D(id) {
       break;
     }
 
-    case 'cafetera-cozy':
-    case 'maquina-escribir':
-    case 'tocadiscos-vinilo':
-    case 'tele-retro':
-    case 'acuario-peces': {
-      const mesita = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.55, 0.55), matMaderaClara);
-      mesita.position.y = 0.275;
-      grupo.add(mesita);
+    case 'reloj-cuco': {
+      // Reloj de pie/sobremesa con cuerpo tallado, esfera, manecillas y péndulo dorado
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.12, 0.26), matMaderaOscura);
+      base.position.y = 0.06;
+      const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.54, 1.15, 0.22), matMadera);
+      cuerpo.position.y = 0.68;
+      const tejadillo = new THREE.Mesh(
+        new THREE.ConeGeometry(0.46, 0.28, 4),
+        matMaderaOscura
+      );
+      tejadillo.rotation.y = Math.PI / 4;
+      tejadillo.position.y = 1.38;
 
-      if (id === 'acuario-peces') {
-        const pecera = new THREE.Mesh(
-          new THREE.BoxGeometry(0.62, 0.42, 0.38),
-          new THREE.MeshStandardMaterial({ color: 0x7cc6de, roughness: 0.2 })
-        );
-        pecera.position.y = 0.76;
-        grupo.add(pecera);
-      } else if (id === 'tele-retro') {
-        const tele = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.52, 0.42), matMadera);
-        tele.position.y = 0.81;
-        const pantalla = new THREE.Mesh(
-          new THREE.BoxGeometry(0.48, 0.36, 0.04),
-          new THREE.MeshStandardMaterial({
-            color: 0x3b4d59,
-            emissive: 0x223340,
-            emissiveIntensity: 0.5
-          })
-        );
-        pantalla.position.set(0, 0.82, 0.21);
-        grupo.add(tele, pantalla);
-      } else {
-        const aparato = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.34, 0.36), matMetal);
-        aparato.position.y = 0.72;
-        grupo.add(aparato);
-      }
+      const esfera = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.18, 0.04, 20),
+        matCrema
+      );
+      esfera.rotation.x = Math.PI / 2;
+      esfera.position.set(0, 0.95, 0.12);
+
+      const manecilla1 = new THREE.Mesh(
+        new THREE.BoxGeometry(0.025, 0.11, 0.02),
+        matMetal
+      );
+      manecilla1.position.set(0, 0.99, 0.145);
+
+      const manecilla2 = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 0.025, 0.02),
+        matMetal
+      );
+      manecilla2.position.set(0.035, 0.95, 0.145);
+
+      const ventanaPendulo = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.44, 0.04),
+        matMaderaOscura
+      );
+      ventanaPendulo.position.set(0, 0.52, 0.11);
+
+      const pendulo = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.075, 0.075, 0.03, 16),
+        matDorado
+      );
+      pendulo.rotation.x = Math.PI / 2;
+      pendulo.position.set(0, 0.42, 0.135);
+
+      grupo.add(base, cuerpo, tejadillo, esfera, manecilla1, manecilla2, ventanaPendulo, pendulo);
+      break;
+    }
+
+    case 'cuadro-paisaje': {
+      // Atril o soporte con marco de madera y paisaje con cielo, sol y montañas
+      const pie1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.95, 0.08), matMaderaOscura);
+      pie1.position.set(-0.32, 0.475, -0.04);
+      pie1.rotation.x = -0.08;
+      const pie2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.95, 0.08), matMaderaOscura);
+      pie2.position.set(0.32, 0.475, -0.04);
+      pie2.rotation.x = -0.08;
+
+      const marco = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.68, 0.08), matMadera);
+      marco.position.y = 0.68;
+
+      const cielo = new THREE.Mesh(
+        new THREE.BoxGeometry(0.78, 0.54, 0.09),
+        new THREE.MeshStandardMaterial({ color: 0xf5b971, roughness: 0.8 })
+      );
+      cielo.position.set(0, 0.68, 0.005);
+
+      const sol = new THREE.Mesh(
+        new THREE.SphereGeometry(0.11, 14, 14),
+        new THREE.MeshStandardMaterial({ color: 0xffe082, emissive: 0xffb74d, emissiveIntensity: 0.4 })
+      );
+      sol.position.set(0.16, 0.78, 0.05);
+
+      const montana = new THREE.Mesh(
+        new THREE.ConeGeometry(0.34, 0.24, 4),
+        new THREE.MeshStandardMaterial({ color: 0x6d597a, roughness: 0.85 })
+      );
+      montana.position.set(-0.14, 0.54, 0.05);
+
+      grupo.add(pie1, pie2, marco, cielo, sol, montana);
+      break;
+    }
+
+    case 'pizarra-notas': {
+      const marco = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.74, 0.08), matMadera);
+      marco.position.y = 0.68;
+      const superficie = new THREE.Mesh(
+        new THREE.BoxGeometry(0.88, 0.6, 0.09),
+        new THREE.MeshStandardMaterial({ color: 0x2d4739, roughness: 0.9 })
+      );
+      superficie.position.set(0, 0.68, 0.005);
+
+      const trazo1 = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.03, 0.02), matCrema);
+      trazo1.position.set(-0.08, 0.82, 0.055);
+      const trazo2 = new THREE.Mesh(
+        new THREE.BoxGeometry(0.34, 0.03, 0.02),
+        new THREE.MeshStandardMaterial({ color: 0xf5c95a })
+      );
+      trazo2.position.set(-0.14, 0.72, 0.055);
+      const bandeja = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.05, 0.14), matMaderaClara);
+      bandeja.position.set(0, 0.3, 0.04);
+
+      grupo.add(marco, superficie, trazo1, trazo2, bandeja);
+      break;
+    }
+
+    case 'guirnalda-luces': {
+      // Poste/soporte con guirnalda de bombillitas cálidas
+      const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.35, 10), matMaderaOscura);
+      poste.position.set(-0.45, 0.675, 0);
+      const basePoste = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.06, 14), matMadera);
+      basePoste.position.set(-0.45, 0.03, 0);
+      grupo.add(poste, basePoste);
+
+      const cable = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.025, 0.025), matMetal);
+      cable.position.set(0.05, 1.24, 0);
+      cable.rotation.z = -0.14;
+      grupo.add(cable);
+
+      [-0.25, 0.05, 0.35, 0.55].forEach((bx, idx) => {
+        const bombilla = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), matLuz);
+        bombilla.position.set(bx, 1.15 - idx * 0.03, 0);
+        grupo.add(bombilla);
+      });
+      break;
+    }
+
+    case 'cafetera-cozy': {
+      const mesita = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.48, 0.52), matMaderaClara);
+      mesita.position.y = 0.24;
+      const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.36, 0.28), matMetal);
+      cuerpo.position.set(-0.08, 0.66, 0);
+      const jarra = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.1, 0.11, 0.2, 14),
+        new THREE.MeshStandardMaterial({ color: 0x4a2511, roughness: 0.2 })
+      );
+      jarra.position.set(0.14, 0.58, 0.04);
+      grupo.add(mesita, cuerpo, jarra);
+      break;
+    }
+
+    case 'maquina-escribir': {
+      const mesita = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.48, 0.52), matMaderaClara);
+      mesita.position.y = 0.24;
+      const baseMaquina = new THREE.Mesh(
+        new THREE.BoxGeometry(0.46, 0.14, 0.36),
+        new THREE.MeshStandardMaterial({ color: 0x4b6558, roughness: 0.5 })
+      );
+      baseMaquina.position.set(0, 0.55, 0);
+      const rodillo = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.52, 12), matMetal);
+      rodillo.rotation.z = Math.PI / 2;
+      rodillo.position.set(0, 0.65, -0.05);
+      const hoja = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.22, 0.015), matCrema);
+      hoja.position.set(0, 0.76, -0.05);
+      hoja.rotation.x = -0.25;
+      grupo.add(mesita, baseMaquina, rodillo, hoja);
+      break;
+    }
+
+    case 'tocadiscos-vinilo': {
+      const mesita = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.52, 0.56), matMadera);
+      mesita.position.y = 0.26;
+      const basePlato = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.08, 0.42), matMaderaClara);
+      basePlato.position.y = 0.56;
+      const vinilo = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.02, 24), matMetal);
+      vinilo.position.set(-0.04, 0.61, 0);
+      const etiqueta = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.05, 0.05, 0.025, 16),
+        matTerracota
+      );
+      etiqueta.position.set(-0.04, 0.612, 0);
+      const brazo = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 0.22), matDorado);
+      brazo.position.set(0.18, 0.62, -0.03);
+      brazo.rotation.y = 0.25;
+      grupo.add(mesita, basePlato, vinilo, etiqueta, brazo);
+      break;
+    }
+
+    case 'tele-retro': {
+      const mesita = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.45, 0.52), matMadera);
+      mesita.position.y = 0.225;
+      const tele = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.5, 0.42), matMaderaClara);
+      tele.position.y = 0.7;
+      const pantalla = new THREE.Mesh(
+        new THREE.BoxGeometry(0.46, 0.36, 0.04),
+        new THREE.MeshStandardMaterial({
+          color: 0x3b4d59,
+          emissive: 0x223340,
+          emissiveIntensity: 0.5
+        })
+      );
+      pantalla.position.set(-0.06, 0.7, 0.21);
+      const antena1 = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.35, 6), matDorado);
+      antena1.position.set(-0.08, 1.1, 0);
+      antena1.rotation.z = 0.35;
+      const antena2 = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.35, 6), matDorado);
+      antena2.position.set(0.08, 1.1, 0);
+      antena2.rotation.z = -0.35;
+      grupo.add(mesita, tele, pantalla, antena1, antena2);
+      break;
+    }
+
+    case 'acuario-peces': {
+      const mesita = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.48, 0.48), matMaderaClara);
+      mesita.position.y = 0.24;
+      const pecera = new THREE.Mesh(
+        new THREE.BoxGeometry(0.62, 0.38, 0.36),
+        new THREE.MeshStandardMaterial({ color: 0x7cc6de, roughness: 0.2 })
+      );
+      pecera.position.y = 0.67;
+      const pez = new THREE.Mesh(
+        new THREE.ConeGeometry(0.05, 0.14, 8),
+        new THREE.MeshStandardMaterial({ color: 0xf28c38 })
+      );
+      pez.rotation.z = Math.PI / 2;
+      pez.position.set(0, 0.67, 0.04);
+      grupo.add(mesita, pecera, pez);
       break;
     }
 
@@ -245,32 +430,55 @@ function crearMueble3D(id) {
       );
       tapa.rotation.z = Math.PI / 2;
       tapa.position.y = 0.48;
-      grupo.add(caja, tapa);
+      const cerradura = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.06), matDorado);
+      cerradura.position.set(0, 0.42, 0.29);
+      grupo.add(caja, tapa, cerradura);
       break;
     }
 
     case 'globo-terraqueo': {
-      const pie = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.45, 14), matMadera);
-      pie.position.y = 0.225;
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.06, 16), matMadera);
+      base.position.y = 0.03;
+      const pie = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.42, 10), matDorado);
+      pie.position.y = 0.24;
       const esfera = new THREE.Mesh(
         new THREE.SphereGeometry(0.26, 18, 18),
         new THREE.MeshStandardMaterial({ color: 0x5b8fa8, roughness: 0.5 })
       );
-      esfera.position.y = 0.72;
-      grupo.add(pie, esfera);
+      esfera.position.y = 0.68;
+      grupo.add(base, pie, esfera);
       break;
     }
 
     case 'guitarra-acustica': {
-      const cuerpo = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.24, 0.28, 0.12, 16),
+      const cuerpoAbajo = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.25, 0.25, 0.11, 18),
         matMaderaClara
       );
-      cuerpo.rotation.x = Math.PI / 2;
-      cuerpo.position.y = 0.34;
-      const mastil = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.65, 0.06), matMadera);
-      mastil.position.y = 0.82;
-      grupo.add(cuerpo, mastil);
+      cuerpoAbajo.rotation.x = Math.PI / 2;
+      cuerpoAbajo.position.set(0, 0.26, 0);
+
+      const cuerpoArriba = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.18, 0.11, 18),
+        matMaderaClara
+      );
+      cuerpoArriba.rotation.x = Math.PI / 2;
+      cuerpoArriba.position.set(0, 0.52, 0);
+
+      const boca = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.08, 0.12, 16),
+        matMaderaOscura
+      );
+      boca.rotation.x = Math.PI / 2;
+      boca.position.set(0, 0.44, 0.005);
+
+      const mastil = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.58, 0.04), matMadera);
+      mastil.position.set(0, 0.88, 0);
+
+      const clavijero = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.14, 0.04), matMaderaOscura);
+      clavijero.position.set(0, 1.2, 0);
+
+      grupo.add(cuerpoAbajo, cuerpoArriba, boca, mastil, clavijero);
       break;
     }
 
@@ -281,20 +489,34 @@ function crearMueble3D(id) {
       );
       cuerpo.position.y = 0.22;
       const cabeza = new THREE.Mesh(
-        new THREE.SphereGeometry(0.18, 14, 14),
+        new THREE.SphereGeometry(0.19, 14, 14),
         new THREE.MeshStandardMaterial({ color: 0xe6ccb2, roughness: 0.95 })
       );
-      cabeza.position.set(0, 0.48, 0.06);
-      grupo.add(cuerpo, cabeza);
+      cabeza.position.set(0, 0.5, 0.05);
+
+      const orejaIzq = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.18, 0.1), matMadera);
+      orejaIzq.position.set(-0.18, 0.48, 0.05);
+      orejaIzq.rotation.z = 0.25;
+
+      const orejaDer = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.18, 0.1), matMadera);
+      orejaDer.position.set(0.18, 0.48, 0.05);
+      orejaDer.rotation.z = -0.25;
+
+      const nariz = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 10), matMetal);
+      nariz.position.set(0, 0.49, 0.23);
+
+      const colita = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.18, 8), matMadera);
+      colita.position.set(0, 0.3, -0.24);
+      colita.rotation.x = -0.6;
+
+      grupo.add(cuerpo, cabeza, orejaIzq, orejaDer, nariz, colita);
       break;
     }
 
     default: {
-      const cartel = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.62, 0.1), matMaderaClara);
-      cartel.position.y = 0.55;
-      const interior = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.48, 0.12), matLuz);
-      interior.position.y = 0.55;
-      grupo.add(cartel, interior);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.45, 0.35), matMaderaClara);
+      base.position.y = 0.225;
+      grupo.add(base);
       break;
     }
   }
@@ -450,7 +672,7 @@ export default function Habitacion3D({
     const planoSuelo = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const puntoInterseccion = new THREE.Vector3();
 
-    let modoArrastre = null; // 'camara' | 'mueble' | null
+    let modoArrastre = null;
     let muebleArrastradoId = null;
     let seArrastro = false;
     let prevX = 0;
@@ -467,7 +689,6 @@ export default function Habitacion3D({
       actualizarPointer(e);
       raycaster.setFromCamera(pointer, camera);
 
-      // Si está activado agarrar cámara o es clic central, siempre gira la cámara
       if (propsRef.current.puedeAgarrarCamara || e.button === 1) {
         modoArrastre = 'camara';
         muebleArrastradoId = null;
@@ -477,7 +698,6 @@ export default function Habitacion3D({
         return;
       }
 
-      // Comprobar si se pulsó encima de algún mueble
       const hitsMuebles = raycaster.intersectObjects(grupoMuebles.children, true);
       if (hitsMuebles.length > 0) {
         let obj = hitsMuebles[0].object;
