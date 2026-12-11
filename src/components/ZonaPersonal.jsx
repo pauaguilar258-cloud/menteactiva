@@ -93,8 +93,8 @@ export default function ZonaPersonal({
 
   const ajustarCamara = (dx, dy, dz = 0) => {
     setCamara((prev) => {
-      const nuevoZoom = Math.min(1.45, Math.max(0.8, Number((prev.zoom + dz).toFixed(2))));
-      const maxPan = 150;
+      const nuevoZoom = Math.min(1.5, Math.max(0.75, Number((prev.zoom + dz).toFixed(2))));
+      const maxPan = 180;
       const nuevoX = Math.min(maxPan, Math.max(-maxPan, prev.x + dx));
       const nuevoY = Math.min(maxPan, Math.max(-maxPan, prev.y + dy));
       return { x: nuevoX, y: nuevoY, zoom: nuevoZoom };
@@ -125,7 +125,7 @@ export default function ZonaPersonal({
     if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
       seMovioCamaraRef.current = true;
     }
-    const maxPan = 150;
+    const maxPan = 180;
     setCamara((prev) => ({
       ...prev,
       x: Math.min(maxPan, Math.max(-maxPan, origenArrastreRef.current.camX + dx)),
@@ -148,8 +148,8 @@ export default function ZonaPersonal({
     const xPct = Math.round(((e.clientX - rect.left) / rect.width) * 100);
     const yPct = Math.round(((e.clientY - rect.top) / rect.height) * 100);
 
-    const xLim = Math.min(90, Math.max(10, xPct));
-    const yLim = Math.min(86, Math.max(16, yPct));
+    const xLim = Math.min(88, Math.max(12, xPct));
+    const yLim = Math.min(84, Math.max(18, yPct));
 
     actualizarHabitacion({
       ...estadoHabitacion,
@@ -190,7 +190,6 @@ export default function ZonaPersonal({
       className="max-w-6xl mx-auto px-3 sm:px-4 py-7 space-y-6"
       style={{ color: esVela ? '#F4E9D8' : '#2B1D14' }}
     >
-      {/* Cabecera */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <button
@@ -263,12 +262,11 @@ export default function ZonaPersonal({
 
       {pestana === 'habitacion' ? (
         <div className="space-y-5">
-          {/* Escenario amplio 2D isométrico con cámara */}
           <div className={`border rounded-3xl p-4 sm:p-5 shadow-2xs space-y-3 ${cardClass}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className={`text-xs sm:text-sm font-bold ${mutedClass}`}>
                 {modoCamara
-                  ? 'Modo cámara activo: arrastra la sala o usa los controles para mover y acercar la vista.'
+                  ? 'Modo cámara activo: arrastra la sala o usa los botones para mover y acercar.'
                   : muebleSeleccionadoId
                     ? 'Haz clic en cualquier punto del suelo o pared para mover el objeto seleccionado.'
                     : 'Haz clic en un objeto para moverlo, o activa "Mover cámara" para explorar la sala.'}
@@ -290,7 +288,7 @@ export default function ZonaPersonal({
 
                 <button
                   type="button"
-                  onClick={() => ajustarCamara(0, 0, 0.12)}
+                  onClick={() => ajustarCamara(0, 0, 0.15)}
                   title="Acercar cámara"
                   className={`p-1.5 rounded-xl border cursor-pointer ${subCardClass} ${mutedClass}`}
                 >
@@ -298,7 +296,7 @@ export default function ZonaPersonal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => ajustarCamara(0, 0, -0.12)}
+                  onClick={() => ajustarCamara(0, 0, -0.15)}
                   title="Alejar cámara"
                   className={`p-1.5 rounded-xl border cursor-pointer ${subCardClass} ${mutedClass}`}
                 >
@@ -334,22 +332,25 @@ export default function ZonaPersonal({
               </div>
             </div>
 
-            {/* Marco exterior de ventana de cámara */}
             <div
               onPointerDown={manejarPointerDownLienzo}
               onPointerMove={manejarPointerMoveLienzo}
               onPointerUp={manejarPointerUpLienzo}
               onPointerLeave={manejarPointerUpLienzo}
-              className={`relative w-full h-[460px] sm:h-[540px] rounded-3xl overflow-hidden border-2 border-[#7E492B]/40 select-none shadow-inner ${
+              className={`relative w-full h-[500px] sm:h-[560px] rounded-3xl overflow-hidden border-2 border-[#7E492B]/50 select-none shadow-inner ${
                 modoCamara ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
               }`}
               style={{
                 background: esVela
-                  ? 'radial-gradient(circle at center, #261B14 0%, #17100C 100%)'
-                  : 'radial-gradient(circle at center, #E6D8C0 0%, #D4C1A1 100%)'
+                  ? 'radial-gradient(circle at center, #2B1F17 0%, #160F0B 100%)'
+                  : 'radial-gradient(circle at center, #E6D6BC 0%, #CBB694 100%)'
               }}
             >
-              {/* Contenedor transformable de la cámara */}
+              {/* Etiqueta de vista isométrica */}
+              <div className="absolute top-3 left-3 z-30 pointer-events-none px-3 py-1 rounded-full bg-[#2B1D14]/80 text-[#F7EFE2] text-[11px] font-extrabold tracking-wide border border-[#F7EFE2]/20">
+                VISTA ISOMÉTRICA · CÁMARA LIBRE ({camara.x}, {camara.y})
+              </div>
+
               <div
                 onClick={moverEnHabitacion}
                 className="relative w-full h-full transition-transform duration-150 ease-out"
@@ -358,125 +359,109 @@ export default function ZonaPersonal({
                   transformOrigin: 'center center'
                 }}
               >
-                {/* Sala isométrica elevada (rombo con paredes con grosor) */}
                 <svg
-                  viewBox="0 0 1000 620"
+                  viewBox="0 0 1000 640"
                   className="w-full h-full pointer-events-none"
                   preserveAspectRatio="xMidYMid meet"
                 >
-                  {/* Sombra exterior bajo la sala */}
+                  {/* Sombra bajo el cubo isométrico */}
                   <polygon
-                    points="500,595 110,365 500,135 890,365"
+                    points="500,610 110,380 500,150 890,380"
                     fill="#1C120C"
-                    opacity={esVela ? '0.45' : '0.18'}
+                    opacity={esVela ? '0.45' : '0.2'}
                   />
 
-                  {/* Pared trasera izquierda (grosor isométrico) */}
+                  {/* Pared trasera izquierda con grosor */}
                   <polygon
-                    points="135,140 500,340 500,362 135,162"
+                    points="135,140 500,340 500,364 135,164"
                     fill={esVela ? '#5C4230' : '#C7A97E'}
-                    stroke={esVela ? '#3A281C' : '#8C6D46'}
-                    strokeWidth="2"
+                    stroke="#4A2E1B"
+                    strokeWidth="2.5"
                   />
                   <polygon
-                    points="135,162 500,362 500,195 135,5"
+                    points="135,164 500,364 500,190 135,0"
                     fill={esVela ? '#3B2A1E' : '#EAD9BE'}
-                    stroke={esVela ? '#281C14' : '#B89B72'}
+                    stroke="#6E4E32"
                     strokeWidth="2"
                   />
 
-                  {/* Pared trasera derecha */}
+                  {/* Pared trasera derecha con grosor */}
                   <polygon
-                    points="865,140 500,340 500,362 865,162"
+                    points="865,140 500,340 500,364 865,164"
                     fill={esVela ? '#4D3627' : '#B5966B'}
-                    stroke={esVela ? '#3A281C' : '#8C6D46'}
-                    strokeWidth="2"
+                    stroke="#4A2E1B"
+                    strokeWidth="2.5"
                   />
                   <polygon
-                    points="865,162 500,362 500,195 865,5"
+                    points="865,164 500,364 500,190 865,0"
                     fill={esVela ? '#312218' : '#DEC8A6'}
-                    stroke={esVela ? '#281C14' : '#B89B72'}
+                    stroke="#6E4E32"
                     strokeWidth="2"
                   />
 
                   {/* Suelo isométrico principal */}
                   <polygon
-                    points="500,575 135,360 500,145 865,360"
-                    fill={esVela ? '#493121' : '#CFA06E'}
-                    stroke="#6E4226"
-                    strokeWidth="3"
+                    points="500,590 135,375 500,160 865,375"
+                    fill={esVela ? '#4A3222' : '#CFA06E'}
+                    stroke="#5C361E"
+                    strokeWidth="3.5"
                   />
 
-                  {/* Líneas de tablones isométricos sutiles */}
-                  {[0.2, 0.4, 0.6, 0.8].map((t) => {
-                    const x1 = 135 + (500 - 135) * t;
-                    const y1 = 360 + (145 - 360) * t;
-                    const x2 = 500 + (865 - 500) * t;
-                    const y2 = 575 + (360 - 575) * t;
+                  {/* Cuadrícula isométrica en el suelo */}
+                  {[0.25, 0.5, 0.75].map((t) => {
+                    const xA = 135 + (500 - 135) * t;
+                    const yA = 375 + (160 - 375) * t;
+                    const xB = 500 + (865 - 500) * t;
+                    const yB = 590 + (375 - 590) * t;
+
+                    const xC = 500 + (865 - 500) * t;
+                    const yC = 160 + (375 - 160) * t;
+                    const xD = 135 + (500 - 135) * t;
+                    const yD = 375 + (590 - 375) * t;
+
                     return (
-                      <line
-                        key={`p1-${t}`}
-                        x1={x1}
-                        y1={y1}
-                        x2={x2}
-                        y2={y2}
-                        stroke={esVela ? '#362317' : '#B58554'}
-                        strokeWidth="1.5"
-                        opacity="0.65"
-                      />
+                      <g key={t} opacity="0.55">
+                        <line
+                          x1={xA}
+                          y1={yA}
+                          x2={xB}
+                          y2={yB}
+                          stroke={esVela ? '#331F13' : '#A87747'}
+                          strokeWidth="1.5"
+                        />
+                        <line
+                          x1={xC}
+                          y1={yC}
+                          x2={xD}
+                          y2={yD}
+                          stroke={esVela ? '#331F13' : '#A87747'}
+                          strokeWidth="1.5"
+                        />
+                      </g>
                     );
                   })}
 
-                  {/* Ventana isométrica en pared izquierda */}
+                  {/* Ventana isométrica izquierda */}
                   <polygon
-                    points="235,145 315,189 315,126 235,82"
+                    points="230,145 315,192 315,124 230,77"
                     fill={esVela ? '#222F45' : '#C9E4EE'}
-                    stroke="#6E4226"
+                    stroke="#5C361E"
                     strokeWidth="4"
                   />
-                  <line
-                    x1="275"
-                    y1="104"
-                    x2="275"
-                    y2="167"
-                    stroke="#6E4226"
-                    strokeWidth="2.5"
-                  />
-                  <line
-                    x1="235"
-                    y1="113"
-                    x2="315"
-                    y2="157"
-                    stroke="#6E4226"
-                    strokeWidth="2.5"
-                  />
+                  <line x1="272" y1="100" x2="272" y2="168" stroke="#5C361E" strokeWidth="2.5" />
+                  <line x1="230" y1="111" x2="315" y2="158" stroke="#5C361E" strokeWidth="2.5" />
 
-                  {/* Ventana isométrica en pared derecha */}
+                  {/* Ventana isométrica derecha */}
                   <polygon
-                    points="685,189 765,145 765,82 685,126"
+                    points="685,192 770,145 770,77 685,124"
                     fill={esVela ? '#222F45' : '#F7E5BE'}
-                    stroke="#6E4226"
+                    stroke="#5C361E"
                     strokeWidth="4"
                   />
-                  <line
-                    x1="725"
-                    y1="104"
-                    x2="725"
-                    y2="167"
-                    stroke="#6E4226"
-                    strokeWidth="2.5"
-                  />
-                  <line
-                    x1="685"
-                    y1="157"
-                    x2="765"
-                    y2="113"
-                    stroke="#6E4226"
-                    strokeWidth="2.5"
-                  />
+                  <line x1="727" y1="100" x2="727" y2="168" stroke="#5C361E" strokeWidth="2.5" />
+                  <line x1="685" y1="158" x2="770" y2="111" stroke="#5C361E" strokeWidth="2.5" />
                 </svg>
 
-                {/* Objetos colocados con profundidad y sombra */}
                 {mueblesColocadosLista.map((mueble) => {
                   const pos = colocados[mueble.id];
                   const seleccionado = muebleSeleccionadoId === mueble.id;
@@ -525,37 +510,36 @@ export default function ZonaPersonal({
                 })}
               </div>
 
-              {/* Controles rápidos de dirección de cámara en esquina inferior derecha */}
-              <div className="absolute bottom-3 right-3 z-30 flex items-center gap-1 bg-[#2B1D14]/75 text-[#F7F0E2] px-2.5 py-1.5 rounded-2xl backdrop-blur-xs border border-[#F7F0E2]/20">
+              <div className="absolute bottom-3 right-3 z-30 flex items-center gap-1 bg-[#2B1D14]/80 text-[#F7F0E2] px-2.5 py-1.5 rounded-2xl backdrop-blur-xs border border-[#F7F0E2]/20">
                 <Move className="w-3.5 h-3.5 text-[#F5C95A] mr-1" />
                 <button
                   type="button"
-                  onClick={() => ajustarCamara(0, -35)}
-                  className="px-1.5 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
+                  onClick={() => ajustarCamara(0, -40)}
+                  className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
                   title="Mover cámara arriba"
                 >
                   ↑
                 </button>
                 <button
                   type="button"
-                  onClick={() => ajustarCamara(0, 35)}
-                  className="px-1.5 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
+                  onClick={() => ajustarCamara(0, 40)}
+                  className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
                   title="Mover cámara abajo"
                 >
                   ↓
                 </button>
                 <button
                   type="button"
-                  onClick={() => ajustarCamara(-35, 0)}
-                  className="px-1.5 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
+                  onClick={() => ajustarCamara(-40, 0)}
+                  className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
                   title="Mover cámara izquierda"
                 >
                   ←
                 </button>
                 <button
                   type="button"
-                  onClick={() => ajustarCamara(35, 0)}
-                  className="px-1.5 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
+                  onClick={() => ajustarCamara(40, 0)}
+                  className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
                   title="Mover cámara derecha"
                 >
                   →
@@ -564,7 +548,6 @@ export default function ZonaPersonal({
             </div>
           </div>
 
-          {/* Inventario rápido */}
           <div className={`border rounded-3xl p-5 shadow-2xs space-y-3 ${cardClass}`}>
             <h3 className={`text-base font-extrabold ${titleClass}`}>
               Tu inventario ({comprados.length} objetos)
@@ -598,7 +581,6 @@ export default function ZonaPersonal({
           </div>
         </div>
       ) : (
-        /* Pestaña Tienda */
         <div className="space-y-4">
           <div className="flex flex-wrap gap-2">
             {categorias.map((cat) => (
