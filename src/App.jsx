@@ -807,30 +807,30 @@ export default function App() {
 
   return (
     <div
-      className={`min-h-screen transition-colors duration-200 ${tema.pageBg}`}
+      className={`min-h-screen w-full overflow-x-clip transition-colors duration-200 ${tema.pageBg}`}
       style={{ fontSize: lecturaGrande ? '107%' : '100%' }}
     >
-      <header className={`backdrop-blur-xs border-b sticky top-0 z-10 ${tema.headerBg}`}>
-        <div className="max-w-5xl mx-auto px-4 min-h-16 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <header className={`w-full backdrop-blur-xs border-b sticky top-0 z-10 ${tema.headerBg}`}>
+        <div className="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={irAPortada}
-            className="flex items-center gap-2.5 cursor-pointer min-w-0 group"
+            className="flex items-center gap-2 cursor-pointer min-w-0 group"
           >
             <div className="bg-[#7E492B] group-hover:bg-[#65381F] transition-colors p-2 rounded-2xl text-[#F7F0E2] shadow-2xs shrink-0">
-              <BrainCircuit className="w-5 h-5 sm:w-6 sm:h-6" />
+              <BrainCircuit className="w-5 h-5" />
             </div>
             <div className="text-left min-w-0">
-              <h1 className={`font-extrabold text-base sm:text-xl tracking-tight leading-tight ${tema.titleText}`}>
+              <h1 className={`font-extrabold text-sm sm:text-lg tracking-tight leading-tight truncate ${tema.titleText}`}>
                 El hiper foco de Nes
               </h1>
-              <span className={`block text-[11px] sm:text-xs font-medium whitespace-nowrap ${tema.softText}`}>
+              <span className={`block text-[11px] font-medium truncate ${tema.softText}`}>
                 Rincón diario de puzles y calma
               </span>
             </div>
           </button>
 
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap">
             <div className={`inline-flex p-0.5 rounded-xl border ${tema.subCardBg}`}>
               {Object.values(AMBIENTES_COZY).map((amb) => {
                 const IconAmb = amb.icono;
@@ -841,14 +841,14 @@ export default function App() {
                     type="button"
                     onClick={() => setAmbienteId(amb.id)}
                     title={`Ambiente ${amb.etiqueta}`}
-                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
+                    className={`inline-flex items-center gap-1 px-1.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
                       activo
                         ? 'bg-[#7E492B] text-[#F7F0E2]'
                         : `${tema.mutedText} hover:opacity-100 opacity-80`
                     }`}
                   >
                     <IconAmb className="w-3 h-3" />
-                    <span className="hidden md:inline">{amb.etiqueta}</span>
+                    <span className="hidden lg:inline">{amb.etiqueta}</span>
                   </button>
                 );
               })}
@@ -858,7 +858,7 @@ export default function App() {
               type="button"
               onClick={() => setLecturaGrande((prev) => !prev)}
               title="Alternar tamaño de texto cómodo"
-              className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-xl border transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1 text-xs font-bold px-2 py-1.5 rounded-xl border transition-colors cursor-pointer ${
                 lecturaGrande
                   ? 'bg-[#7E492B] text-[#F7F0E2] border-[#65381F]'
                   : `${tema.subCardBg} ${tema.mutedText}`
@@ -871,21 +871,21 @@ export default function App() {
             <button
               type="button"
               onClick={() => abrirZonaPersonal('habitacion')}
-              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-[#DCE6D5] text-[#2B461F] hover:bg-[#CEE0C3] border border-[#B7C9AB] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-xl bg-[#DCE6D5] text-[#2B461F] hover:bg-[#CEE0C3] border border-[#B7C9AB] transition-colors cursor-pointer"
             >
-              <Home className="w-4 h-4 text-[#355427]" />
+              <Home className="w-3.5 h-3.5 text-[#355427]" />
               <span>Mi sala</span>
             </button>
 
             <button
               type="button"
               onClick={() => abrirZonaPersonal('tienda')}
-              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-[#F2DFB3] text-[#6E3914] hover:bg-[#EAD19A] border border-[#D8B872] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-xl bg-[#F2DFB3] text-[#6E3914] hover:bg-[#EAD19A] border border-[#D8B872] transition-colors cursor-pointer"
             >
-              <Store className="w-4 h-4 text-[#A84D0B]" />
+              <Store className="w-3.5 h-3.5 text-[#A84D0B]" />
               <span>Tienda</span>
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[#7E492B] text-[#F7F0E2] text-[10px] font-extrabold">
-                <GranoCafeIcon className="w-3 h-3 text-[#F5C95A]" />
+              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-[#7E492B] text-[#F7F0E2] text-[10px] font-extrabold">
+                <GranoCafeIcon className="w-2.5 h-2.5 text-[#F5C95A]" />
                 {estadoHabitacion.granos}
               </span>
             </button>
@@ -893,9 +893,9 @@ export default function App() {
             <button
               type="button"
               onClick={() => setBlocAbierto(true)}
-              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-[#E5D6BE] text-[#5F371F] hover:bg-[#DAC7A9] border border-[#CBB596] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-xl bg-[#E5D6BE] text-[#5F371F] hover:bg-[#DAC7A9] border border-[#CBB596] transition-colors cursor-pointer"
             >
-              <NotebookPen className="w-4 h-4" />
+              <NotebookPen className="w-3.5 h-3.5" />
               <span>Notas</span>
             </button>
 
@@ -910,9 +910,9 @@ export default function App() {
                 setVistaZonaPersonal(null);
                 setVerRanking(true);
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-[#EFE1C6] text-[#7D4412] hover:bg-[#E5D3B0] border border-[#D4BE98] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-xl bg-[#EFE1C6] text-[#7D4412] hover:bg-[#E5D3B0] border border-[#D4BE98] transition-colors cursor-pointer"
             >
-              <Trophy className="w-4 h-4 text-[#A84D0B]" />
+              <Trophy className="w-3.5 h-3.5 text-[#A84D0B]" />
               <span>Ranking</span>
             </button>
 
@@ -927,9 +927,9 @@ export default function App() {
                 setVistaZonaPersonal(null);
                 setVerEstadisticas(true);
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-[#DFD2BC] text-[#352319] hover:bg-[#D4C4AA] border border-[#C5B296] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-xl bg-[#DFD2BC] text-[#352319] hover:bg-[#D4C4AA] border border-[#C5B296] transition-colors cursor-pointer"
             >
-              <BarChart3 className="w-4 h-4 text-[#7E492B]" />
+              <BarChart3 className="w-3.5 h-3.5 text-[#7E492B]" />
               <span>Estadísticas</span>
             </button>
           </div>
@@ -1274,7 +1274,7 @@ export default function App() {
                   )}
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 flex-wrap">
                   <span className="text-sm font-extrabold text-[#C87D4B]">
                     {resumen.porcentaje}% ({resumen.nivelesSuperados}/{resumen.nivelesTotales} niveles)
                   </span>
