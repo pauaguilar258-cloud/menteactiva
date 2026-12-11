@@ -4,7 +4,8 @@ import {
   Search, Clock, FileQuestion, BrainCircuit, TrendingUp,
   KeyRound, GitCommitHorizontal, LayoutGrid, Scale, ListChecks,
   Users, Trophy, BarChart3, User, Play, RotateCcw, X, Flame,
-  Sparkles, CheckCircle2, NotebookPen, Coffee, ArrowLeft, Lightbulb
+  Sparkles, CheckCircle2, NotebookPen, Coffee, ArrowLeft, Lightbulb,
+  Sun, Moon
 } from 'lucide-react';
 import PalabraSecreta from './games/PalabraSecreta';
 import ConexionPalabras from './games/ConexionPalabras';
@@ -38,6 +39,47 @@ import {
   obtenerRetoDelDia,
   CATALOGO_PROGRESO
 } from './utils/progreso.jsx';
+
+const CLAVE_AMBIENTE = 'menteactiva_ambiente_cozy_v1';
+
+const AMBIENTES_COZY = {
+  cafecito: {
+    id: 'cafecito',
+    etiqueta: 'Cafecito',
+    icono: Coffee,
+    pageBg: 'bg-[#E8DEC8] text-[#2B1D14]',
+    headerBg: 'bg-[#F2E9D8]/95 border-[#D4C2A6]',
+    cardBg: 'bg-[#F6EFE2] border-[#D4C2A6]',
+    subCardBg: 'bg-[#EFE4D2] border-[#D4C2A6]',
+    mutedText: 'text-[#634F41]',
+    softText: 'text-[#6F5949]',
+    titleText: 'text-[#2B1D14]'
+  },
+  lino: {
+    id: 'lino',
+    etiqueta: 'Lino suave',
+    icono: Sun,
+    pageBg: 'bg-[#EFE9DC] text-[#2C2118]',
+    headerBg: 'bg-[#F7F3EA]/95 border-[#DDD0BC]',
+    cardBg: 'bg-[#FAF6EE] border-[#DDD0BC]',
+    subCardBg: 'bg-[#F2ECE0] border-[#DDD0BC]',
+    mutedText: 'text-[#665445]',
+    softText: 'text-[#776453]',
+    titleText: 'text-[#2C2118]'
+  },
+  vela: {
+    id: 'vela',
+    etiqueta: 'Vela nocturna',
+    icono: Moon,
+    pageBg: 'bg-[#211812] text-[#F4E9D8]',
+    headerBg: 'bg-[#2B1F17]/95 border-[#473427]',
+    cardBg: 'bg-[#31241B] border-[#4C382A]',
+    subCardBg: 'bg-[#261B14] border-[#463326]',
+    mutedText: 'text-[#D6C2A8]',
+    softText: 'text-[#C2AA8C]',
+    titleText: 'text-[#F7EFE2]'
+  }
+};
 
 const CATALOGO_JUEGOS = [
   {
@@ -222,10 +264,19 @@ function obtenerSaludoCozy() {
 }
 
 export default function App() {
+  const [ambienteId, setAmbienteId] = useState(() => {
+    try {
+      const guardado = localStorage.getItem(CLAVE_AMBIENTE);
+      return guardado && AMBIENTES_COZY[guardado] ? guardado : 'cafecito';
+    } catch {
+      return 'cafecito';
+    }
+  });
+
   const [juegoActivo, setJuegoActivo] = useState(null);
   const [selectorJuegoId, setSelectorJuegoId] = useState(null);
-  const [bloqueNiveles, setBloqueNiveles] = useState(0); // 0 => 1..50, 1 => 51..100...
-  const [filtroNiveles, setFiltroNiveles] = useState('todos'); // 'todos' | 'superados' | 'pendientes'
+  const [bloqueNiveles, setBloqueNiveles] = useState(0);
+  const [filtroNiveles, setFiltroNiveles] = useState('todos');
   const [indicePista, setIndicePista] = useState(0);
   const [pistaVisible, setPistaVisible] = useState(false);
 
@@ -237,6 +288,16 @@ export default function App() {
   const [estadoProgreso, setEstadoProgreso] = useState(() => cargarEstadoProgreso());
   const [filtroCategoria, setFiltroCategoria] = useState('Todos');
   const [busqueda, setBusqueda] = useState('');
+
+  const tema = AMBIENTES_COZY[ambienteId] || AMBIENTES_COZY.cafecito;
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CLAVE_AMBIENTE, ambienteId);
+    } catch {
+      // Ignorar si localStorage no está disponible
+    }
+  }, [ambienteId]);
 
   useEffect(() => {
     let activo = true;
@@ -514,9 +575,9 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#E8DEC8] text-[#2B1D14]">
-      <header className="bg-[#F2E9D8]/95 backdrop-blur-xs border-b border-[#D4C2A6] sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-4 min-h-16 py-2.5 flex items-center justify-between gap-2">
+    <div className={`min-h-screen transition-colors duration-200 ${tema.pageBg}`}>
+      <header className={`backdrop-blur-xs border-b sticky top-0 z-10 ${tema.headerBg}`}>
+        <div className="max-w-5xl mx-auto px-4 min-h-16 py-2.5 flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={irAPortada}
@@ -526,16 +587,40 @@ export default function App() {
               <BrainCircuit className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             <div className="text-left min-w-0">
-              <h1 className="font-extrabold text-base sm:text-xl tracking-tight text-[#2B1D14] leading-tight">
+              <h1 className={`font-extrabold text-base sm:text-xl tracking-tight leading-tight ${tema.titleText}`}>
                 El hiper foco de Nes
               </h1>
-              <span className="block text-[11px] sm:text-xs text-[#6F5949] font-medium whitespace-nowrap">
+              <span className={`block text-[11px] sm:text-xs font-medium whitespace-nowrap ${tema.softText}`}>
                 Rincón diario de puzles y calma
               </span>
             </div>
           </button>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            {/* Selector de ambiente cálido */}
+            <div className={`inline-flex p-0.5 rounded-xl border ${tema.subCardBg}`}>
+              {Object.values(AMBIENTES_COZY).map((amb) => {
+                const IconAmb = amb.icono;
+                const activo = ambienteId === amb.id;
+                return (
+                  <button
+                    key={amb.id}
+                    type="button"
+                    onClick={() => setAmbienteId(amb.id)}
+                    title={`Ambiente ${amb.etiqueta}`}
+                    className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${
+                      activo
+                        ? 'bg-[#7E492B] text-[#F7F0E2]'
+                        : `${tema.mutedText} hover:opacity-100 opacity-80`
+                    }`}
+                  >
+                    <IconAmb className="w-3 h-3" />
+                    <span className="hidden md:inline">{amb.etiqueta}</span>
+                  </button>
+                );
+              })}
+            </div>
+
             <button
               type="button"
               onClick={() => setBlocAbierto(true)}
@@ -615,15 +700,15 @@ export default function App() {
                 <button
                   type="button"
                   onClick={irAPortada}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F6EFE2] border border-[#D4C2A6] hover:bg-[#EFE4D2] text-xs font-bold text-[#2B1D14] cursor-pointer transition-colors"
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${tema.cardBg}`}
                 >
                   <ArrowLeft className="w-4 h-4" /> Volver a juegos
                 </button>
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#2B1D14]">
+                  <h2 className={`text-xl sm:text-2xl font-extrabold ${tema.titleText}`}>
                     {juegoSelectorMeta.titulo} · Selector de niveles
                   </h2>
-                  <p className="text-xs text-[#6F5949]">
+                  <p className={`text-xs ${tema.softText}`}>
                     {infoUsuarioSelector.superadosCount} de {NIVELES_POR_JUEGO} niveles superados · Elige un número para jugar
                   </p>
                 </div>
@@ -643,9 +728,9 @@ export default function App() {
               </button>
             </div>
 
-            <div className="bg-[#F6EFE2] border border-[#D4C2A6] rounded-3xl p-4 sm:p-5 space-y-4 shadow-2xs">
+            <div className={`border rounded-3xl p-4 sm:p-5 space-y-4 shadow-2xs ${tema.cardBg}`}>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="inline-flex p-1 rounded-2xl bg-[#EFE4D2] border border-[#D4C2A6]">
+                <div className={`inline-flex p-1 rounded-2xl border ${tema.subCardBg}`}>
                   {[
                     { id: 'todos', label: 'Por bloques (1–500)' },
                     { id: 'pendientes', label: 'Pendientes' },
@@ -657,8 +742,8 @@ export default function App() {
                       onClick={() => setFiltroNiveles(tab.id)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
                         filtroNiveles === tab.id
-                          ? 'bg-[#352319] text-[#F7F0E2]'
-                          : 'text-[#634F41] hover:text-[#2B1D14]'
+                          ? 'bg-[#7E492B] text-[#F7F0E2]'
+                          : `${tema.mutedText}`
                       }`}
                     >
                       {tab.label}
@@ -666,17 +751,17 @@ export default function App() {
                   ))}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold text-[#634F41]">
+                <div className={`flex flex-wrap items-center gap-3 text-[11px] font-bold ${tema.mutedText}`}>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="w-3 h-3 rounded-sm bg-[#DCE6D5] border border-[#8CAE7C] inline-block" />
                     Superado
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="w-3 h-3 rounded-sm bg-[#7E492B] inline-block" />
-                    Siguiente / Marcado
+                    Siguiente
                   </span>
                   <span className="inline-flex items-center gap-1.5">
-                    <span className="w-3 h-3 rounded-sm bg-[#EFE4D2] border border-[#D4C2A6] inline-block" />
+                    <span className={`w-3 h-3 rounded-sm border inline-block ${tema.subCardBg}`} />
                     Pendiente
                   </span>
                 </div>
@@ -696,7 +781,7 @@ export default function App() {
                         className={`px-2.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition-colors ${
                           activo
                             ? 'bg-[#7E492B] text-[#F7F0E2]'
-                            : 'bg-[#EFE4D2] text-[#4A3525] border border-[#D4C2A6] hover:bg-[#E5D7C1]'
+                            : `${tema.subCardBg} ${tema.mutedText}`
                         }`}
                       >
                         {desde}–{hasta}
@@ -707,7 +792,7 @@ export default function App() {
               )}
 
               {nivelesVisibles.length === 0 ? (
-                <p className="text-sm text-[#6F5949] text-center py-8">
+                <p className={`text-sm text-center py-8 ${tema.softText}`}>
                   No hay niveles en esta vista todavía.
                 </p>
               ) : (
@@ -716,8 +801,7 @@ export default function App() {
                     const esSuperado = infoUsuarioSelector.setSuperados.has(num);
                     const esSiguiente = num === infoUsuarioSelector.nivelSiguientePendiente;
 
-                    let estiloCasilla =
-                      'bg-[#EFE4D2] text-[#2B1D14] border-[#D4C2A6] hover:border-[#8C5230] hover:bg-[#E8DAC3]';
+                    let estiloCasilla = `${tema.subCardBg} ${tema.titleText} hover:border-[#8C5230]`;
                     if (esSiguiente && !esSuperado) {
                       estiloCasilla =
                         'bg-[#7E492B] text-[#F7F0E2] border-[#65381F] ring-2 ring-[#C58C5E]/50';
@@ -747,8 +831,8 @@ export default function App() {
           <div className="space-y-2">
             {tienePistasSutiles && (
               <div className="max-w-5xl mx-auto px-4 pt-4">
-                <div className="bg-[#F6EFE2] border border-[#D4C2A6] rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
-                  <div className="flex items-center gap-2 text-xs text-[#5E493A]">
+                <div className={`border rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-2xs ${tema.cardBg}`}>
+                  <div className={`flex items-center gap-2 text-xs ${tema.mutedText}`}>
                     <Lightbulb className="w-4 h-4 text-[#B45309] shrink-0" />
                     <span className="font-bold">
                       Pista sutil de razonamiento ({juegoActivoMeta.titulo} · Nv. {nivelEnCurso})
@@ -760,7 +844,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setIndicePista((prev) => prev + 1)}
-                        className="px-2.5 py-1 rounded-xl bg-[#EFE4D2] hover:bg-[#E5D7C1] border border-[#D4C2A6] text-[11px] font-bold text-[#4A3525] cursor-pointer"
+                        className={`px-2.5 py-1 rounded-xl border text-[11px] font-bold cursor-pointer ${tema.subCardBg} ${tema.mutedText}`}
                       >
                         Otra pista sutil
                       </button>
@@ -768,7 +852,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setPistaVisible((prev) => !prev)}
-                      className="px-3 py-1 rounded-xl bg-[#EFE4D2] hover:bg-[#E5D7C1] border border-[#D4C2A6] text-xs font-extrabold text-[#7E492B] cursor-pointer"
+                      className={`px-3 py-1 rounded-xl border text-xs font-extrabold cursor-pointer ${tema.subCardBg} text-[#C87D4B]`}
                     >
                       {pistaVisible ? 'Ocultar pista' : 'Ver pista sutil'}
                     </button>
@@ -788,26 +872,26 @@ export default function App() {
         ) : (
           <div className="max-w-5xl mx-auto px-4 py-10">
             <div className="text-center max-w-2xl mx-auto mb-8">
-              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#F4ECE0] border border-[#D4C2A6] text-xs font-bold text-[#6E4E34] mb-3 shadow-2xs">
-                <Coffee className="w-3.5 h-3.5 text-[#A84D0B]" />
+              <div className={`inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full border text-xs font-bold mb-3 shadow-2xs ${tema.cardBg} ${tema.mutedText}`}>
+                <Coffee className="w-3.5 h-3.5 text-[#C87D4B]" />
                 <span>{saludoCozy}</span>
               </div>
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-[#2B1D14] mb-3 tracking-tight">
+              <h2 className={`text-3xl sm:text-4xl font-extrabold mb-3 tracking-tight ${tema.titleText}`}>
                 Entrena tu mente a tu ritmo
               </h2>
-              <p className="text-[#634F41] text-base sm:text-lg">
+              <p className={`text-base sm:text-lg ${tema.mutedText}`}>
                 500 niveles por juego y un reto diario independiente para disfrutar cada día con calma.
               </p>
             </div>
 
             {/* Barra de progreso global, racha y acceso rápido a continuar */}
-            <div className="bg-[#F6EFE2] border border-[#D4C2A6] rounded-3xl p-4 sm:p-5 mb-5 shadow-2xs">
+            <div className={`border rounded-3xl p-4 sm:p-5 mb-5 shadow-2xs ${tema.cardBg}`}>
               <div className="flex flex-wrap items-center justify-between gap-3 mb-2.5">
-                <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-[#2B1D14]">
-                  <User className="w-4 h-4 text-[#7E492B]" />
+                <div className={`flex flex-wrap items-center gap-2 text-sm font-bold ${tema.titleText}`}>
+                  <User className="w-4 h-4 text-[#C87D4B]" />
                   <span>{resumen.usuario}</span>
-                  <span className="text-[#B8A286]">·</span>
-                  <span className="text-[#634F41] font-semibold">
+                  <span className="opacity-50">·</span>
+                  <span className={`font-semibold ${tema.mutedText}`}>
                     {resumen.juegosCompletados} de {resumen.totalActividades} juegos al 100%
                   </span>
                   <span className="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#F1DFC0] text-[#8E430E] border border-[#DEC396]">
@@ -818,7 +902,7 @@ export default function App() {
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <span className="text-sm font-extrabold text-[#7E492B]">
+                  <span className="text-sm font-extrabold text-[#C87D4B]">
                     {resumen.porcentaje}% ({resumen.nivelesSuperados}/{resumen.nivelesTotales} niveles)
                   </span>
 
@@ -889,20 +973,20 @@ export default function App() {
             {/* Buscador y filtros por categoría */}
             <div className="mb-7 space-y-3">
               <div className="relative max-w-md">
-                <Search className="w-4 h-4 text-[#7D6655] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 ${tema.softText}`} />
                 <input
                   type="text"
                   value={busqueda}
                   onChange={(e) => setBusqueda(e.target.value)}
                   placeholder="Buscar juego por nombre o tema..."
-                  className="w-full pl-9 pr-9 py-2.5 rounded-2xl bg-[#F6EFE2] border border-[#D4C2A6] text-sm text-[#2B1D14] placeholder:text-[#8E7868] focus:outline-none focus:border-[#8C5230] shadow-2xs"
+                  className={`w-full pl-9 pr-9 py-2.5 rounded-2xl border text-sm focus:outline-none focus:border-[#8C5230] shadow-2xs ${tema.cardBg} ${tema.titleText}`}
                 />
                 {busqueda && (
                   <button
                     type="button"
                     onClick={() => setBusqueda('')}
                     aria-label="Limpiar búsqueda"
-                    className="text-[#7D6655] hover:text-[#2B1D14] absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
+                    className={`absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer ${tema.softText}`}
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -919,8 +1003,8 @@ export default function App() {
                       onClick={() => setFiltroCategoria(cat)}
                       className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                         activa
-                          ? 'bg-[#352319] text-[#F7F0E2] shadow-2xs'
-                          : 'bg-[#F6EFE2] text-[#634F41] border border-[#D4C2A6] hover:border-[#B9A180] hover:text-[#2B1D14]'
+                          ? 'bg-[#7E492B] text-[#F7F0E2] shadow-2xs'
+                          : `${tema.cardBg} ${tema.mutedText} hover:border-[#B9A180]`
                       }`}
                     >
                       {cat}
@@ -931,11 +1015,11 @@ export default function App() {
             </div>
 
             {juegosFiltrados.length === 0 ? (
-              <div className="bg-[#F6EFE2] border border-[#D4C2A6] rounded-3xl p-8 text-center">
-                <p className="text-[#2B1D14] font-bold mb-2">
+              <div className={`border rounded-3xl p-8 text-center ${tema.cardBg}`}>
+                <p className={`font-bold mb-2 ${tema.titleText}`}>
                   No hay juegos que coincidan con ese filtro.
                 </p>
-                <p className="text-sm text-[#634F41] mb-4">
+                <p className={`text-sm mb-4 ${tema.mutedText}`}>
                   Prueba a limpiar el buscador o volver a mostrar todas las categorías.
                 </p>
                 <button
@@ -966,34 +1050,34 @@ export default function App() {
                     <div
                       key={juego.id}
                       onClick={() => abrirSelectorDeJuego(juego.id)}
-                      className="bg-[#F6EFE2] rounded-3xl border border-[#D4C2A6] hover:border-[#A87A54] hover:shadow-md p-5 flex flex-col justify-between transition-all cursor-pointer shadow-2xs"
+                      className={`rounded-3xl border hover:border-[#A87A54] hover:shadow-md p-5 flex flex-col justify-between transition-all cursor-pointer shadow-2xs ${tema.cardBg}`}
                     >
                       <div>
                         <div className="flex items-center justify-between mb-4">
                           <div className={`${juego.color} p-3 rounded-2xl text-[#F7F0E2] shadow-2xs`}>
                             <Icono className="w-6 h-6" />
                           </div>
-                          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#EAE0CE] text-[#634F41] border border-[#D6C4A8]">
+                          <span className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${tema.subCardBg} ${tema.mutedText}`}>
                             {juego.categoria}
                           </span>
                         </div>
 
-                        <h3 className="font-bold text-lg text-[#2B1D14] mb-1.5">
+                        <h3 className={`font-bold text-lg mb-1.5 ${tema.titleText}`}>
                           {juego.titulo}
                         </h3>
-                        <p className="text-sm text-[#634F41] leading-relaxed mb-4">
+                        <p className={`text-sm leading-relaxed mb-4 ${tema.mutedText}`}>
                           {juego.descripcion}
                         </p>
                       </div>
 
                       <div>
-                        <div className="flex items-center justify-between text-[11px] font-bold text-[#6F5949] mb-1">
+                        <div className={`flex items-center justify-between text-[11px] font-bold mb-1 ${tema.softText}`}>
                           <span>
                             {prog.completado
                               ? '500/500 completados'
                               : `${prog.superados}/${prog.totalNiveles} superados · Sig. Nv. ${prog.nivelSiguientePendiente}`}
                           </span>
-                          <span className={prog.completado ? 'text-[#4D7C5B]' : 'text-[#8C5230]'}>
+                          <span className={prog.completado ? 'text-[#6E9E7B]' : 'text-[#C87D4B]'}>
                             {prog.porcentaje}%
                           </span>
                         </div>
@@ -1008,7 +1092,7 @@ export default function App() {
 
                         <button
                           type="button"
-                          className="w-full py-2.5 bg-[#352319] hover:bg-[#7E492B] text-[#F7F0E2] text-sm font-semibold rounded-xl transition-colors cursor-pointer"
+                          className="w-full py-2.5 bg-[#7E492B] hover:bg-[#65381F] text-[#F7F0E2] text-sm font-semibold rounded-xl transition-colors cursor-pointer"
                         >
                           {juego.id === 'codigo-cooperativo'
                             ? 'Jugar duelo 2J'
@@ -1024,7 +1108,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="max-w-5xl mx-auto px-4 py-6 text-center text-xs text-[#7D6655]">
+      <footer className={`max-w-5xl mx-auto px-4 py-6 text-center text-xs ${tema.softText}`}>
         El hiper foco de Nes · Espacio tranquilo para jugar y aprender cada día
       </footer>
 
