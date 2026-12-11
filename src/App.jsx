@@ -5,7 +5,7 @@ import {
   KeyRound, GitCommitHorizontal, LayoutGrid, Scale, ListChecks,
   Users, Trophy, BarChart3, User, Play, RotateCcw, X, Flame,
   Sparkles, CheckCircle2, NotebookPen, Coffee, ArrowLeft, Lightbulb,
-  Sun, Moon, Type, ArrowRight, HeartHandshake
+  Sun, Moon, Type, ArrowRight, HeartHandshake, Home, Store, Coins
 } from 'lucide-react';
 import PalabraSecreta from './games/PalabraSecreta';
 import ConexionPalabras from './games/ConexionPalabras';
@@ -26,6 +26,7 @@ import Estadisticas from './components/Estadisticas';
 import PanelAdmin from './components/PanelAdmin';
 import RankingOnline from './components/RankingOnline';
 import BlocNotas from './components/BlocNotas';
+import ZonaPersonal from './components/ZonaPersonal';
 import {
   NIVELES_POR_JUEGO,
   cargarEstadoProgreso,
@@ -39,6 +40,12 @@ import {
   obtenerRetoDelDia,
   CATALOGO_PROGRESO
 } from './utils/progreso.jsx';
+import {
+  MONEDAS_POR_NIVEL,
+  MONEDAS_RETO_DIARIO,
+  cargarEstadoHabitacion,
+  sumarMonedasHabitacion
+} from './utils/tiendaHabitacion';
 
 const CLAVE_AMBIENTE = 'menteactiva_ambiente_cozy_v1';
 const CLAVE_LECTURA = 'menteactiva_lectura_comoda_v1';
@@ -314,8 +321,12 @@ export default function App() {
   const [verEstadisticas, setVerEstadisticas] = useState(false);
   const [verRanking, setVerRanking] = useState(false);
   const [verAdmin, setVerAdmin] = useState(false);
+  const [vistaZonaPersonal, setVistaZonaPersonal] = useState(null); // null | 'habitacion' | 'tienda'
   const [blocAbierto, setBlocAbierto] = useState(false);
   const [estadoProgreso, setEstadoProgreso] = useState(() => cargarEstadoProgreso());
+  const [estadoHabitacion, setEstadoHabitacion] = useState(() =>
+    cargarEstadoHabitacion(cargarEstadoProgreso().usuarioActivo || 'Invitado')
+  );
   const [filtroCategoria, setFiltroCategoria] = useState('Todos');
   const [busqueda, setBusqueda] = useState('');
 
@@ -344,6 +355,10 @@ export default function App() {
       // Ignorar
     }
   }, [rachasPorJuego]);
+
+  useEffect(() => {
+    setEstadoHabitacion(cargarEstadoHabitacion(estadoProgreso.usuarioActivo || 'Invitado'));
+  }, [estadoProgreso.usuarioActivo]);
 
   const sumarRachaJuego = useCallback((idJuego) => {
     if (!idJuego) return;
@@ -384,7 +399,7 @@ export default function App() {
 
   useEffect(() => {
     setEstadoProgreso(cargarEstadoProgreso());
-  }, [verEstadisticas, verRanking, verAdmin, juegoActivo, selectorJuegoId]);
+  }, [verEstadisticas, verRanking, verAdmin, vistaZonaPersonal, juegoActivo, selectorJuegoId]);
 
   const listaConNiveles = useMemo(
     () =>
@@ -411,6 +426,12 @@ export default function App() {
       const meta = listaConNiveles.find((j) => j.id === idJuego);
       const nivelNum = Number(nivel) || mapaDetalle[idJuego]?.nivelActual || 1;
       const siguiente = Math.min(NIVELES_POR_JUEGO, nivelNum + 1);
+      const monedasGanadas = esDiario ? MONEDAS_RETO_DIARIO : MONEDAS_POR_NIVEL;
+      const habActualizada = sumarMonedasHabitacion(
+        estadoProgreso.usuarioActivo || 'Invitado',
+        monedasGanadas
+      );
+      setEstadoHabitacion(habActualizada);
       setPartidaCompletadaEnCurso(true);
       sumarRachaJuego(idJuego);
       setNivelesSesionHoy((prev) => {
@@ -425,10 +446,11 @@ export default function App() {
         titulo: meta?.titulo || 'Juego',
         nivel: nivelNum,
         siguienteNivel: siguiente,
-        esDiario
+        esDiario,
+        monedasGanadas
       });
     },
-    [listaConNiveles, mapaDetalle, sumarRachaJuego]
+    [listaConNiveles, mapaDetalle, sumarRachaJuego, estadoProgreso.usuarioActivo]
   );
 
   useEffect(() => {
@@ -498,6 +520,7 @@ export default function App() {
       setVerEstadisticas(false);
       setVerRanking(false);
       setVerAdmin(false);
+      setVistaZonaPersonal(null);
       setPistaVisible(false);
       setIndicePista(0);
       setAvisoNivelCompletado(null);
@@ -527,6 +550,7 @@ export default function App() {
       setVerEstadisticas(false);
       setVerRanking(false);
       setVerAdmin(false);
+      setVistaZonaPersonal(null);
       setPistaVisible(false);
       setIndicePista(0);
       setFiltroNiveles('todos');
@@ -546,8 +570,20 @@ export default function App() {
     setVerEstadisticas(false);
     setVerRanking(false);
     setVerAdmin(false);
+    setVistaZonaPersonal(null);
     setPistaVisible(false);
   }, [cerrarPartidaSinCompletarSiAplica]);
+
+  const abrirZonaPersonal = (pestana = 'habitacion') => {
+    cerrarPartidaSinCompletarSiAplica();
+    setJuegoActivo(null);
+    setSelectorJuegoId(null);
+    setModoDiarioActivo(false);
+    setVerEstadisticas(false);
+    setVerRanking(false);
+    setVerAdmin(false);
+    setVistaZonaPersonal(pestana);
+  };
 
   const juegoSelectorMeta = useMemo(
     () => listaConNiveles.find((j) => j.id === selectorJuegoId) || null,
@@ -586,7 +622,7 @@ export default function App() {
           } else {
             abrirSelectorDeJuego(juegoActivo);
           }
-        } else if (selectorJuegoId || verEstadisticas || verRanking || verAdmin) {
+        } else if (selectorJuegoId || verEstadisticas || verRanking || verAdmin || vistaZonaPersonal) {
           e.preventDefault();
           irAPortada();
         }
@@ -608,6 +644,7 @@ export default function App() {
     verEstadisticas,
     verRanking,
     verAdmin,
+    vistaZonaPersonal,
     juegoSelectorMeta,
     infoUsuarioSelector,
     irAPortada,
@@ -832,6 +869,28 @@ export default function App() {
 
             <button
               type="button"
+              onClick={() => abrirZonaPersonal('habitacion')}
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-[#DCE6D5] text-[#2B461F] hover:bg-[#CEE0C3] border border-[#B7C9AB] transition-colors cursor-pointer"
+            >
+              <Home className="w-4 h-4 text-[#355427]" />
+              <span>Mi sala</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => abrirZonaPersonal('tienda')}
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-[#F2DFB3] text-[#7D4412] hover:bg-[#EAD19A] border border-[#D8B872] transition-colors cursor-pointer"
+            >
+              <Store className="w-4 h-4 text-[#A84D0B]" />
+              <span>Tienda</span>
+              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full bg-[#7E492B] text-[#F7F0E2] text-[10px] font-extrabold">
+                <Coins className="w-2.5 h-2.5" />
+                {estadoHabitacion.monedas}
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setBlocAbierto(true)}
               className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-[#E5D6BE] text-[#5F371F] hover:bg-[#DAC7A9] border border-[#CBB596] transition-colors cursor-pointer"
             >
@@ -847,6 +906,7 @@ export default function App() {
                 setModoDiarioActivo(false);
                 setVerEstadisticas(false);
                 setVerAdmin(false);
+                setVistaZonaPersonal(null);
                 setVerRanking(true);
               }}
               className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-[#EFE1C6] text-[#7D4412] hover:bg-[#E5D3B0] border border-[#D4BE98] transition-colors cursor-pointer"
@@ -863,6 +923,7 @@ export default function App() {
                 setModoDiarioActivo(false);
                 setVerRanking(false);
                 setVerAdmin(false);
+                setVistaZonaPersonal(null);
                 setVerEstadisticas(true);
               }}
               className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-[#DFD2BC] text-[#352319] hover:bg-[#D4C4AA] border border-[#C5B296] transition-colors cursor-pointer"
@@ -870,10 +931,6 @@ export default function App() {
               <BarChart3 className="w-4 h-4 text-[#7E492B]" />
               <span>Estadísticas</span>
             </button>
-
-            <span className="hidden sm:inline-block text-xs font-bold px-3 py-1 rounded-full bg-[#DCE6D5] text-[#355427] border border-[#C1D1B7]">
-              {listaConNiveles.length} Juegos · {NIVELES_POR_JUEGO} niveles
-            </span>
           </div>
         </div>
       </header>
@@ -908,7 +965,7 @@ export default function App() {
                   ? `¡Reto diario de ${avisoNivelCompletado.titulo} completado!`
                   : `¡Nivel ${avisoNivelCompletado.nivel} de ${avisoNivelCompletado.titulo} superado!`}{' '}
                 <span className="font-semibold opacity-85">
-                  (Racha en juego: {(rachasPorJuego[avisoNivelCompletado.idJuego]?.racha || 0)} · {nivelesSesionHoy} {nivelesSesionHoy === 1 ? 'nivel hoy' : 'niveles hoy'})
+                  (+{avisoNivelCompletado.monedasGanadas} monedas · Racha en juego: {(rachasPorJuego[avisoNivelCompletado.idJuego]?.racha || 0)} · {nivelesSesionHoy} {nivelesSesionHoy === 1 ? 'nivel hoy' : 'niveles hoy'})
                 </span>
               </span>
             </div>
@@ -942,7 +999,16 @@ export default function App() {
       )}
 
       <main>
-        {verAdmin ? (
+        {vistaZonaPersonal ? (
+          <ZonaPersonal
+            usuario={resumen.usuario}
+            estadoHabitacion={estadoHabitacion}
+            setEstadoHabitacion={setEstadoHabitacion}
+            ambienteId={ambienteId}
+            pestanaInicial={vistaZonaPersonal}
+            alVolver={irAPortada}
+          />
+        ) : verAdmin ? (
           <PanelAdmin
             listaJuegos={listaConNiveles}
             ambienteId={ambienteId}
