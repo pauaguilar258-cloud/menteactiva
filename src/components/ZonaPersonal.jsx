@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import {
   ArrowLeft, Home, Store, Check, Sparkles, Eye, EyeOff, RotateCcw,
-  Move, ZoomIn, ZoomOut, Compass, RotateCw, Hand
+  Move, ZoomIn, ZoomOut, Compass, RotateCw, Hand, Undo2, Redo2
 } from 'lucide-react';
 import {
   CATALOGO_MUEBLES,
@@ -73,7 +73,7 @@ export default function ZonaPersonal({
       comprados: [...comprados, mueble.id],
       colocados: {
         ...colocados,
-        [mueble.id]: { x: mueble.x, y: mueble.y }
+        [mueble.id]: { x: mueble.x, y: mueble.y, rot: 0 }
       }
     };
     actualizarHabitacion(nuevoEstado);
@@ -89,13 +89,44 @@ export default function ZonaPersonal({
       delete nuevosColocados[mueble.id];
       if (muebleSeleccionadoId === mueble.id) setMuebleSeleccionadoId(null);
     } else {
-      nuevosColocados[mueble.id] = { x: mueble.x, y: mueble.y };
+      nuevosColocados[mueble.id] = { x: mueble.x, y: mueble.y, rot: 0 };
       setMuebleSeleccionadoId(mueble.id);
       setAgarrarCamara(false);
     }
     actualizarHabitacion({
       ...estadoHabitacion,
       colocados: nuevosColocados
+    });
+  };
+
+  const moverMueble = (id, coords) => {
+    const actualObjeto = colocados[id] || {};
+    actualizarHabitacion({
+      ...estadoHabitacion,
+      colocados: {
+        ...colocados,
+        [id]: {
+          ...actualObjeto,
+          x: coords.x,
+          y: coords.y
+        }
+      }
+    });
+  };
+
+  const rotarMueble = (id, deltaRad) => {
+    if (!id || !colocados[id]) return;
+    const actualObjeto = colocados[id];
+    const rotActual = Number(actualObjeto.rot) || 0;
+    actualizarHabitacion({
+      ...estadoHabitacion,
+      colocados: {
+        ...colocados,
+        [id]: {
+          ...actualObjeto,
+          rot: rotActual + deltaRad
+        }
+      }
     });
   };
 
@@ -115,7 +146,7 @@ export default function ZonaPersonal({
     const reiniciados = {};
     CATALOGO_MUEBLES.forEach((m) => {
       if (colocados[m.id]) {
-        reiniciados[m.id] = { x: m.x, y: m.y };
+        reiniciados[m.id] = { x: m.x, y: m.y, rot: 0 };
       }
     });
     actualizarHabitacion({
@@ -123,7 +154,7 @@ export default function ZonaPersonal({
       colocados: reiniciados
     });
     centrarCamara();
-    setMensaje('Objetos recolocados y cámara centrada.');
+    setMensaje('Objetos recolocados, orientaciones reiniciadas y cámara centrada.');
   };
 
   const categorias = ['Todos', ...Array.from(new Set(CATALOGO_MUEBLES.map((m) => m.categoria)))];
@@ -131,6 +162,8 @@ export default function ZonaPersonal({
     categoriaTienda === 'Todos'
       ? CATALOGO_MUEBLES
       : CATALOGO_MUEBLES.filter((m) => m.categoria === categoriaTienda);
+
+  const muebleSeleccionadoInfo = CATALOGO_MUEBLES.find((m) => m.id === muebleSeleccionadoId);
 
   return (
     <div
@@ -214,10 +247,35 @@ export default function ZonaPersonal({
               <p className={`text-xs sm:text-sm font-bold ${mutedClass}`}>
                 {agarrarCamara
                   ? 'Agarrar cámara activado: arrastra para girar alrededor de la habitación.'
-                  : 'Mantén pulsado y arrastra cualquier objeto para moverlo con el ratón y soltarlo donde quieras.'}
+                  : muebleSeleccionadoInfo
+                    ? `Seleccionado: ${muebleSeleccionadoInfo.nombre} · Arrastra para mover o usa Girar izq./der. (o Shift + rueda).`
+                    : 'Arrastra un objeto para moverlo o haz clic en él para girarlo.'}
               </p>
 
               <div className="flex items-center gap-1.5 flex-wrap">
+                {muebleSeleccionadoId && colocados[muebleSeleccionadoId] && (
+                  <div className={`inline-flex items-center gap-1 p-0.5 rounded-xl border ${subCardClass}`}>
+                    <button
+                      type="button"
+                      onClick={() => rotarMueble(muebleSeleccionadoId, -Math.PI / 4)}
+                      title="Girar objeto a la izquierda"
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors ${subCardClass} ${titleClass} hover:bg-[#7E492B] hover:text-[#F7F0E2]`}
+                    >
+                      <Undo2 className="w-3.5 h-3.5" />
+                      <span>Girar izq.</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => rotarMueble(muebleSeleccionadoId, Math.PI / 4)}
+                      title="Girar objeto a la derecha"
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors ${subCardClass} ${titleClass} hover:bg-[#7E492B] hover:text-[#F7F0E2]`}
+                    >
+                      <Redo2 className="w-3.5 h-3.5" />
+                      <span>Girar der.</span>
+                    </button>
+                  </div>
+                )}
+
                 <button
                   type="button"
                   onClick={() => setAgarrarCamara((prev) => !prev)}
@@ -308,7 +366,7 @@ export default function ZonaPersonal({
               <div className="absolute top-3 left-3 z-20 pointer-events-none px-3 py-1 rounded-full bg-[#2B1D14]/80 text-[#F7EFE2] text-[11px] font-extrabold tracking-wide border border-[#F7EFE2]/20">
                 {agarrarCamara
                   ? 'CÁMARA DESBLOQUEADA (ARRASTRA PARA GIRAR)'
-                  : 'ARRASTRA UN OBJETO PARA MOVERLO CON EL RATÓN'}
+                  : 'ARRASTRA UN OBJETO PARA MOVERLO · USA GIRAR PARA ORIENTARLO'}
               </div>
 
               <Habitacion3D
@@ -320,15 +378,8 @@ export default function ZonaPersonal({
                 onSeleccionarMueble={(id) =>
                   setMuebleSeleccionadoId((prev) => (prev === id ? null : id))
                 }
-                onMoverMueble={(id, coords) =>
-                  actualizarHabitacion({
-                    ...estadoHabitacion,
-                    colocados: {
-                      ...colocados,
-                      [id]: coords
-                    }
-                  })
-                }
+                onMoverMueble={moverMueble}
+                onRotarMueble={rotarMueble}
                 onActualizarCamara={setCamaraVista}
               />
 

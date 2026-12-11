@@ -202,7 +202,6 @@ function crearMueble3D(id) {
     }
 
     case 'reloj-cuco': {
-      // Reloj de pie/sobremesa con cuerpo tallado, esfera, manecillas y péndulo dorado
       const base = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.12, 0.26), matMaderaOscura);
       base.position.y = 0.06;
       const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.54, 1.15, 0.22), matMadera);
@@ -251,7 +250,6 @@ function crearMueble3D(id) {
     }
 
     case 'cuadro-paisaje': {
-      // Atril o soporte con marco de madera y paisaje con cielo, sol y montañas
       const pie1 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.95, 0.08), matMaderaOscura);
       pie1.position.set(-0.32, 0.475, -0.04);
       pie1.rotation.x = -0.08;
@@ -308,7 +306,6 @@ function crearMueble3D(id) {
     }
 
     case 'guirnalda-luces': {
-      // Poste/soporte con guirnalda de bombillitas cálidas
       const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.35, 10), matMaderaOscura);
       poste.position.set(-0.45, 0.675, 0);
       const basePoste = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.06, 14), matMadera);
@@ -539,6 +536,7 @@ export default function Habitacion3D({
   camaraVista = { azimuth: Math.PI / 4, polar: 0.92, distance: 17 },
   onSeleccionarMueble,
   onMoverMueble,
+  onRotarMueble,
   onActualizarCamara
 }) {
   const contenedorRef = useRef(null);
@@ -558,6 +556,7 @@ export default function Habitacion3D({
     puedeAgarrarCamara,
     onSeleccionarMueble,
     onMoverMueble,
+    onRotarMueble,
     onActualizarCamara
   });
   propsRef.current = {
@@ -565,6 +564,7 @@ export default function Habitacion3D({
     puedeAgarrarCamara,
     onSeleccionarMueble,
     onMoverMueble,
+    onRotarMueble,
     onActualizarCamara
   };
 
@@ -782,6 +782,12 @@ export default function Habitacion3D({
 
     const onWheel = (e) => {
       e.preventDefault();
+      if (e.shiftKey && propsRef.current.muebleSeleccionadoId) {
+        const deltaRot = e.deltaY > 0 ? Math.PI / 8 : -Math.PI / 8;
+        propsRef.current.onRotarMueble?.(propsRef.current.muebleSeleccionadoId, deltaRot);
+        return;
+      }
+
       const actual = vistaRef.current;
       const nuevaDist = Math.max(8, Math.min(26, actual.distance + e.deltaY * 0.008));
       propsRef.current.onActualizarCamara?.({
@@ -848,6 +854,7 @@ export default function Habitacion3D({
       const modelo = crearMueble3D(id);
       const { x, z } = pctAMundo(posPct.x, posPct.y);
       modelo.position.set(x, 0, z);
+      modelo.rotation.y = Number(posPct.rot) || 0;
       modelo.userData.muebleId = id;
       grupo.add(modelo);
       meshesPorIdRef.current[id] = modelo;
