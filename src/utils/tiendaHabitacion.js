@@ -1,8 +1,7 @@
-const CLAVE_TIENDA_COZY = 'menteactiva_tienda_habitacion_v1';
+const CLAVE_HABITACION_PREFIJO = 'menteactiva_habitacion_v1_';
 
 export const GRANOS_POR_NIVEL = 15;
-export const GRANOS_RETO_DIARIO = 40;
-export const GRANOS_BIENVENIDA = 70;
+export const GRANOS_RETO_DIARIO = 35;
 
 export const CATALOGO_MUEBLES = [
   {
@@ -11,8 +10,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Suelo',
     precio: 30,
     descripcion: 'Una alfombra suave y cálida para el centro de la habitación.',
-    x: 48,
-    y: 74
+    x: 50,
+    y: 58
   },
   {
     id: 'tapete-redondo',
@@ -20,8 +19,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Suelo',
     precio: 35,
     descripcion: 'Alfombrilla circular perfecta junto a una silla o rincón tranquilo.',
-    x: 32,
-    y: 76
+    x: 40,
+    y: 64
   },
   {
     id: 'planta-monstera',
@@ -29,8 +28,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Decoración',
     precio: 35,
     descripcion: 'Un toque verde y tranquilo junto al rincón de lectura.',
-    x: 15,
-    y: 56
+    x: 27,
+    y: 52
   },
   {
     id: 'bonsai-calma',
@@ -38,8 +37,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Decoración',
     precio: 45,
     descripcion: 'Pequeño árbol podado con mimo para aportar serenidad.',
-    x: 84,
-    y: 66
+    x: 72,
+    y: 54
   },
   {
     id: 'cafetera-cozy',
@@ -47,8 +46,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Cocina y Café',
     precio: 50,
     descripcion: 'Prepara café recién hecho con aroma a hogar y tardes de puzles.',
-    x: 62,
-    y: 57
+    x: 56,
+    y: 48
   },
   {
     id: 'mesita-cafe',
@@ -56,8 +55,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Salón',
     precio: 45,
     descripcion: 'Mesa baja de madera con una taza humeante lista para pensar.',
-    x: 38,
-    y: 65
+    x: 45,
+    y: 56
   },
   {
     id: 'silla-lectura',
@@ -65,8 +64,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Salón',
     precio: 50,
     descripcion: 'Silla cómoda de respaldo redondeado para acompañar la mesa.',
-    x: 54,
-    y: 62
+    x: 55,
+    y: 54
   },
   {
     id: 'cuadro-paisaje',
@@ -74,8 +73,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Pared',
     precio: 55,
     descripcion: 'Lámina enmarcada con montañas cálidas para colgar en la pared.',
-    x: 24,
-    y: 26
+    x: 34,
+    y: 34
   },
   {
     id: 'pizarra-notas',
@@ -83,8 +82,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Pared',
     precio: 55,
     descripcion: 'Pizarra con tiza para apuntar pistas, ideas o recordatorios.',
-    x: 74,
-    y: 26
+    x: 66,
+    y: 34
   },
   {
     id: 'reloj-cuco',
@@ -92,8 +91,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Pared',
     precio: 60,
     descripcion: 'Reloj acogedor con péndulo suave para marcar el ritmo sin prisas.',
-    x: 13,
-    y: 34
+    x: 25,
+    y: 38
   },
   {
     id: 'lampara-pie',
@@ -101,8 +100,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Iluminación',
     precio: 65,
     descripcion: 'Luz suave y dorada ideal para leer o jugar al anochecer.',
-    x: 20,
-    y: 52
+    x: 32,
+    y: 46
   },
   {
     id: 'guirnalda-luces',
@@ -111,7 +110,7 @@ export const CATALOGO_MUEBLES = [
     precio: 60,
     descripcion: 'Pequeñas luces cálidas colgadas en la pared para dar ambiente.',
     x: 50,
-    y: 16
+    y: 28
   },
   {
     id: 'globo-terraqueo',
@@ -119,8 +118,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Lectura y Estudio',
     precio: 70,
     descripcion: 'Esfera giratoria sobre base de madera para soñar con viajes.',
-    x: 68,
-    y: 58
+    x: 62,
+    y: 50
   },
   {
     id: 'estanteria-libros',
@@ -128,8 +127,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Lectura y Estudio',
     precio: 75,
     descripcion: 'Estantería de roble llena de novelas, cuadernos y recuerdos.',
-    x: 42,
-    y: 36
+    x: 44,
+    y: 40
   },
   {
     id: 'maquina-escribir',
@@ -137,8 +136,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Lectura y Estudio',
     precio: 85,
     descripcion: 'Clásica y con encanto retro para escribir historias y notas.',
-    x: 47,
-    y: 56
+    x: 49,
+    y: 50
   },
   {
     id: 'tocadiscos-vinilo',
@@ -146,8 +145,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Música',
     precio: 90,
     descripcion: 'Tocadiscos vintage girando un vinilo relajante.',
-    x: 86,
-    y: 55
+    x: 75,
+    y: 48
   },
   {
     id: 'guitarra-acustica',
@@ -155,8 +154,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Música',
     precio: 85,
     descripcion: 'Guitarra de madera apoyada lista para improvisar melodías.',
-    x: 30,
-    y: 58
+    x: 38,
+    y: 50
   },
   {
     id: 'baul-tesoros',
@@ -164,8 +163,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Decoración',
     precio: 80,
     descripcion: 'Cofre de madera con herrajes para guardar objetos especiales.',
-    x: 60,
-    y: 76
+    x: 58,
+    y: 62
   },
   {
     id: 'acuario-peces',
@@ -173,8 +172,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Decoración',
     precio: 95,
     descripcion: 'Pequeña pecera iluminada con un pececillo nadando en calma.',
-    x: 57,
-    y: 42
+    x: 56,
+    y: 41
   },
   {
     id: 'peluche-companero',
@@ -182,8 +181,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Decoración',
     precio: 65,
     descripcion: 'Compañero suave y fiel que hace compañía en cada partida.',
-    x: 75,
-    y: 75
+    x: 65,
+    y: 62
   },
   {
     id: 'tele-retro',
@@ -191,8 +190,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Salón',
     precio: 110,
     descripcion: 'Televisor clásico sobre mueble bajo con luz tenue.',
-    x: 77,
-    y: 66
+    x: 68,
+    y: 56
   },
   {
     id: 'sofa-mullido',
@@ -200,8 +199,8 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Descanso',
     precio: 130,
     descripcion: 'Sofá ancho con cojines suaves para descansar tras una buena racha.',
-    x: 24,
-    y: 72
+    x: 36,
+    y: 58
   },
   {
     id: 'cama-acogedora',
@@ -209,70 +208,69 @@ export const CATALOGO_MUEBLES = [
     categoria: 'Descanso',
     precio: 160,
     descripcion: 'Cama de madera con edredón cálido y almohadas esponjosas.',
-    x: 78,
-    y: 41
+    x: 67,
+    y: 44
   }
 ];
 
+function claveUsuario(usuario = 'Invitado') {
+  const limpio = String(usuario || 'Invitado').trim().toLowerCase() || 'invitado';
+  return `${CLAVE_HABITACION_PREFIJO}${limpio}`;
+}
+
 function estadoInicialUsuario() {
   return {
-    granos: GRANOS_BIENVENIDA,
-    comprados: ['alfombra-tejida'],
+    granos: 70,
+    comprados: ['alfombra-tejida', 'planta-monstera'],
     colocados: {
-      'alfombra-tejida': { x: 48, y: 74 }
+      'alfombra-tejida': { x: 50, y: 58 },
+      'planta-monstera': { x: 27, y: 52 }
     }
   };
 }
 
 export function cargarEstadoHabitacion(usuario = 'Invitado') {
   try {
-    const raw = localStorage.getItem(CLAVE_TIENDA_COZY);
-    const todo = raw ? JSON.parse(raw) : {};
-    const actual = todo[usuario];
-    if (!actual || typeof actual !== 'object') {
-      return estadoInicialUsuario();
+    const raw = localStorage.getItem(claveUsuario(usuario));
+    if (!raw) {
+      const inicial = estadoInicialUsuario();
+      localStorage.setItem(claveUsuario(usuario), JSON.stringify(inicial));
+      return inicial;
     }
-    const cantidad =
-      typeof actual.granos === 'number'
-        ? actual.granos
-        : typeof actual.monedas === 'number'
-          ? actual.monedas
-          : GRANOS_BIENVENIDA;
+    const parsed = JSON.parse(raw);
+    const inicial = estadoInicialUsuario();
     return {
-      granos: cantidad,
-      comprados: Array.isArray(actual.comprados) ? actual.comprados : ['alfombra-tejida'],
-      colocados: actual.colocados && typeof actual.colocados === 'object' ? actual.colocados : {}
+      granos: typeof parsed.granos === 'number' ? Math.max(0, parsed.granos) : inicial.granos,
+      comprados: Array.isArray(parsed.comprados) ? parsed.comprados : inicial.comprados,
+      colocados:
+        parsed.colocados && typeof parsed.colocados === 'object'
+          ? parsed.colocados
+          : inicial.colocados
     };
   } catch {
     return estadoInicialUsuario();
   }
 }
 
-export function guardarEstadoHabitacion(usuario = 'Invitado', estadoUsuario) {
+export function guardarEstadoHabitacion(usuario = 'Invitado', estado) {
+  const limpio = {
+    granos: Math.max(0, Number(estado?.granos) || 0),
+    comprados: Array.isArray(estado?.comprados) ? Array.from(new Set(estado.comprados)) : [],
+    colocados:
+      estado?.colocados && typeof estado.colocados === 'object' ? estado.colocados : {}
+  };
   try {
-    const raw = localStorage.getItem(CLAVE_TIENDA_COZY);
-    const todo = raw ? JSON.parse(raw) : {};
-    todo[usuario] = {
-      granos: Math.max(0, Number(estadoUsuario?.granos) || 0),
-      comprados: Array.isArray(estadoUsuario?.comprados) ? estadoUsuario.comprados : [],
-      colocados: estadoUsuario?.colocados && typeof estadoUsuario.colocados === 'object' ? estadoUsuario.colocados : {}
-    };
-    localStorage.setItem(CLAVE_TIENDA_COZY, JSON.stringify(todo));
+    localStorage.setItem(claveUsuario(usuario), JSON.stringify(limpio));
   } catch {
     // Ignorar errores de almacenamiento
   }
-  return {
-    granos: Math.max(0, Number(estadoUsuario?.granos) || 0),
-    comprados: Array.isArray(estadoUsuario?.comprados) ? estadoUsuario.comprados : [],
-    colocados: estadoUsuario?.colocados && typeof estadoUsuario.colocados === 'object' ? estadoUsuario.colocados : {}
-  };
+  return limpio;
 }
 
-export function sumarGranosHabitacion(usuario = 'Invitado', cantidad = GRANOS_POR_NIVEL) {
+export function sumarGranosHabitacion(usuario = 'Invitado', cantidad = 0) {
   const actual = cargarEstadoHabitacion(usuario);
-  const actualizado = {
+  return guardarEstadoHabitacion(usuario, {
     ...actual,
-    granos: Math.max(0, (actual.granos || 0) + cantidad)
-  };
-  return guardarEstadoHabitacion(usuario, actualizado);
+    granos: (actual.granos || 0) + Math.max(0, Number(cantidad) || 0)
+  });
 }

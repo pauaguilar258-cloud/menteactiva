@@ -94,7 +94,7 @@ export default function ZonaPersonal({
   const ajustarCamara = (dx, dy, dz = 0) => {
     setCamara((prev) => {
       const nuevoZoom = Math.min(1.5, Math.max(0.75, Number((prev.zoom + dz).toFixed(2))));
-      const maxPan = 180;
+      const maxPan = 240;
       const nuevoX = Math.min(maxPan, Math.max(-maxPan, prev.x + dx));
       const nuevoY = Math.min(maxPan, Math.max(-maxPan, prev.y + dy));
       return { x: nuevoX, y: nuevoY, zoom: nuevoZoom };
@@ -125,7 +125,7 @@ export default function ZonaPersonal({
     if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
       seMovioCamaraRef.current = true;
     }
-    const maxPan = 180;
+    const maxPan = 240;
     setCamara((prev) => ({
       ...prev,
       x: Math.min(maxPan, Math.max(-maxPan, origenArrastreRef.current.camX + dx)),
@@ -148,8 +148,8 @@ export default function ZonaPersonal({
     const xPct = Math.round(((e.clientX - rect.left) / rect.width) * 100);
     const yPct = Math.round(((e.clientY - rect.top) / rect.height) * 100);
 
-    const xLim = Math.min(88, Math.max(12, xPct));
-    const yLim = Math.min(84, Math.max(18, yPct));
+    const xLim = Math.min(82, Math.max(18, xPct));
+    const yLim = Math.min(76, Math.max(24, yPct));
 
     actualizarHabitacion({
       ...estadoHabitacion,
@@ -187,7 +187,7 @@ export default function ZonaPersonal({
 
   return (
     <div
-      className="max-w-6xl mx-auto px-3 sm:px-4 py-7 space-y-6"
+      className="max-w-7xl mx-auto px-3 sm:px-4 py-7 space-y-6"
       style={{ color: esVela ? '#F4E9D8' : '#2B1D14' }}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -268,7 +268,7 @@ export default function ZonaPersonal({
                 {modoCamara
                   ? 'Modo cámara activo: arrastra la sala o usa los botones para mover y acercar.'
                   : muebleSeleccionadoId
-                    ? 'Haz clic en cualquier punto del suelo o pared para mover el objeto seleccionado.'
+                    ? 'Haz clic en cualquier punto de la habitación para mover el objeto seleccionado.'
                     : 'Haz clic en un objeto para moverlo, o activa "Mover cámara" para explorar la sala.'}
               </p>
 
@@ -337,7 +337,7 @@ export default function ZonaPersonal({
               onPointerMove={manejarPointerMoveLienzo}
               onPointerUp={manejarPointerUpLienzo}
               onPointerLeave={manejarPointerUpLienzo}
-              className={`relative w-full h-[500px] sm:h-[560px] rounded-3xl overflow-hidden border-2 border-[#7E492B]/50 select-none shadow-inner ${
+              className={`relative w-full h-[560px] sm:h-[640px] rounded-3xl overflow-hidden border-2 border-[#7E492B]/50 select-none shadow-inner ${
                 modoCamara ? 'cursor-grab active:cursor-grabbing' : 'cursor-crosshair'
               }`}
               style={{
@@ -346,7 +346,6 @@ export default function ZonaPersonal({
                   : 'radial-gradient(circle at center, #E6D6BC 0%, #CBB694 100%)'
               }}
             >
-              {/* Etiqueta de vista isométrica */}
               <div className="absolute top-3 left-3 z-30 pointer-events-none px-3 py-1 rounded-full bg-[#2B1D14]/80 text-[#F7EFE2] text-[11px] font-extrabold tracking-wide border border-[#F7EFE2]/20">
                 VISTA ISOMÉTRICA · CÁMARA LIBRE ({camara.x}, {camara.y})
               </div>
@@ -360,64 +359,66 @@ export default function ZonaPersonal({
                 }}
               >
                 <svg
-                  viewBox="0 0 1000 640"
+                  viewBox="0 0 1000 660"
                   className="w-full h-full pointer-events-none"
                   preserveAspectRatio="xMidYMid meet"
                 >
-                  {/* Sombra bajo el cubo isométrico */}
+                  {/* Sombra exterior bajo la sala */}
                   <polygon
-                    points="500,610 110,380 500,150 890,380"
+                    points="500,632 95,404 500,176 905,404"
                     fill="#1C120C"
                     opacity={esVela ? '0.45' : '0.2'}
                   />
 
-                  {/* Pared trasera izquierda con grosor */}
+                  {/* Pared trasera izquierda (conectada al borde superior izquierdo del suelo) */}
                   <polygon
-                    points="135,140 500,340 500,364 135,164"
-                    fill={esVela ? '#5C4230' : '#C7A97E'}
-                    stroke="#4A2E1B"
+                    points="110,395 500,175 500,15 110,235"
+                    fill={esVela ? '#3B2A1E' : '#EAD9BE'}
+                    stroke="#5C361E"
                     strokeWidth="2.5"
                   />
+                  {/* Remate superior pared izquierda */}
                   <polygon
-                    points="135,164 500,364 500,190 135,0"
-                    fill={esVela ? '#3B2A1E' : '#EAD9BE'}
-                    stroke="#6E4E32"
-                    strokeWidth="2"
+                    points="110,235 500,15 508,20 118,240"
+                    fill={esVela ? '#634835' : '#C7A97E'}
+                    stroke="#5C361E"
+                    strokeWidth="1.5"
                   />
 
-                  {/* Pared trasera derecha con grosor */}
+                  {/* Pared trasera derecha (conectada al borde superior derecho del suelo) */}
                   <polygon
-                    points="865,140 500,340 500,364 865,164"
-                    fill={esVela ? '#4D3627' : '#B5966B'}
-                    stroke="#4A2E1B"
+                    points="500,175 890,395 890,235 500,15"
+                    fill={esVela ? '#312218' : '#DEC8A6'}
+                    stroke="#5C361E"
                     strokeWidth="2.5"
                   />
+                  {/* Remate superior pared derecha */}
                   <polygon
-                    points="865,164 500,364 500,190 865,0"
-                    fill={esVela ? '#312218' : '#DEC8A6'}
-                    stroke="#6E4E32"
-                    strokeWidth="2"
+                    points="500,15 890,235 882,240 492,20"
+                    fill={esVela ? '#543B2A' : '#B5966B'}
+                    stroke="#5C361E"
+                    strokeWidth="1.5"
                   />
 
                   {/* Suelo isométrico principal */}
                   <polygon
-                    points="500,590 135,375 500,160 865,375"
+                    points="500,615 110,395 500,175 890,395"
                     fill={esVela ? '#4A3222' : '#CFA06E'}
                     stroke="#5C361E"
                     strokeWidth="3.5"
                   />
 
                   {/* Cuadrícula isométrica en el suelo */}
-                  {[0.25, 0.5, 0.75].map((t) => {
-                    const xA = 135 + (500 - 135) * t;
-                    const yA = 375 + (160 - 375) * t;
-                    const xB = 500 + (865 - 500) * t;
-                    const yB = 590 + (375 - 590) * t;
+                  {[0.2, 0.4, 0.6, 0.8].map((t) => {
+                    const xA = 110 + (500 - 110) * t;
+                    const yA = 395 + (175 - 395) * t;
+                    const xB = 500 + (890 - 500) * t;
+                    const yB = 615 + (395 - 615) * t;
 
-                    const xC = 500 + (865 - 500) * t;
-                    const yC = 160 + (375 - 160) * t;
-                    const xD = 135 + (500 - 135) * t;
-                    const yD = 375 + (590 - 375) * t;
+                    const xC = 500 + (890 - 500) * t;
+                    const yC = 175 + (395 - 175) * t;
+                    const xD = 110 + (500 - 110) * t;
+                    const yD = 395 + (615 - 395) * t;
 
                     return (
                       <g key={t} opacity="0.55">
@@ -441,25 +442,25 @@ export default function ZonaPersonal({
                     );
                   })}
 
-                  {/* Ventana isométrica izquierda */}
+                  {/* Ventana isométrica izquierda encajada en la pared */}
                   <polygon
-                    points="230,145 315,192 315,124 230,77"
+                    points="210,275 310,219 310,149 210,205"
                     fill={esVela ? '#222F45' : '#C9E4EE'}
                     stroke="#5C361E"
                     strokeWidth="4"
                   />
-                  <line x1="272" y1="100" x2="272" y2="168" stroke="#5C361E" strokeWidth="2.5" />
-                  <line x1="230" y1="111" x2="315" y2="158" stroke="#5C361E" strokeWidth="2.5" />
+                  <line x1="260" y1="177" x2="260" y2="247" stroke="#5C361E" strokeWidth="2.5" />
+                  <line x1="210" y1="240" x2="310" y2="184" stroke="#5C361E" strokeWidth="2.5" />
 
-                  {/* Ventana isométrica derecha */}
+                  {/* Ventana isométrica derecha encajada en la pared */}
                   <polygon
-                    points="685,192 770,145 770,77 685,124"
+                    points="690,219 790,275 790,205 690,149"
                     fill={esVela ? '#222F45' : '#F7E5BE'}
                     stroke="#5C361E"
                     strokeWidth="4"
                   />
-                  <line x1="727" y1="100" x2="727" y2="168" stroke="#5C361E" strokeWidth="2.5" />
-                  <line x1="685" y1="158" x2="770" y2="111" stroke="#5C361E" strokeWidth="2.5" />
+                  <line x1="740" y1="177" x2="740" y2="247" stroke="#5C361E" strokeWidth="2.5" />
+                  <line x1="690" y1="184" x2="790" y2="240" stroke="#5C361E" strokeWidth="2.5" />
                 </svg>
 
                 {mueblesColocadosLista.map((mueble) => {
@@ -501,7 +502,7 @@ export default function ZonaPersonal({
                           esGuirnalda
                             ? 'w-32 h-14 sm:w-44 sm:h-16 drop-shadow-md'
                             : esAlfombra
-                              ? 'w-32 h-18 sm:w-44 sm:h-22 drop-shadow-sm'
+                              ? 'w-36 h-20 sm:w-48 sm:h-24 drop-shadow-sm'
                               : 'w-20 h-20 sm:w-24 sm:h-24 drop-shadow-md'
                         }
                       />
@@ -514,7 +515,7 @@ export default function ZonaPersonal({
                 <Move className="w-3.5 h-3.5 text-[#F5C95A] mr-1" />
                 <button
                   type="button"
-                  onClick={() => ajustarCamara(0, -40)}
+                  onClick={() => ajustarCamara(0, -45)}
                   className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
                   title="Mover cámara arriba"
                 >
@@ -522,7 +523,7 @@ export default function ZonaPersonal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => ajustarCamara(0, 40)}
+                  onClick={() => ajustarCamara(0, 45)}
                   className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
                   title="Mover cámara abajo"
                 >
@@ -530,7 +531,7 @@ export default function ZonaPersonal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => ajustarCamara(-40, 0)}
+                  onClick={() => ajustarCamara(-45, 0)}
                   className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
                   title="Mover cámara izquierda"
                 >
@@ -538,7 +539,7 @@ export default function ZonaPersonal({
                 </button>
                 <button
                   type="button"
-                  onClick={() => ajustarCamara(40, 0)}
+                  onClick={() => ajustarCamara(45, 0)}
                   className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
                   title="Mover cámara derecha"
                 >
