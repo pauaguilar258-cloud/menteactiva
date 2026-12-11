@@ -174,6 +174,7 @@ export async function refrescarPerfilActivoDesdeNube() {
         juegosFusionados[idJuego] = {
           ...infoRemota,
           nivelesCompletados: nivelesUnidos,
+          nivelSeleccionado: infoLocal.nivelSeleccionado || infoRemota.nivelSeleccionado || null,
           totalNiveles,
           partidas: Math.max(infoRemota.partidas || 0, infoLocal.partidas || 0),
           victorias: Math.max(infoRemota.victorias || 0, infoLocal.victorias || 0),
@@ -416,6 +417,7 @@ function asegurarRegistroJuego(estado, idJuego, listaJuegos = CATALOGO_PROGRESO)
 
   const actual = estado.usuarios[user].juegos[idJuego] || {
     nivelesCompletados: [],
+    nivelSeleccionado: null,
     totalNiveles,
     partidas: 0,
     victorias: 0,
@@ -424,6 +426,31 @@ function asegurarRegistroJuego(estado, idJuego, listaJuegos = CATALOGO_PROGRESO)
   };
 
   return { user, totalNiveles, actual };
+}
+
+export function seleccionarNivelJuego(idJuego, nivel, listaJuegos = CATALOGO_PROGRESO) {
+  const estado = cargarEstadoProgreso();
+  const { user, totalNiveles, actual } = asegurarRegistroJuego(estado, idJuego, listaJuegos);
+  const nivelValido =
+    nivel === null || nivel === undefined
+      ? null
+      : Math.min(totalNiveles, Math.max(1, Number(nivel) || 1));
+
+  const perfilActualizado = {
+    ...estado.usuarios[user],
+    juegos: {
+      ...estado.usuarios[user].juegos,
+      [idJuego]: {
+        ...actual,
+        nivelSeleccionado: nivelValido,
+        totalNiveles
+      }
+    }
+  };
+
+  estado.usuarios[user] = perfilActualizado;
+  guardarEstadoProgreso(estado);
+  return estado;
 }
 
 export function registrarPartidaJugada(idJuego, listaJuegos = CATALOGO_PROGRESO) {
@@ -483,6 +510,7 @@ export function registrarNivelCompletado(
       ...perfilConRacha.juegos,
       [idJuego]: {
         nivelesCompletados: nivelesArray,
+        nivelSeleccionado: null,
         totalNiveles,
         partidas: (actual.partidas || 0) + 1,
         victorias: (actual.victorias || 0) + 1,
@@ -596,7 +624,16 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
     const jugadoHoy =
       typeof info?.ultimaActualizacion === 'string' &&
       obtenerClaveFechaLocal(new Date(info.ultimaActualizacion)) === hoy;
-    const nivelActual = completado ? totalNiveles : Math.min(totalNiveles, superados + 1);
+    const nivelSiguientePendiente = completado
+      ? totalNiveles
+      : Math.min(totalNiveles, superados + 1);
+    const nivelSeleccionado =
+      typeof info?.nivelSeleccionado === 'number' &&
+      info.nivelSeleccionado >= 1 &&
+      info.nivelSeleccionado <= totalNiveles
+        ? info.nivelSeleccionado
+        : null;
+    const nivelActual = nivelSeleccionado || nivelSiguientePendiente;
 
     nivelesTotales += totalNiveles;
     nivelesSuperados += superados;
@@ -609,6 +646,8 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
       nombre: juego.nombre || juego.titulo || juego.id,
       superados,
       nivelActual,
+      nivelSiguientePendiente,
+      nivelSeleccionado,
       totalNiveles,
       completado,
       porcentaje: porcentajeJuego,

@@ -33,6 +33,7 @@ import {
   registrarNivelCompletado,
   registrarPartidaJugada,
   registrarRetoDiarioCompletado,
+  seleccionarNivelJuego,
   obtenerSemillaNivel,
   obtenerRetoDelDia,
   CATALOGO_PROGRESO
@@ -279,13 +280,24 @@ export default function App() {
 
   const abrirJuego = (idJuego, opciones = {}) => {
     const esDiario = Boolean(opciones.esDiario);
-    const actualizado = registrarPartidaJugada(idJuego, listaConNiveles);
+    let actualizado = registrarPartidaJugada(idJuego, listaConNiveles);
+    if (!esDiario && typeof opciones.nivel === 'number' && opciones.nivel >= 1) {
+      actualizado = seleccionarNivelJuego(idJuego, opciones.nivel, listaConNiveles);
+    }
     setEstadoProgreso(actualizado);
     setVerEstadisticas(false);
     setVerRanking(false);
     setVerAdmin(false);
     setModoDiarioActivo(esDiario);
     setJuegoActivo(idJuego);
+  };
+
+  const cambiarNivelEnTarjeta = (idJuego, valorNivel) => {
+    const num = Number(valorNivel);
+    if (!Number.isFinite(num) || num < 1) return;
+    const nivelClamp = Math.min(NIVELES_POR_JUEGO, Math.max(1, Math.floor(num)));
+    const actualizado = seleccionarNivelJuego(idJuego, nivelClamp, listaConNiveles);
+    setEstadoProgreso(actualizado);
   };
 
   const completarNivelJuego = (idJuego, nivel = null) => {
@@ -622,6 +634,8 @@ export default function App() {
                   const prog = mapaDetalle[juego.id] || {
                     superados: 0,
                     nivelActual: 1,
+                    nivelSiguientePendiente: 1,
+                    nivelSeleccionado: null,
                     totalNiveles: NIVELES_POR_JUEGO,
                     porcentaje: 0,
                     completado: false
@@ -662,13 +676,45 @@ export default function App() {
                             {prog.porcentaje}%
                           </span>
                         </div>
-                        <div className="w-full h-1.5 bg-[#E3D6C0] rounded-full overflow-hidden mb-4">
+                        <div className="w-full h-1.5 bg-[#E3D6C0] rounded-full overflow-hidden mb-3">
                           <div
                             className={`h-full transition-all duration-300 rounded-full ${
                               prog.completado ? 'bg-[#4D7C5B]' : 'bg-[#A84D0B]'
                             }`}
                             style={{ width: `${prog.porcentaje}%` }}
                           />
+                        </div>
+
+                        {/* Selector rápido de nivel (1-500) */}
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="flex items-center justify-between gap-2 mb-3 text-[11px] font-bold text-[#634F41]"
+                        >
+                          <label htmlFor={`nivel-${juego.id}`} className="shrink-0">
+                            Ir a nivel:
+                          </label>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              id={`nivel-${juego.id}`}
+                              type="number"
+                              min={1}
+                              max={prog.totalNiveles}
+                              value={prog.nivelActual}
+                              onChange={(e) => cambiarNivelEnTarjeta(juego.id, e.target.value)}
+                              className="w-16 px-2 py-1 rounded-lg bg-[#EFE4D2] border border-[#D4C2A6] text-xs font-extrabold text-center text-[#2B1D14] focus:outline-none focus:border-[#8C5230]"
+                            />
+                            {prog.nivelSeleccionado &&
+                              prog.nivelSeleccionado !== prog.nivelSiguientePendiente && (
+                                <button
+                                  type="button"
+                                  onClick={() => cambiarNivelEnTarjeta(juego.id, prog.nivelSiguientePendiente)}
+                                  title="Volver al siguiente nivel pendiente"
+                                  className="px-1.5 py-1 rounded-lg bg-[#E5D7C1] hover:bg-[#D8C6AA] text-[10px] font-extrabold text-[#4A3525] cursor-pointer"
+                                >
+                                  Sig.
+                                </button>
+                              )}
+                          </div>
                         </div>
 
                         <button
