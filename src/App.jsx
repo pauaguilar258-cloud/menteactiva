@@ -4,7 +4,7 @@ import {
   Search, Clock, FileQuestion, BrainCircuit, TrendingUp,
   KeyRound, GitCommitHorizontal, LayoutGrid, Scale, ListChecks,
   Users, Trophy, BarChart3, User, Play, RotateCcw, X, Flame,
-  Sparkles, CheckCircle2, NotebookPen, Coffee
+  Sparkles, CheckCircle2, NotebookPen, Coffee, ArrowLeft, Lightbulb
 } from 'lucide-react';
 import PalabraSecreta from './games/PalabraSecreta';
 import ConexionPalabras from './games/ConexionPalabras';
@@ -162,6 +162,58 @@ const CATALOGO_JUEGOS = [
   }
 ];
 
+const JUEGOS_CON_PISTAS_DENSAS = new Set([
+  'nonograma',
+  'criptograma',
+  'escalera',
+  'deduccion',
+  'sudoku',
+  'cifras'
+]);
+
+const PISTAS_POR_JUEGO = {
+  nonograma: [
+    'Empieza por las filas o columnas cuya suma de bloques más los espacios mínimos entre ellos se acerque al ancho total: ahí se solapan casillas seguras.',
+    'Si una línea tiene un bloque grande cerca de un borde, comprueba hasta dónde puede desplazarse sin salirse ni chocar con el siguiente grupo.',
+    'Cuando un bloque ya está completo en una fila o columna, el resto de huecos de esa línea pueden marcarse como vacíos para despejar cruces.'
+  ],
+  criptograma: [
+    'Fíjate en las palabras cortas de 1, 2 o 3 letras y en las letras que se repiten justo al principio o al final de palabras.',
+    'Las vocales y las terminaciones frecuentes suelen repetirse en varias palabras distintas del mensaje: contrasta hipótesis en vez de fijar una letra a ciegas.',
+    'Si una sustitución hace que en otra palabra aparezca una combinación imposible, descarta esa asignación y prueba la alternativa.'
+  ],
+  escalera: [
+    'Compara letra a letra la palabra actual con la palabra objetivo: prioriza los cambios que acerquen una posición a su letra final sin romper la validez del paso.',
+    'Evita cambiar letras en posiciones que ya coinciden con el objetivo, salvo que sea imprescindible para abrir un puente léxico.',
+    'Si te ves dando vueltas entre dos palabras parecidas, retrocede un paso y prueba modificar otra vocal o consonante.'
+  ],
+  deduccion: [
+    'Traduce primero cada pista a descartes directos o exclusiones mutuas antes de intentar asignar valores positivos.',
+    'Busca el elemento o categoría que tenga menos opciones posibles tras aplicar las restricciones: suele ser la llave para encadenar el resto.',
+    'Revisa las pistas negativas o condicionales en pareja: si A no puede ir con X y B tampoco, ¿quién queda?'
+  ],
+  sudoku: [
+    'Busca números que ya aparezcan en dos filas o columnas de una misma franja para ver en qué casilla del bloque restante encajan.',
+    'Fíjate en las celdas que tienen muy pocos candidatos posibles por su fila, columna y caja de 3×3.',
+    'No fuerces una casilla sin comprobar antes si deja a otra celda del mismo bloque sin opciones válidas.'
+  ],
+  cifras: [
+    'Si el objetivo es alto, aprovéchate de multiplicar números medianos o grandes para acercarte rápido al orden de magnitud.',
+    'Si te quedas a pocos puntos del objetivo, mira qué cifra suelta o qué resta/suma pequeña te permite ajustar el último tramo.',
+    'Guarda los números cómodos (como 1, 2 o múltiplos sencillos) para rematar el ajuste fino al final.'
+  ]
+};
+
+function obtenerPistaSutil(idJuego, nivel = 1, indicePista = 0) {
+  const lista = PISTAS_POR_JUEGO[idJuego] || [
+    'Divide el problema en partes pequeñas y descarta primero lo que contradiga las pistas actuales.',
+    'Observa los patrones que se repiten antes de hacer un movimiento arriesgado.',
+    'Si te atascas, revisa desde el último paso seguro y prueba un enfoque distinto.'
+  ];
+  const baseIdx = ((Number(nivel) || 1) + indicePista) % lista.length;
+  return lista[baseIdx];
+}
+
 function obtenerSaludoCozy() {
   const hora = new Date().getHours();
   if (hora >= 6 && hora < 13) return 'Buenos días · Cafecito y mente despejada';
@@ -171,6 +223,12 @@ function obtenerSaludoCozy() {
 
 export default function App() {
   const [juegoActivo, setJuegoActivo] = useState(null);
+  const [selectorJuegoId, setSelectorJuegoId] = useState(null);
+  const [bloqueNiveles, setBloqueNiveles] = useState(0); // 0 => 1..50, 1 => 51..100...
+  const [filtroNiveles, setFiltroNiveles] = useState('todos'); // 'todos' | 'superados' | 'pendientes'
+  const [indicePista, setIndicePista] = useState(0);
+  const [pistaVisible, setPistaVisible] = useState(false);
+
   const [modoDiarioActivo, setModoDiarioActivo] = useState(false);
   const [verEstadisticas, setVerEstadisticas] = useState(false);
   const [verRanking, setVerRanking] = useState(false);
@@ -194,7 +252,7 @@ export default function App() {
 
   useEffect(() => {
     setEstadoProgreso(cargarEstadoProgreso());
-  }, [verEstadisticas, verRanking, verAdmin, juegoActivo]);
+  }, [verEstadisticas, verRanking, verAdmin, juegoActivo, selectorJuegoId]);
 
   const listaConNiveles = useMemo(
     () =>
@@ -278,26 +336,42 @@ export default function App() {
     });
   }, [listaConNiveles, mapaDetalle, filtroCategoria, busqueda]);
 
-  const abrirJuego = (idJuego, opciones = {}) => {
+  const abrirSelectorDeJuego = (idJuego) => {
+    if (idJuego === 'codigo-cooperativo') {
+      lanzarPartidaDirecta(idJuego);
+      return;
+    }
+    const detalle = mapaDetalle[idJuego];
+    const nivelBase = detalle?.nivelActual || 1;
+    const bloqueInicial = Math.floor((Math.max(1, nivelBase) - 1) / 50);
+
+    setJuegoActivo(null);
+    setModoDiarioActivo(false);
+    setVerEstadisticas(false);
+    setVerRanking(false);
+    setVerAdmin(false);
+    setPistaVisible(false);
+    setIndicePista(0);
+    setFiltroNiveles('todos');
+    setBloqueNiveles(Math.min(9, Math.max(0, bloqueInicial)));
+    setSelectorJuegoId(idJuego);
+  };
+
+  const lanzarPartidaDirecta = (idJuego, opciones = {}) => {
     const esDiario = Boolean(opciones.esDiario);
     let actualizado = registrarPartidaJugada(idJuego, listaConNiveles);
     if (!esDiario && typeof opciones.nivel === 'number' && opciones.nivel >= 1) {
       actualizado = seleccionarNivelJuego(idJuego, opciones.nivel, listaConNiveles);
     }
     setEstadoProgreso(actualizado);
+    setSelectorJuegoId(null);
     setVerEstadisticas(false);
     setVerRanking(false);
     setVerAdmin(false);
+    setPistaVisible(false);
+    setIndicePista(0);
     setModoDiarioActivo(esDiario);
     setJuegoActivo(idJuego);
-  };
-
-  const cambiarNivelEnTarjeta = (idJuego, valorNivel) => {
-    const num = Number(valorNivel);
-    if (!Number.isFinite(num) || num < 1) return;
-    const nivelClamp = Math.min(NIVELES_POR_JUEGO, Math.max(1, Math.floor(num)));
-    const actualizado = seleccionarNivelJuego(idJuego, nivelClamp, listaConNiveles);
-    setEstadoProgreso(actualizado);
   };
 
   const completarNivelJuego = (idJuego, nivel = null) => {
@@ -317,10 +391,12 @@ export default function App() {
 
   const irAPortada = () => {
     setJuegoActivo(null);
+    setSelectorJuegoId(null);
     setModoDiarioActivo(false);
     setVerEstadisticas(false);
     setVerRanking(false);
     setVerAdmin(false);
+    setPistaVisible(false);
   };
 
   const propsComunesJuego = (idJuego) => {
@@ -342,6 +418,99 @@ export default function App() {
       onCompletarNivel: (nivel) => completarNivelJuego(idJuego, nivel),
       onRegistrarPartida: () => registrarPartidaJuego(idJuego)
     };
+  };
+
+  const juegoSelectorMeta = useMemo(
+    () => listaConNiveles.find((j) => j.id === selectorJuegoId) || null,
+    [listaConNiveles, selectorJuegoId]
+  );
+
+  const infoUsuarioSelector = useMemo(() => {
+    if (!selectorJuegoId) return null;
+    const user = estadoProgreso.usuarioActivo || 'Invitado';
+    const datosUser = estadoProgreso.usuarios?.[user] || {};
+    const infoJuego = datosUser.juegos?.[selectorJuegoId] || {};
+    const setSuperados = new Set(infoJuego.nivelesCompletados || []);
+    const detalle = mapaDetalle[selectorJuegoId];
+    return {
+      setSuperados,
+      nivelActual: detalle?.nivelActual || 1,
+      nivelSiguientePendiente: detalle?.nivelSiguientePendiente || 1,
+      superadosCount: detalle?.superados || 0
+    };
+  }, [selectorJuegoId, estadoProgreso, mapaDetalle]);
+
+  const nivelesVisibles = useMemo(() => {
+    if (!infoUsuarioSelector) return [];
+    const { setSuperados } = infoUsuarioSelector;
+
+    if (filtroNiveles === 'superados') {
+      return Array.from(setSuperados)
+        .filter((n) => n >= 1 && n <= NIVELES_POR_JUEGO)
+        .sort((a, b) => a - b);
+    }
+
+    if (filtroNiveles === 'pendientes') {
+      const lista = [];
+      for (let n = 1; n <= NIVELES_POR_JUEGO; n += 1) {
+        if (!setSuperados.has(n)) lista.push(n);
+      }
+      return lista;
+    }
+
+    const inicio = bloqueNiveles * 50 + 1;
+    const fin = Math.min(NIVELES_POR_JUEGO, inicio + 49);
+    const lista = [];
+    for (let n = inicio; n <= fin; n += 1) {
+      lista.push(n);
+    }
+    return lista;
+  }, [infoUsuarioSelector, filtroNiveles, bloqueNiveles]);
+
+  const juegoActivoMeta = useMemo(
+    () => listaConNiveles.find((j) => j.id === juegoActivo) || null,
+    [listaConNiveles, juegoActivo]
+  );
+  const tienePistasSutiles = Boolean(
+    juegoActivo && !modoDiarioActivo && JUEGOS_CON_PISTAS_DENSAS.has(juegoActivo)
+  );
+  const nivelEnCurso = juegoActivo ? (mapaDetalle[juegoActivo]?.nivelActual || 1) : 1;
+
+  const renderJuegoActivo = () => {
+    switch (juegoActivo) {
+      case 'palabra-secreta':
+        return <PalabraSecreta {...propsComunesJuego('palabra-secreta')} />;
+      case 'conexiones':
+        return <ConexionPalabras {...propsComunesJuego('conexiones')} />;
+      case 'cifras':
+        return <CalculoExpres {...propsComunesJuego('cifras')} />;
+      case 'sudoku':
+        return <Sudoku {...propsComunesJuego('sudoku')} />;
+      case 'panal':
+        return <PanalLetras {...propsComunesJuego('panal')} />;
+      case 'timeline':
+        return <LineaTiempo {...propsComunesJuego('timeline')} />;
+      case 'sopa':
+        return <SopaLetras {...propsComunesJuego('sopa')} />;
+      case 'autodefinido':
+        return <MiniCrucigrama {...propsComunesJuego('autodefinido')} />;
+      case 'secuencias':
+        return <SecuenciasLogicas {...propsComunesJuego('secuencias')} />;
+      case 'criptograma':
+        return <Criptograma {...propsComunesJuego('criptograma')} />;
+      case 'escalera':
+        return <EscaleraPalabras {...propsComunesJuego('escalera')} />;
+      case 'nonograma':
+        return <Nonograma {...propsComunesJuego('nonograma')} />;
+      case 'estimacion':
+        return <EstimacionRapida {...propsComunesJuego('estimacion')} />;
+      case 'deduccion':
+        return <ReglasDeduccion {...propsComunesJuego('deduccion')} />;
+      case 'codigo-cooperativo':
+        return <CodigoCooperativo {...propsComunesJuego('codigo-cooperativo')} />;
+      default:
+        return null;
+    }
   };
 
   return (
@@ -380,6 +549,7 @@ export default function App() {
               type="button"
               onClick={() => {
                 setJuegoActivo(null);
+                setSelectorJuegoId(null);
                 setModoDiarioActivo(false);
                 setVerEstadisticas(false);
                 setVerAdmin(false);
@@ -395,6 +565,7 @@ export default function App() {
               type="button"
               onClick={() => {
                 setJuegoActivo(null);
+                setSelectorJuegoId(null);
                 setModoDiarioActivo(false);
                 setVerRanking(false);
                 setVerAdmin(false);
@@ -431,42 +602,189 @@ export default function App() {
             setEstadoProgreso={setEstadoProgreso}
             listaJuegos={listaConNiveles}
             alVolver={() => setVerEstadisticas(false)}
-            alAbrirJuego={abrirJuego}
+            alAbrirJuego={(id, opts) => lanzarPartidaDirecta(id, opts)}
             alAbrirAdmin={() => {
               setVerEstadisticas(false);
               setVerAdmin(true);
             }}
           />
-        ) : juegoActivo === 'palabra-secreta' ? (
-          <PalabraSecreta {...propsComunesJuego('palabra-secreta')} />
-        ) : juegoActivo === 'conexiones' ? (
-          <ConexionPalabras {...propsComunesJuego('conexiones')} />
-        ) : juegoActivo === 'cifras' ? (
-          <CalculoExpres {...propsComunesJuego('cifras')} />
-        ) : juegoActivo === 'sudoku' ? (
-          <Sudoku {...propsComunesJuego('sudoku')} />
-        ) : juegoActivo === 'panal' ? (
-          <PanalLetras {...propsComunesJuego('panal')} />
-        ) : juegoActivo === 'timeline' ? (
-          <LineaTiempo {...propsComunesJuego('timeline')} />
-        ) : juegoActivo === 'sopa' ? (
-          <SopaLetras {...propsComunesJuego('sopa')} />
-        ) : juegoActivo === 'autodefinido' ? (
-          <MiniCrucigrama {...propsComunesJuego('autodefinido')} />
-        ) : juegoActivo === 'secuencias' ? (
-          <SecuenciasLogicas {...propsComunesJuego('secuencias')} />
-        ) : juegoActivo === 'criptograma' ? (
-          <Criptograma {...propsComunesJuego('criptograma')} />
-        ) : juegoActivo === 'escalera' ? (
-          <EscaleraPalabras {...propsComunesJuego('escalera')} />
-        ) : juegoActivo === 'nonograma' ? (
-          <Nonograma {...propsComunesJuego('nonograma')} />
-        ) : juegoActivo === 'estimacion' ? (
-          <EstimacionRapida {...propsComunesJuego('estimacion')} />
-        ) : juegoActivo === 'deduccion' ? (
-          <ReglasDeduccion {...propsComunesJuego('deduccion')} />
-        ) : juegoActivo === 'codigo-cooperativo' ? (
-          <CodigoCooperativo {...propsComunesJuego('codigo-cooperativo')} />
+        ) : juegoSelectorMeta && infoUsuarioSelector ? (
+          <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={irAPortada}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#F6EFE2] border border-[#D4C2A6] hover:bg-[#EFE4D2] text-xs font-bold text-[#2B1D14] cursor-pointer transition-colors"
+                >
+                  <ArrowLeft className="w-4 h-4" /> Volver a juegos
+                </button>
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#2B1D14]">
+                    {juegoSelectorMeta.titulo} · Selector de niveles
+                  </h2>
+                  <p className="text-xs text-[#6F5949]">
+                    {infoUsuarioSelector.superadosCount} de {NIVELES_POR_JUEGO} niveles superados · Elige un número para jugar
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  lanzarPartidaDirecta(juegoSelectorMeta.id, {
+                    nivel: infoUsuarioSelector.nivelSiguientePendiente
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#7E492B] hover:bg-[#65381F] text-[#F7F0E2] text-xs font-extrabold cursor-pointer transition-colors shadow-2xs"
+              >
+                <Play className="w-4 h-4" />
+                <span>Continuar nivel {infoUsuarioSelector.nivelSiguientePendiente}</span>
+              </button>
+            </div>
+
+            <div className="bg-[#F6EFE2] border border-[#D4C2A6] rounded-3xl p-4 sm:p-5 space-y-4 shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="inline-flex p-1 rounded-2xl bg-[#EFE4D2] border border-[#D4C2A6]">
+                  {[
+                    { id: 'todos', label: 'Por bloques (1–500)' },
+                    { id: 'pendientes', label: 'Pendientes' },
+                    { id: 'superados', label: `Superados (${infoUsuarioSelector.superadosCount})` }
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setFiltroNiveles(tab.id)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer transition-colors ${
+                        filtroNiveles === tab.id
+                          ? 'bg-[#352319] text-[#F7F0E2]'
+                          : 'text-[#634F41] hover:text-[#2B1D14]'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold text-[#634F41]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-[#DCE6D5] border border-[#8CAE7C] inline-block" />
+                    Superado
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-[#7E492B] inline-block" />
+                    Siguiente / Marcado
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-3 h-3 rounded-sm bg-[#EFE4D2] border border-[#D4C2A6] inline-block" />
+                    Pendiente
+                  </span>
+                </div>
+              </div>
+
+              {filtroNiveles === 'todos' && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {Array.from({ length: 10 }, (_, idx) => {
+                    const desde = idx * 50 + 1;
+                    const hasta = desde + 49;
+                    const activo = bloqueNiveles === idx;
+                    return (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setBloqueNiveles(idx)}
+                        className={`px-2.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition-colors ${
+                          activo
+                            ? 'bg-[#7E492B] text-[#F7F0E2]'
+                            : 'bg-[#EFE4D2] text-[#4A3525] border border-[#D4C2A6] hover:bg-[#E5D7C1]'
+                        }`}
+                      >
+                        {desde}–{hasta}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {nivelesVisibles.length === 0 ? (
+                <p className="text-sm text-[#6F5949] text-center py-8">
+                  No hay niveles en esta vista todavía.
+                </p>
+              ) : (
+                <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2 pt-1">
+                  {nivelesVisibles.map((num) => {
+                    const esSuperado = infoUsuarioSelector.setSuperados.has(num);
+                    const esSiguiente = num === infoUsuarioSelector.nivelSiguientePendiente;
+
+                    let estiloCasilla =
+                      'bg-[#EFE4D2] text-[#2B1D14] border-[#D4C2A6] hover:border-[#8C5230] hover:bg-[#E8DAC3]';
+                    if (esSiguiente && !esSuperado) {
+                      estiloCasilla =
+                        'bg-[#7E492B] text-[#F7F0E2] border-[#65381F] ring-2 ring-[#C58C5E]/50';
+                    } else if (esSuperado) {
+                      estiloCasilla =
+                        'bg-[#DCE6D5] text-[#2B461F] border-[#9BB68D] hover:bg-[#CEE0C3]';
+                    }
+
+                    return (
+                      <button
+                        key={num}
+                        type="button"
+                        onClick={() =>
+                          lanzarPartidaDirecta(juegoSelectorMeta.id, { nivel: num })
+                        }
+                        className={`h-11 rounded-2xl border font-extrabold text-xs sm:text-sm flex items-center justify-center transition-all cursor-pointer shadow-2xs ${estiloCasilla}`}
+                      >
+                        {num}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        ) : juegoActivoMeta ? (
+          <div className="space-y-2">
+            {tienePistasSutiles && (
+              <div className="max-w-5xl mx-auto px-4 pt-4">
+                <div className="bg-[#F6EFE2] border border-[#D4C2A6] rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-2xs">
+                  <div className="flex items-center gap-2 text-xs text-[#5E493A]">
+                    <Lightbulb className="w-4 h-4 text-[#B45309] shrink-0" />
+                    <span className="font-bold">
+                      Pista sutil de razonamiento ({juegoActivoMeta.titulo} · Nv. {nivelEnCurso})
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {pistaVisible && (
+                      <button
+                        type="button"
+                        onClick={() => setIndicePista((prev) => prev + 1)}
+                        className="px-2.5 py-1 rounded-xl bg-[#EFE4D2] hover:bg-[#E5D7C1] border border-[#D4C2A6] text-[11px] font-bold text-[#4A3525] cursor-pointer"
+                      >
+                        Otra pista sutil
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setPistaVisible((prev) => !prev)}
+                      className="px-3 py-1 rounded-xl bg-[#EFE4D2] hover:bg-[#E5D7C1] border border-[#D4C2A6] text-xs font-extrabold text-[#7E492B] cursor-pointer"
+                    >
+                      {pistaVisible ? 'Ocultar pista' : 'Ver pista sutil'}
+                    </button>
+                  </div>
+                </div>
+
+                {pistaVisible && (
+                  <div className="mt-2 bg-[#F2E3C4] border border-[#D4B379] rounded-2xl px-4 py-3 text-xs sm:text-sm text-[#2B1D14] leading-relaxed">
+                    {obtenerPistaSutil(juegoActivo, nivelEnCurso, indicePista)}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {renderJuegoActivo()}
+          </div>
         ) : (
           <div className="max-w-5xl mx-auto px-4 py-10">
             <div className="text-center max-w-2xl mx-auto mb-8">
@@ -507,13 +825,17 @@ export default function App() {
                   {siguienteJuegoPendiente && (
                     <button
                       type="button"
-                      onClick={() => abrirJuego(siguienteJuegoPendiente.id)}
+                      onClick={() =>
+                        lanzarPartidaDirecta(siguienteJuegoPendiente.id, {
+                          nivel: mapaDetalle[siguienteJuegoPendiente.id]?.nivelSiguientePendiente || 1
+                        })
+                      }
                       className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#7E492B] hover:bg-[#65381F] text-[#F7F0E2] text-xs font-bold transition-colors cursor-pointer shadow-2xs"
                     >
                       <Play className="w-3.5 h-3.5" />
                       <span>
                         Continuar: {siguienteJuegoPendiente.titulo} (Nv.{' '}
-                        {mapaDetalle[siguienteJuegoPendiente.id]?.nivelActual || 1})
+                        {mapaDetalle[siguienteJuegoPendiente.id]?.nivelSiguientePendiente || 1})
                       </span>
                     </button>
                   )}
@@ -555,7 +877,7 @@ export default function App() {
 
                 <button
                   type="button"
-                  onClick={() => abrirJuego(juegoRetoDia.id, { esDiario: true })}
+                  onClick={() => lanzarPartidaDirecta(juegoRetoDia.id, { esDiario: true })}
                   className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#F5ECE0] text-[#543422] hover:bg-[#EADCC9] text-xs sm:text-sm font-extrabold transition-colors cursor-pointer shrink-0 shadow-2xs"
                 >
                   <Play className="w-4 h-4" />
@@ -635,7 +957,6 @@ export default function App() {
                     superados: 0,
                     nivelActual: 1,
                     nivelSiguientePendiente: 1,
-                    nivelSeleccionado: null,
                     totalNiveles: NIVELES_POR_JUEGO,
                     porcentaje: 0,
                     completado: false
@@ -644,7 +965,7 @@ export default function App() {
                   return (
                     <div
                       key={juego.id}
-                      onClick={() => abrirJuego(juego.id)}
+                      onClick={() => abrirSelectorDeJuego(juego.id)}
                       className="bg-[#F6EFE2] rounded-3xl border border-[#D4C2A6] hover:border-[#A87A54] hover:shadow-md p-5 flex flex-col justify-between transition-all cursor-pointer shadow-2xs"
                     >
                       <div>
@@ -670,13 +991,13 @@ export default function App() {
                           <span>
                             {prog.completado
                               ? '500/500 completados'
-                              : `Nivel ${prog.nivelActual}/${prog.totalNiveles} (${prog.superados} sup.)`}
+                              : `${prog.superados}/${prog.totalNiveles} superados · Sig. Nv. ${prog.nivelSiguientePendiente}`}
                           </span>
                           <span className={prog.completado ? 'text-[#4D7C5B]' : 'text-[#8C5230]'}>
                             {prog.porcentaje}%
                           </span>
                         </div>
-                        <div className="w-full h-1.5 bg-[#E3D6C0] rounded-full overflow-hidden mb-3">
+                        <div className="w-full h-1.5 bg-[#E3D6C0] rounded-full overflow-hidden mb-4">
                           <div
                             className={`h-full transition-all duration-300 rounded-full ${
                               prog.completado ? 'bg-[#4D7C5B]' : 'bg-[#A84D0B]'
@@ -685,43 +1006,13 @@ export default function App() {
                           />
                         </div>
 
-                        {/* Selector rápido de nivel (1-500) */}
-                        <div
-                          onClick={(e) => e.stopPropagation()}
-                          className="flex items-center justify-between gap-2 mb-3 text-[11px] font-bold text-[#634F41]"
-                        >
-                          <label htmlFor={`nivel-${juego.id}`} className="shrink-0">
-                            Ir a nivel:
-                          </label>
-                          <div className="flex items-center gap-1.5">
-                            <input
-                              id={`nivel-${juego.id}`}
-                              type="number"
-                              min={1}
-                              max={prog.totalNiveles}
-                              value={prog.nivelActual}
-                              onChange={(e) => cambiarNivelEnTarjeta(juego.id, e.target.value)}
-                              className="w-16 px-2 py-1 rounded-lg bg-[#EFE4D2] border border-[#D4C2A6] text-xs font-extrabold text-center text-[#2B1D14] focus:outline-none focus:border-[#8C5230]"
-                            />
-                            {prog.nivelSeleccionado &&
-                              prog.nivelSeleccionado !== prog.nivelSiguientePendiente && (
-                                <button
-                                  type="button"
-                                  onClick={() => cambiarNivelEnTarjeta(juego.id, prog.nivelSiguientePendiente)}
-                                  title="Volver al siguiente nivel pendiente"
-                                  className="px-1.5 py-1 rounded-lg bg-[#E5D7C1] hover:bg-[#D8C6AA] text-[10px] font-extrabold text-[#4A3525] cursor-pointer"
-                                >
-                                  Sig.
-                                </button>
-                              )}
-                          </div>
-                        </div>
-
                         <button
                           type="button"
                           className="w-full py-2.5 bg-[#352319] hover:bg-[#7E492B] text-[#F7F0E2] text-sm font-semibold rounded-xl transition-colors cursor-pointer"
                         >
-                          Jugar nivel {prog.nivelActual}
+                          {juego.id === 'codigo-cooperativo'
+                            ? 'Jugar duelo 2J'
+                            : 'Elegir nivel (1–500)'}
                         </button>
                       </div>
                     </div>
