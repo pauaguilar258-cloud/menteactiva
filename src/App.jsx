@@ -4,7 +4,7 @@ import {
   Search, Clock, FileQuestion, BrainCircuit, TrendingUp,
   KeyRound, GitCommitHorizontal, LayoutGrid, Scale, ListChecks,
   Users, Trophy, BarChart3, User, Play, RotateCcw, X, Flame,
-  Sparkles, CheckCircle2, NotebookPen
+  Sparkles, CheckCircle2, NotebookPen, Coffee
 } from 'lucide-react';
 import PalabraSecreta from './games/PalabraSecreta';
 import ConexionPalabras from './games/ConexionPalabras';
@@ -45,7 +45,7 @@ const CATALOGO_JUEGOS = [
     descripcion: 'Adivina el concepto oculto de 5 letras en 6 intentos usando pistas temáticas.',
     categoria: 'Vocabulario',
     icono: BookOpen,
-    color: 'bg-emerald-500'
+    color: 'bg-[#4D7C5B]'
   },
   {
     id: 'conexiones',
@@ -53,7 +53,7 @@ const CATALOGO_JUEGOS = [
     descripcion: 'Agrupa 16 conceptos en 4 categorías temáticas ocultas antes de quedarte sin fallos.',
     categoria: 'Asociación',
     icono: Layers,
-    color: 'bg-indigo-500'
+    color: 'bg-[#8C5A3C]'
   },
   {
     id: 'cifras',
@@ -61,7 +61,7 @@ const CATALOGO_JUEGOS = [
     descripcion: 'Alcanza el número objetivo combinando 6 cifras con operaciones matemáticas.',
     categoria: 'Matemáticas',
     icono: Calculator,
-    color: 'bg-sky-500'
+    color: 'bg-[#5B7B8C]'
   },
   {
     id: 'sudoku',
@@ -69,7 +69,7 @@ const CATALOGO_JUEGOS = [
     descripcion: 'Completa la cuadrícula del 1 al 9 sin repetir números en filas, columnas ni bloques.',
     categoria: 'Lógica',
     icono: Grid3X3,
-    color: 'bg-purple-500'
+    color: 'bg-[#7A5C7E]'
   },
   {
     id: 'panal',
@@ -77,7 +77,7 @@ const CATALOGO_JUEGOS = [
     descripcion: 'Forma todas las palabras posibles combinando 7 letras alrededor de una letra central.',
     categoria: 'Morfología',
     icono: Hexagon,
-    color: 'bg-amber-500'
+    color: 'bg-[#C2782D]'
   },
   {
     id: 'timeline',
@@ -85,7 +85,7 @@ const CATALOGO_JUEGOS = [
     descripcion: 'Ordena cronológicamente inventos, obras literarias y sucesos históricos.',
     categoria: 'Historia y Cultura',
     icono: Clock,
-    color: 'bg-orange-500'
+    color: 'bg-[#B85D3B]'
   },
   {
     id: 'sopa',
@@ -93,7 +93,7 @@ const CATALOGO_JUEGOS = [
     descripcion: 'Encuentra términos clave ocultos en la cuadrícula en todas las direcciones.',
     categoria: 'Atención',
     icono: Search,
-    color: 'bg-teal-500'
+    color: 'bg-[#4A7C76]'
   },
   {
     id: 'autodefinido',
@@ -101,7 +101,7 @@ const CATALOGO_JUEGOS = [
     descripcion: 'Resuelve el tablero cruzando definiciones rápidas de cultura general.',
     categoria: 'Léxico',
     icono: FileQuestion,
-    color: 'bg-rose-500'
+    color: 'bg-[#A64B56]'
   },
   {
     id: 'secuencias',
@@ -109,7 +109,7 @@ const CATALOGO_JUEGOS = [
     descripcion: 'Deduce patrones numéricos, potencias y series intercaladas para hallar el siguiente término.',
     categoria: 'Razonamiento',
     icono: TrendingUp,
-    color: 'bg-violet-500'
+    color: 'bg-[#6E5D8C]'
   },
   {
     id: 'criptograma',
@@ -117,7 +117,7 @@ const CATALOGO_JUEGOS = [
     descripcion: 'Descifra citas y mensajes ocultos deduciendo la clave de sustitución de cada letra.',
     categoria: 'Deducción',
     icono: KeyRound,
-    color: 'bg-yellow-600'
+    color: 'bg-[#A8792B]'
   },
   {
     id: 'escalera',
@@ -125,7 +125,7 @@ const CATALOGO_JUEGOS = [
     descripcion: 'Conecta la palabra inicial con la objetivo cambiando una sola letra en cada paso.',
     categoria: 'Ingeniería Léxica',
     icono: GitCommitHorizontal,
-    color: 'bg-cyan-600'
+    color: 'bg-[#467588]'
   },
   {
     id: 'nonograma',
@@ -133,7 +133,7 @@ const CATALOGO_JUEGOS = [
     descripcion: 'Reconstruye figuras en la cuadrícula a partir de las pistas numéricas de filas y columnas.',
     categoria: 'Deducción Espacial',
     icono: LayoutGrid,
-    color: 'bg-fuchsia-600'
+    color: 'bg-[#8F4F6E]'
   },
   {
     id: 'estimacion',
@@ -141,7 +141,7 @@ const CATALOGO_JUEGOS = [
     descripcion: 'Compara magnitudes, fechas y datos reales sin calculadora para encadenar rachas.',
     categoria: 'Sentido Cuantitativo',
     icono: Scale,
-    color: 'bg-lime-600'
+    color: 'bg-[#6A7D3B]'
   },
   {
     id: 'deduccion',
@@ -149,17 +149,24 @@ const CATALOGO_JUEGOS = [
     descripcion: 'Cruza pistas y condiciones lógicas para asignar el atributo exacto a cada elemento.',
     categoria: 'Lógica Proposicional',
     icono: ListChecks,
-    color: 'bg-indigo-600'
+    color: 'bg-[#7A583B]'
   },
   {
     id: 'codigo-cooperativo',
     titulo: 'Código Cooperativo',
-    descripcion: 'Modo 2 jugadores (offline y online): cada uno elige 4 cifras (1-9) y se marcan los aciertos en posición exacta.',
+    descripcion: 'Modo 2 jugadores (offline y online): cada uno elige 4 cifras (1-9) y gana quien adivine antes los 4 dígitos en verde.',
     categoria: 'Cooperativo 2J',
     icono: Users,
-    color: 'bg-rose-600'
+    color: 'bg-[#9E4747]'
   }
 ];
+
+function obtenerSaludoCozy() {
+  const hora = new Date().getHours();
+  if (hora >= 6 && hora < 13) return 'Buenos días · Cafecito y mente despejada';
+  if (hora >= 13 && hora < 20) return 'Buenas tardes · Un ratito tranquilo de puzles';
+  return 'Noche tranquila · Ideal para pensar sin prisas';
+}
 
 export default function App() {
   const [juegoActivo, setJuegoActivo] = useState(null);
@@ -206,6 +213,7 @@ export default function App() {
     return listaConNiveles.find((j) => j.id === retoInfo.juego.id) || retoInfo.juego;
   }, [retoInfo, listaConNiveles]);
   const retoCompletadoHoy = Boolean(resumen.retoDiarioCompletadoHoy);
+  const saludoCozy = useMemo(() => obtenerSaludoCozy(), []);
 
   useEffect(() => {
     const onNivelCompletado = (e) => {
@@ -325,23 +333,23 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-4 min-h-16 py-2 flex items-center justify-between gap-2">
+    <div className="min-h-screen bg-[#F7F1E7] text-[#2C1E16]">
+      <header className="bg-[#FFFDF9]/95 backdrop-blur-xs border-b border-[#E5D8C5] sticky top-0 z-10">
+        <div className="max-w-5xl mx-auto px-4 min-h-16 py-2.5 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={irAPortada}
-            className="flex items-center gap-2.5 cursor-pointer min-w-0"
+            className="flex items-center gap-2.5 cursor-pointer min-w-0 group"
           >
-            <div className="bg-indigo-600 p-2 rounded-xl text-white shrink-0">
+            <div className="bg-[#8C5230] group-hover:bg-[#734124] transition-colors p-2 rounded-2xl text-[#FFFDF9] shadow-2xs shrink-0">
               <BrainCircuit className="w-5 h-5 sm:w-6 sm:h-6" />
             </div>
             <div className="text-left min-w-0">
-              <h1 className="font-extrabold text-base sm:text-xl tracking-tight text-slate-900 leading-tight">
+              <h1 className="font-extrabold text-base sm:text-xl tracking-tight text-[#2C1E16] leading-tight">
                 El hiper foco de Nes
               </h1>
-              <span className="block text-[11px] sm:text-xs text-slate-500 font-medium whitespace-nowrap">
-                Juegos diarios para aprender
+              <span className="block text-[11px] sm:text-xs text-[#7A6454] font-medium whitespace-nowrap">
+                Rincón diario de puzles y calma
               </span>
             </div>
           </button>
@@ -350,7 +358,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setBlocAbierto(true)}
-              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-[#F3E8D8] text-[#6B3E23] hover:bg-[#EAD9C1] border border-[#DFCCA8] transition-colors cursor-pointer"
             >
               <NotebookPen className="w-4 h-4" />
               <span>Notas</span>
@@ -365,9 +373,9 @@ export default function App() {
                 setVerAdmin(false);
                 setVerRanking(true);
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-50/70 text-amber-900 hover:bg-amber-100 border border-amber-200 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-[#FDF4E3] text-[#8A4B14] hover:bg-[#FAE9C8] border border-[#E8CFA1] transition-colors cursor-pointer"
             >
-              <Trophy className="w-4 h-4 text-amber-600" />
+              <Trophy className="w-4 h-4 text-[#B45309]" />
               <span>Ranking</span>
             </button>
 
@@ -380,14 +388,14 @@ export default function App() {
                 setVerAdmin(false);
                 setVerEstadisticas(true);
               }}
-              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-xl bg-[#EFE6D8] text-[#3B281E] hover:bg-[#E4D7C3] border border-[#D8C7AE] transition-colors cursor-pointer"
             >
-              <BarChart3 className="w-4 h-4" />
+              <BarChart3 className="w-4 h-4 text-[#8C5230]" />
               <span>Estadísticas</span>
             </button>
 
-            <span className="hidden sm:inline-block text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
-              {listaConNiveles.length} Juegos · {NIVELES_POR_JUEGO} niveles c/u
+            <span className="hidden sm:inline-block text-xs font-bold px-3 py-1 rounded-full bg-[#EAF2E6] text-[#3B5E2B] border border-[#CFE0C6]">
+              {listaConNiveles.length} Juegos · {NIVELES_POR_JUEGO} niveles
             </span>
           </div>
         </div>
@@ -450,33 +458,37 @@ export default function App() {
         ) : (
           <div className="max-w-5xl mx-auto px-4 py-10">
             <div className="text-center max-w-2xl mx-auto mb-8">
-              <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 mb-3">
-                Entrena tu mente jugando
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FFFDF9] border border-[#E5D8C5] text-xs font-bold text-[#7A583B] mb-3 shadow-2xs">
+                <Coffee className="w-3.5 h-3.5 text-[#B45309]" />
+                <span>{saludoCozy}</span>
+              </div>
+              <h2 className="text-3xl sm:text-4xl font-extrabold text-[#2C1E16] mb-3 tracking-tight">
+                Entrena tu mente a tu ritmo
               </h2>
-              <p className="text-slate-600 text-base sm:text-lg">
-                500 niveles por juego más un reto diario independiente para entrenar cada día.
+              <p className="text-[#6B5647] text-base sm:text-lg">
+                500 niveles por juego y un reto diario independiente para disfrutar cada día con calma.
               </p>
             </div>
 
             {/* Barra de progreso global, racha y acceso rápido a continuar */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 mb-5 shadow-2xs">
+            <div className="bg-[#FFFDF9] border border-[#E5D8C5] rounded-3xl p-4 sm:p-5 mb-5 shadow-2xs">
               <div className="flex flex-wrap items-center justify-between gap-3 mb-2.5">
-                <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-slate-800">
-                  <User className="w-4 h-4 text-indigo-600" />
+                <div className="flex flex-wrap items-center gap-2 text-sm font-bold text-[#2C1E16]">
+                  <User className="w-4 h-4 text-[#8C5230]" />
                   <span>{resumen.usuario}</span>
-                  <span className="text-slate-400">·</span>
-                  <span className="text-slate-600 font-semibold">
+                  <span className="text-[#C8B7A2]">·</span>
+                  <span className="text-[#6B5647] font-semibold">
                     {resumen.juegosCompletados} de {resumen.totalActividades} juegos al 100%
                   </span>
-                  <span className="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-                    <Flame className="w-3.5 h-3.5 text-amber-500" />
+                  <span className="inline-flex items-center gap-1 text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-[#FDF2DF] text-[#9A4A10] border border-[#EAD0A6]">
+                    <Flame className="w-3.5 h-3.5 text-[#D97706]" />
                     Racha: {resumen.rachaActual} {resumen.rachaActual === 1 ? 'día' : 'días'}
                     {resumen.mejorRacha > 0 ? ` · Récord: ${resumen.mejorRacha}d` : ''}
                   </span>
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <span className="text-sm font-black text-indigo-600">
+                  <span className="text-sm font-extrabold text-[#8C5230]">
                     {resumen.porcentaje}% ({resumen.nivelesSuperados}/{resumen.nivelesTotales} niveles)
                   </span>
 
@@ -484,7 +496,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => abrirJuego(siguienteJuegoPendiente.id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#8C5230] hover:bg-[#714023] text-[#FFFDF9] text-xs font-bold transition-colors cursor-pointer shadow-2xs"
                     >
                       <Play className="w-3.5 h-3.5" />
                       <span>
@@ -496,34 +508,34 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+              <div className="w-full h-3 bg-[#EFE6D8] rounded-full overflow-hidden border border-[#E2D4C0]">
                 <div
-                  className="h-full bg-indigo-600 transition-all duration-300 rounded-full"
+                  className="h-full bg-gradient-to-r from-[#B45309] to-[#7A8F4A] transition-all duration-300 rounded-full"
                   style={{ width: `${resumen.porcentaje}%` }}
                 />
               </div>
             </div>
 
-            {/* Tarjeta de Reto del Día (independiente de los 500 niveles) */}
+            {/* Tarjeta de Reto del Día en tono tostado cálido */}
             {juegoRetoDia && (
-              <div className="bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-2xl p-4 sm:p-5 mb-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="bg-gradient-to-r from-[#7C4727] to-[#5E3823] text-[#FFFDF9] rounded-3xl p-4 sm:p-5 mb-6 shadow-sm border border-[#6C3D20] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start sm:items-center gap-3.5">
-                  <div className="w-11 h-11 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-                    <Sparkles className="w-6 h-6 text-amber-300" />
+                  <div className="w-11 h-11 rounded-2xl bg-[#FFFDF9]/15 flex items-center justify-center shrink-0 border border-[#FFFDF9]/20">
+                    <Sparkles className="w-6 h-6 text-[#FCD34D]" />
                   </div>
                   <div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-100 mb-0.5">
-                      <span>Juego diario · {retoInfo.fecha} · Desafío #{retoInfo.nivelDiario}</span>
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#F3DEC2] mb-0.5">
+                      <span>Reto del día · {retoInfo.fecha} · Desafío #{retoInfo.nivelDiario}</span>
                       {retoCompletadoHoy && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 normal-case tracking-normal">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#4D7C5B]/45 text-[#E8F5E9] border border-[#A7D7B4]/40 normal-case tracking-normal">
                           <CheckCircle2 className="w-3 h-3" /> Completado hoy
                         </span>
                       )}
                     </div>
-                    <h3 className="text-lg font-extrabold leading-snug">
+                    <h3 className="text-lg font-extrabold leading-snug text-[#FFFDF9]">
                       {juegoRetoDia.titulo}
                     </h3>
-                    <p className="text-xs sm:text-sm text-indigo-100">
+                    <p className="text-xs sm:text-sm text-[#EAD6BC]">
                       {juegoRetoDia.descripcion}
                     </p>
                   </div>
@@ -532,7 +544,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => abrirJuego(juegoRetoDia.id, { esDiario: true })}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 text-xs sm:text-sm font-extrabold transition-colors cursor-pointer shrink-0"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#FFFDF9] text-[#5E3823] hover:bg-[#FAF1E4] text-xs sm:text-sm font-extrabold transition-colors cursor-pointer shrink-0 shadow-2xs"
                 >
                   <Play className="w-4 h-4" />
                   <span>{retoCompletadoHoy ? 'Jugar diario de nuevo' : 'Jugar diario'}</span>
@@ -543,20 +555,20 @@ export default function App() {
             {/* Buscador y filtros por categoría */}
             <div className="mb-7 space-y-3">
               <div className="relative max-w-md">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#8C7462] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={busqueda}
                   onChange={(e) => setBusqueda(e.target.value)}
                   placeholder="Buscar juego por nombre o tema..."
-                  className="w-full pl-9 pr-9 py-2 rounded-xl bg-white border border-slate-200 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-500"
+                  className="w-full pl-9 pr-9 py-2.5 rounded-2xl bg-[#FFFDF9] border border-[#E5D8C5] text-sm text-[#2C1E16] placeholder:text-[#9A8575] focus:outline-none focus:border-[#9A5B34] shadow-2xs"
                 />
                 {busqueda && (
                   <button
                     type="button"
                     onClick={() => setBusqueda('')}
                     aria-label="Limpiar búsqueda"
-                    className="text-slate-400 hover:text-slate-600 absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
+                    className="text-[#8C7462] hover:text-[#2C1E16] absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -571,10 +583,10 @@ export default function App() {
                       key={cat}
                       type="button"
                       onClick={() => setFiltroCategoria(cat)}
-                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                         activa
-                          ? 'bg-slate-900 text-white'
-                          : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300 hover:text-slate-900'
+                          ? 'bg-[#3B281E] text-[#FFFDF9] shadow-2xs'
+                          : 'bg-[#FFFDF9] text-[#6B5647] border border-[#E5D8C5] hover:border-[#CBB69B] hover:text-[#2C1E16]'
                       }`}
                     >
                       {cat}
@@ -585,11 +597,11 @@ export default function App() {
             </div>
 
             {juegosFiltrados.length === 0 ? (
-              <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center">
-                <p className="text-slate-700 font-bold mb-2">
+              <div className="bg-[#FFFDF9] border border-[#E5D8C5] rounded-3xl p-8 text-center">
+                <p className="text-[#2C1E16] font-bold mb-2">
                   No hay juegos que coincidan con ese filtro.
                 </p>
-                <p className="text-sm text-slate-500 mb-4">
+                <p className="text-sm text-[#6B5647] mb-4">
                   Prueba a limpiar el buscador o volver a mostrar todas las categorías.
                 </p>
                 <button
@@ -598,7 +610,7 @@ export default function App() {
                     setFiltroCategoria('Todos');
                     setBusqueda('');
                   }}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#8C5230] hover:bg-[#714023] text-[#FFFDF9] text-xs font-bold cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" /> Restablecer filtros
                 </button>
@@ -619,41 +631,41 @@ export default function App() {
                     <div
                       key={juego.id}
                       onClick={() => abrirJuego(juego.id)}
-                      className="bg-white rounded-2xl border border-slate-200 hover:border-indigo-400 hover:shadow-md p-5 flex flex-col justify-between transition-all cursor-pointer"
+                      className="bg-[#FFFDF9] rounded-3xl border border-[#E5D8C5] hover:border-[#B88963] hover:shadow-md p-5 flex flex-col justify-between transition-all cursor-pointer shadow-2xs"
                     >
                       <div>
                         <div className="flex items-center justify-between mb-4">
-                          <div className={`${juego.color} p-3 rounded-xl text-white shadow-sm`}>
+                          <div className={`${juego.color} p-3 rounded-2xl text-[#FFFDF9] shadow-2xs`}>
                             <Icono className="w-6 h-6" />
                           </div>
-                          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#F4ECE0] text-[#6E5848] border border-[#E7D9C5]">
                             {juego.categoria}
                           </span>
                         </div>
 
-                        <h3 className="font-bold text-lg text-slate-900 mb-1.5">
+                        <h3 className="font-bold text-lg text-[#2C1E16] mb-1.5">
                           {juego.titulo}
                         </h3>
-                        <p className="text-sm text-slate-600 leading-relaxed mb-4">
+                        <p className="text-sm text-[#6B5647] leading-relaxed mb-4">
                           {juego.descripcion}
                         </p>
                       </div>
 
                       <div>
-                        <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 mb-1">
+                        <div className="flex items-center justify-between text-[11px] font-bold text-[#7A6454] mb-1">
                           <span>
                             {prog.completado
                               ? '500/500 completados'
                               : `Nivel ${prog.nivelActual}/${prog.totalNiveles} (${prog.superados} sup.)`}
                           </span>
-                          <span className={prog.completado ? 'text-emerald-600' : 'text-indigo-600'}>
+                          <span className={prog.completado ? 'text-[#4D7C5B]' : 'text-[#9A5B34]'}>
                             {prog.porcentaje}%
                           </span>
                         </div>
-                        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-4">
+                        <div className="w-full h-1.5 bg-[#EFE6D8] rounded-full overflow-hidden mb-4">
                           <div
                             className={`h-full transition-all duration-300 rounded-full ${
-                              prog.completado ? 'bg-emerald-500' : 'bg-indigo-500'
+                              prog.completado ? 'bg-[#4D7C5B]' : 'bg-[#B45309]'
                             }`}
                             style={{ width: `${prog.porcentaje}%` }}
                           />
@@ -661,7 +673,7 @@ export default function App() {
 
                         <button
                           type="button"
-                          className="w-full py-2.5 bg-slate-900 hover:bg-indigo-600 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer"
+                          className="w-full py-2.5 bg-[#3B281E] hover:bg-[#8C5230] text-[#FFFDF9] text-sm font-semibold rounded-xl transition-colors cursor-pointer"
                         >
                           Jugar nivel {prog.nivelActual}
                         </button>
@@ -674,6 +686,10 @@ export default function App() {
           </div>
         )}
       </main>
+
+      <footer className="max-w-5xl mx-auto px-4 py-6 text-center text-xs text-[#8A7362]">
+        El hiper foco de Nes · Espacio tranquilo para jugar y aprender cada día
+      </footer>
 
       <BlocNotas abierto={blocAbierto} alCerrar={() => setBlocAbierto(false)} />
     </div>
