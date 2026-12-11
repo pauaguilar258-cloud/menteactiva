@@ -326,6 +326,7 @@ export default function Habitacion3D({
   const sueloMeshRef = useRef(null);
   const grupoMueblesRef = useRef(null);
   const anilloSeleccionRef = useRef(null);
+  const meshesPorIdRef = useRef({});
 
   const vistaRef = useRef(camaraVista);
   vistaRef.current = camaraVista;
@@ -446,54 +447,37 @@ export default function Habitacion3D({
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
-    let arrastrando = false;
+    const planoSuelo = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const puntoInterseccion = new THREE.Vector3();
+
+    let modoArrastre = null; // 'camara' | 'mueble' | null
+    let muebleArrastradoId = null;
     let seArrastro = false;
     let prevX = 0;
     let prevY = 0;
+    let ultimaCoordsMueble = null;
 
-    const onPointerDown = (e) => {
-      if (!propsRef.current.puedeAgarrarCamara && e.button !== 1) {
-        arrastrando = false;
-        seArrastro = false;
-        return;
-      }
-      arrastrando = true;
-      seArrastro = false;
-      prevX = e.clientX;
-      prevY = e.clientY;
-    };
-
-    const onPointerMove = (e) => {
-      if (!arrastrando) return;
-      const dx = e.clientX - prevX;
-      const dy = e.clientY - prevY;
-      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
-        seArrastro = true;
-      }
-      prevX = e.clientX;
-      prevY = e.clientY;
-
-      const actual = vistaRef.current;
-      const nuevoAzimuth = actual.azimuth - dx * 0.008;
-      const nuevoPolar = Math.max(0.35, Math.min(1.32, actual.polar - dy * 0.007));
-      propsRef.current.onActualizarCamara?.({
-        azimuth: nuevoAzimuth,
-        polar: nuevoPolar,
-        distance: actual.distance
-      });
-    };
-
-    const onPointerUp = (e) => {
-      const huboArrastre = arrastrando && seArrastro;
-      arrastrando = false;
-      seArrastro = false;
-      if (huboArrastre) return;
-
+    const actualizarPointer = (e) => {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    };
+
+    const onPointerDown = (e) => {
+      actualizarPointer(e);
       raycaster.setFromCamera(pointer, camera);
 
+      // Si está activado agarrar cámara o es clic central, siempre gira la cámara
+      if (propsRef.current.puedeAgarrarCamara || e.button === 1) {
+        modoArrastre = 'camara';
+        muebleArrastradoId = null;
+        seArrastro = false;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        return;
+      }
+
+      // Comprobar si se pulsó encima de algún mueble
       const hitsMuebles = raycaster.intersectObjects(grupoMuebles.children, true);
       if (hitsMuebles.length > 0) {
         let obj = hitsMuebles[0].object;
@@ -501,20 +485,79 @@ export default function Habitacion3D({
           obj = obj.parent;
         }
         if (obj?.userData?.muebleId) {
-          propsRef.current.onSeleccionarMueble?.(obj.userData.muebleId);
+          modoArrastre = 'mueble';
+          muebleArrastradoId = obj.userData.muebleId;
+          seArrastro = false;
+          ultimaCoordsMueble = null;
+          propsRef.current.onSeleccionarMueble?.(muebleArrastradoId);
           return;
         }
       }
 
-      const selId = propsRef.current.muebleSeleccionadoId;
-      if (selId && sueloMeshRef.current) {
-        const hitsSuelo = raycaster.intersectObject(sueloMeshRef.current);
-        if (hitsSuelo.length > 0) {
-          const punto = hitsSuelo[0].point;
-          const coords = mundoAPct(punto.x, punto.z);
-          propsRef.current.onMoverMueble?.(selId, coords);
+      modoArrastre = null;
+      muebleArrastradoId = null;
+      seArrastro = false;
+    };
+
+    const onPointerMove = (e) => {
+      if (!modoArrastre) return;
+
+      if (modoArrastre === 'camara') {
+        const dx = e.clientX - prevX;
+        const dy = e.clientY - prevY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+          seArrastro = true;
+        }
+        prevX = e.clientX;
+        prevY = e.clientY;
+
+        const actual = vistaRef.current;
+        const nuevoAzimuth = actual.azimuth - dx * 0.008;
+        const nuevoPolar = Math.max(0.35, Math.min(1.32, actual.polar - dy * 0.007));
+        propsRef.current.onActualizarCamara?.({
+          azimuth: nuevoAzimuth,
+          polar: nuevoPolar,
+          distance: actual.distance
+        });
+        return;
+      }
+
+      if (modoArrastre === 'mueble' && muebleArrastradoId) {
+        seArrastro = true;
+        actualizarPointer(e);
+        raycaster.setFromCamera(pointer, camera);
+
+        if (raycaster.ray.intersectPlane(planoSuelo, puntoInterseccion)) {
+          const xClamped = Math.max(-4.3, Math.min(4.3, puntoInterseccion.x));
+          const zClamped = Math.max(-4.3, Math.min(4.3, puntoInterseccion.z));
+
+          const malla = meshesPorIdRef.current[muebleArrastradoId];
+          if (malla) {
+            malla.position.set(xClamped, 0.08, zClamped);
+          }
+          if (anilloSeleccionRef.current) {
+            anilloSeleccionRef.current.visible = true;
+            anilloSeleccionRef.current.position.set(xClamped, 0.03, zClamped);
+          }
+          ultimaCoordsMueble = mundoAPct(xClamped, zClamped);
         }
       }
+    };
+
+    const onPointerUp = () => {
+      if (modoArrastre === 'mueble' && muebleArrastradoId) {
+        const malla = meshesPorIdRef.current[muebleArrastradoId];
+        if (malla) {
+          malla.position.y = 0;
+        }
+        if (seArrastro && ultimaCoordsMueble) {
+          propsRef.current.onMoverMueble?.(muebleArrastradoId, ultimaCoordsMueble);
+        }
+      }
+      modoArrastre = null;
+      muebleArrastradoId = null;
+      seArrastro = false;
+      ultimaCoordsMueble = null;
     };
 
     const onWheel = (e) => {
@@ -577,6 +620,7 @@ export default function Habitacion3D({
     while (grupo.children.length > 0) {
       grupo.remove(grupo.children[0]);
     }
+    meshesPorIdRef.current = {};
 
     let posSeleccionada = null;
 
@@ -586,6 +630,7 @@ export default function Habitacion3D({
       modelo.position.set(x, 0, z);
       modelo.userData.muebleId = id;
       grupo.add(modelo);
+      meshesPorIdRef.current[id] = modelo;
 
       if (id === muebleSeleccionadoId) {
         posSeleccionada = { x, z };
@@ -605,7 +650,7 @@ export default function Habitacion3D({
   return (
     <div
       ref={contenedorRef}
-      className={`w-full h-full ${
+      className={`w-full h-full touch-none ${
         puedeAgarrarCamara ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
       }`}
     />

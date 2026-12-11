@@ -214,9 +214,7 @@ export default function ZonaPersonal({
               <p className={`text-xs sm:text-sm font-bold ${mutedClass}`}>
                 {agarrarCamara
                   ? 'Agarrar cámara activado: arrastra para girar alrededor de la habitación.'
-                  : muebleSeleccionadoId
-                    ? 'Objeto seleccionado: haz clic en cualquier punto del suelo para moverlo.'
-                    : 'Haz clic en un objeto para moverlo, o activa "Agarrar cámara" para girar la vista.'}
+                  : 'Mantén pulsado y arrastra cualquier objeto para moverlo con el ratón y soltarlo donde quieras.'}
               </p>
 
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -308,7 +306,9 @@ export default function ZonaPersonal({
               }}
             >
               <div className="absolute top-3 left-3 z-20 pointer-events-none px-3 py-1 rounded-full bg-[#2B1D14]/80 text-[#F7EFE2] text-[11px] font-extrabold tracking-wide border border-[#F7EFE2]/20">
-                {agarrarCamara ? 'CÁMARA DESBLOQUEADA (ARRASTRA PARA GIRAR)' : 'MODO MUEBLES (CLIC PARA SELECCIONAR Y MOVER)'}
+                {agarrarCamara
+                  ? 'CÁMARA DESBLOQUEADA (ARRASTRA PARA GIRAR)'
+                  : 'ARRASTRA UN OBJETO PARA MOVERLO CON EL RATÓN'}
               </div>
 
               <Habitacion3D
