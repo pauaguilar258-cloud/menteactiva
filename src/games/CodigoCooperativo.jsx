@@ -282,8 +282,7 @@ export default function CodigoCooperativo({
           resuelto_j1: false,
           resuelto_j2: false,
           fase: 'configurar',
-          historial: [],
-          actualizado_en: new Date().toISOString()
+          historial: []
         })
         .select('*')
         .single();
@@ -340,8 +339,7 @@ export default function CodigoCooperativo({
           .update({
             nombre_j2: nombreLimpio,
             secreto_j2: digits.join(''),
-            fase: 'jugando',
-            actualizado_en: new Date().toISOString()
+            fase: 'jugando'
           })
           .eq('codigo_sala', codigo)
           .select('*')
@@ -380,8 +378,7 @@ export default function CodigoCooperativo({
         .update({
           nombre_j2: miNombreOnline.trim() || salaData.nombre_j2 || 'Jugador 2',
           secreto_j2: digits.join(''),
-          fase: 'jugando',
-          actualizado_en: new Date().toISOString()
+          fase: 'jugando'
         })
         .eq('codigo_sala', salaData.codigo_sala)
         .select('*')
@@ -455,8 +452,7 @@ export default function CodigoCooperativo({
           resuelto_j1: ganadorJ1,
           resuelto_j2: ganadorJ2,
           turno_pregunta_de: siguienteTurno,
-          fase: aciertoTotal ? 'completado' : 'jugando',
-          actualizado_en: new Date().toISOString()
+          fase: aciertoTotal ? 'completado' : 'jugando'
         })
         .eq('codigo_sala', salaData.codigo_sala)
         .select('*')
@@ -490,8 +486,7 @@ export default function CodigoCooperativo({
           resuelto_j1: false,
           resuelto_j2: false,
           fase: 'configurar',
-          historial: [],
-          actualizado_en: new Date().toISOString()
+          historial: []
         })
         .eq('codigo_sala', salaData.codigo_sala)
         .select('*')
