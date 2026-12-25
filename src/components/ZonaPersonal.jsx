@@ -11,17 +11,11 @@ import {
 import MuebleArte, { GranoCafeIcon } from './MuebleArte';
 import Habitacion3D, { OBJETOS_PARED_ID, VISTA_INICIAL } from './Habitacion3D';
 import LimiteErrores from './LimiteErrores';
-import { useMiniaturas3D } from './miniaturas3D';
 
 const USUARIO_PRUEBA_GRANOS = 'Paupito_';
 
 function alturaInicialObjeto(id) {
   return OBJETOS_PARED_ID.has(id) ? 1.2 : 0;
-}
-
-function FotoMueble({ id, foto, className }) {
-  if (!foto) return <MuebleArte id={id} className={`${className} p-4`} />;
-  return <img src={foto} alt="" className={`${className} object-contain`} />;
 }
 
 function BotonSala({ icono: Icono, etiqueta, onClick, children }) {
@@ -48,7 +42,6 @@ export default function ZonaPersonal({
   const [categoriaTienda, setCategoriaTienda] = useState('Todos');
   const [muebleSeleccionadoId, setMuebleSeleccionadoId] = useState(null);
   const [camaraVista, setCamaraVista] = useState(VISTA_INICIAL);
-  const miniaturas = useMiniaturas3D();
   const [mensaje, setMensaje] = useState('');
 
   const esVela = ambienteId === 'vela';
@@ -332,7 +325,7 @@ export default function ZonaPersonal({
                     key={mueble.id}
                     className={`rounded-2xl border p-3 flex flex-col items-center text-center gap-2 ${subCardClass}`}
                   >
-                    <FotoMueble id={mueble.id} foto={miniaturas[mueble.id]} className="w-24 h-24" />
+                    <MuebleArte id={mueble.id} className="w-24 h-24" />
                     <p className={`text-xs font-bold ${titleClass}`}>{mueble.nombre}</p>
                     <button
                       type="button"
@@ -393,7 +386,7 @@ export default function ZonaPersonal({
                     </div>
 
                     <div className={`rounded-2xl border p-2 mb-3 flex items-center justify-center ${subCardClass}`}>
-                      <FotoMueble id={mueble.id} foto={miniaturas[mueble.id]} className="w-40 h-40" />
+                      <MuebleArte id={mueble.id} className="w-40 h-40" />
                     </div>
 
                     <h3 className={`text-base font-bold ${titleClass}`}>{mueble.nombre}</h3>

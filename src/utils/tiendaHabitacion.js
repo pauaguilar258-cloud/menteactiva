@@ -36,7 +36,7 @@ export const CATALOGO_MUEBLES = [
     precio: 45,
     x: 72,
     y: 34,
-    descripcion: 'Pequeño bonsái en maceta de barro ideal para momentos de concentración.'
+    descripcion: 'Pequeño bonsái en maceta de cerámica azul, ideal para momentos de concentración.'
   },
   {
     id: 'mesita-cafe',
@@ -90,7 +90,7 @@ export const CATALOGO_MUEBLES = [
     precio: 55,
     x: 36,
     y: 44,
-    descripcion: 'Silla de madera cómoda para leer tranquilamente entre partidas.'
+    descripcion: 'Butaca mostaza con cojín para leer tranquilamente entre partidas.'
   },
   {
     id: 'sofa-mullido',
@@ -225,7 +225,7 @@ export const CATALOGO_MUEBLES = [
     precio: 75,
     x: 32,
     y: 48,
-    descripcion: 'Pequeño acuario con agua azulada y un pez nadando tranquilo.'
+    descripcion: 'Pequeño acuario con plantas y dos peces nadando tranquilos.'
   },
   {
     id: 'baul-tesoros',

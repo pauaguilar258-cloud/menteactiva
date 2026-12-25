@@ -1,15 +1,12 @@
-import { useEffect, useState } from 'react';
 import * as THREE from 'three';
 import { CATALOGO_MUEBLES } from '../utils/tiendaHabitacion';
 import { crearMueble3D, liberarMueble3D } from './muebles3D';
 
-const LADO = 220;
-let pendiente = null;
+const LADO = 360;
 
-const respirar = () => new Promise((resolver) => setTimeout(resolver));
-
-// Fotografía cada objeto en 3D una sola vez, para que la tienda enseñe lo mismo que habrá en la sala.
-async function fotografiar() {
+// Hace las fotos de public/muebles/<id>.webp a partir de los modelos 3D. La web no lo usa: si cambias un
+// modelo o añades un objeto, ejecútalo desde la consola con `npm run dev` y guarda ahí el resultado.
+export function fotografiar() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setSize(LADO, LADO, false);
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -27,29 +24,14 @@ async function fotografiar() {
     const modelo = crearMueble3D(id);
     escena.add(modelo);
     const esfera = new THREE.Box3().setFromObject(modelo).getBoundingSphere(new THREE.Sphere());
-    camara.position.copy(esfera.center).addScaledVector(direccion, esfera.radius / Math.sin(THREE.MathUtils.degToRad(12)) * 0.92);
+    camara.position.copy(esfera.center).addScaledVector(direccion, esfera.radius / Math.sin(THREE.MathUtils.degToRad(12)) * 0.97);
     camara.lookAt(esfera.center);
     renderer.render(escena, camara);
-    fotos[id] = renderer.domElement.toDataURL('image/png');
+    fotos[id] = renderer.domElement.toDataURL('image/webp', 0.88);
     escena.remove(modelo);
     liberarMueble3D(modelo);
-    await respirar();
   }
   renderer.dispose();
   renderer.forceContextLoss();
-  return fotos;
-}
-
-// Mientras se preparan, o si no hay 3D, devuelve un objeto vacío y se usa el dibujo plano.
-export function useMiniaturas3D() {
-  const [fotos, setFotos] = useState({});
-  useEffect(() => {
-    let montado = true;
-    pendiente ??= fotografiar().catch(() => ({}));
-    pendiente.then((listas) => montado && setFotos(listas));
-    return () => {
-      montado = false;
-    };
-  }, []);
   return fotos;
 }
