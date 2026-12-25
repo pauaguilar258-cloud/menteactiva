@@ -811,6 +811,81 @@ const MODELOS = {
     ];
   },
 
+  // Piano de pared mirando hacia +z, con su banqueta delante
+  'piano-pared': () => {
+    const madera = mat(C.madera, { roughness: 0.5 });
+    const oscura = mat(C.maderaOscura, { roughness: 0.5 });
+    const TECLAS = 28;
+    const paso = 1.26 / TECLAS;
+    const xTecla = (i) => -0.63 + (i + 0.5) * paso;
+    const blancas = Array.from({ length: TECLAS }, (_, i) =>
+      caja(paso - 0.005, 0.03, 0.2, brillante(C.crema), [xTecla(i), 0.7, 0.05], undefined, 0.005)
+    );
+    // Las negras van en grupos de dos y de tres, como en un teclado de verdad
+    const negras = Array.from({ length: TECLAS - 1 }, (_, i) => i)
+      .filter((i) => ![2, 6].includes(i % 7))
+      .map((i) => caja(paso * 0.55, 0.03, 0.12, brillante(C.carbon), [xTecla(i) + paso / 2, 0.727, 0.01], undefined, 0.005));
+    const partitura = matPintado('partitura', 256, 168, (c, w, h) => {
+      c.fillStyle = '#fffaf0';
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = 'rgba(74,50,35,.18)';
+      c.fillRect(w / 2 - 1, 0, 2, h);
+      c.fillStyle = '#4a3223';
+      [0, 1].forEach((hoja) => {
+        for (let grupo = 0; grupo < 3; grupo += 1) {
+          const x = 14 + hoja * 128;
+          const y = 22 + grupo * 46;
+          for (let linea = 0; linea < 5; linea += 1) c.fillRect(x, y + linea * 6, 100, 1);
+          for (let nota = 0; nota < 6; nota += 1) {
+            const alto = ((nota * 5 + grupo * 3 + hoja * 2) % 5) * 5;
+            c.beginPath();
+            c.ellipse(x + 12 + nota * 16, y + 22 - alto, 4, 3, -0.3, 0, TAU);
+            c.fill();
+            c.fillRect(x + 15 + nota * 16, y + 6 - alto, 1.5, 16);
+          }
+        }
+      });
+    });
+    return [
+      // Mueble
+      caja(1.44, 1.12, 0.3, madera, [0, 0.6, -0.32]),
+      caja(1.54, 0.05, 0.38, oscura, [0, 1.18, -0.31], undefined, 0.02),
+      caja(1.44, 0.08, 0.36, oscura, [0, 0.04, -0.31]),
+      caja(1.2, 0.4, 0.02, oscura, [0, 0.36, -0.165], undefined, 0.01),
+      caja(1.12, 0.32, 0.02, madera, [0, 0.36, -0.158], undefined, 0.01),
+      // Teclado
+      caja(1.44, 0.09, 0.4, madera, [0, 0.635, 0]),
+      ...[-1, 1].map((l) => caja(0.09, 0.17, 0.4, madera, [l * 0.675, 0.71, 0], undefined, 0.035)),
+      ...[-1, 1].map((l) => torno([[0, 0], [0.05, 0], [0.032, 0.08], [0.045, 0.3], [0.03, 0.46], [0.05, 0.6], [0, 0.6]], oscura, [l * 0.65, 0, 0.13], 18)),
+      caja(1.26, 0.02, 0.02, tela(C.terracota), [0, 0.722, -0.06], undefined, 0.005),
+      ...blancas,
+      ...negras,
+      // Atril y partitura
+      caja(0.7, 0.03, 0.07, oscura, [0, 0.85, -0.14], undefined, 0.01),
+      pieza(new THREE.PlaneGeometry(0.4, 0.26), partitura, [0, 0.995, -0.135], [-0.12, 0, 0]),
+      // Pedales
+      ...[-0.09, 0, 0.09].map((x) => caja(0.04, 0.018, 0.13, metal(C.dorado), [x, 0.07, -0.09], undefined, 0.008)),
+      // Encima: metrónomo, planta y libros
+      cilindro(0.025, 0.085, 0.2, mat(C.maderaClara), [0.52, 1.305, -0.31], [0, Math.PI / 4, 0], 4),
+      caja(0.008, 0.14, 0.008, metal(C.dorado), [0.52, 1.31, -0.245], [0, 0, 0.25], 0.003),
+      ...[[0.3, 0.045, C.salvia], [0.26, 0.04, C.terracota]].map(([ancho, alto, color], i) =>
+        caja(ancho, alto, 0.2, tela(color), [-0.5, 1.23 + i * 0.044, -0.31], [0, i * 0.2, 0], 0.01)
+      ),
+      torno([[0, 0], [0.05, 0], [0.075, 0.07], [0.04, 0.13], [0.05, 0.16], [0, 0.16]], brillante(C.azul), [-0.18, 1.205, -0.31], 20),
+      ...[[-0.07, 0.32, C.terracotaClara], [0, 0.38, C.mostaza], [0.07, 0.31, C.crema]].flatMap(([x, y, color]) => [
+        tubo([[-0.18, 1.33, -0.31], [-0.18 + x * 0.5, 1.2 + y * 0.7, -0.31], [-0.18 + x, 1.2 + y, -0.31]], 0.006, mat(C.hojaOscura)),
+        bola(0.04, tela(color), [-0.18 + x, 1.2 + y, -0.31], [1, 0.8, 1], 12)
+      ]),
+      // Banqueta
+      cojin(0.62, 0.11, 0.32, C.terracota, [0, 0.45, 0.56]),
+      caja(0.6, 0.06, 0.3, oscura, [0, 0.385, 0.56]),
+      ...patas(0.5, 0.22, 0.37, oscura, 0.028).map((m) => {
+        m.position.z += 0.56;
+        return m;
+      })
+    ];
+  },
+
   'guitarra-acustica': () => {
     const forma = new THREE.Shape();
     forma.moveTo(0, -0.27);

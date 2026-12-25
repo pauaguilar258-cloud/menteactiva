@@ -41,6 +41,7 @@ const RADIO_POR_OBJETO = {
   'acuario-peces': 0.48,
   'baul-tesoros': 0.55,
   'globo-terraqueo': 0.4,
+  'piano-pared': 0.78,
   'guitarra-acustica': 0.42,
   'peluche-companero': 0.38
 };

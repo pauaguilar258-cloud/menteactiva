@@ -246,6 +246,15 @@ export const CATALOGO_MUEBLES = [
     descripcion: 'Globo terráqueo sobre soporte dorado para soñar con nuevos viajes.'
   },
   {
+    id: 'piano-pared',
+    nombre: 'Piano de pared',
+    categoria: 'Detalles',
+    precio: 110,
+    x: 62,
+    y: 60,
+    descripcion: 'Piano de madera con partitura, flores y banqueta mullida para tocar sin prisa.'
+  },
+  {
     id: 'guitarra-acustica',
     nombre: 'Guitarra acústica',
     categoria: 'Detalles',
