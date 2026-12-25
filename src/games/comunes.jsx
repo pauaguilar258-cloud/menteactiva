@@ -1,5 +1,6 @@
 import { ArrowRight, RotateCcw } from 'lucide-react';
 import { ETIQUETA_DIFICULTAD } from '../utils/azar';
+import { etiquetaDia } from '../utils/calendario';
 
 // Evita que lo que se escribe en las notas o en un formulario llegue al juego.
 export function escribiendoEnCampo(evento) {
@@ -15,7 +16,7 @@ export function escribiendoEnCampo(evento) {
 export function EtiquetaNivel({ nivel, dificultad, esRetoDiario }) {
   return (
     <span className="text-xs font-semibold text-slate-600">
-      {esRetoDiario ? 'Reto del día' : `Nivel ${nivel}`}
+      {esRetoDiario ? 'Reto del día' : etiquetaDia(nivel)}
       {dificultad ? ` · ${ETIQUETA_DIFICULTAD[dificultad]}` : ''}
     </span>
   );
@@ -28,7 +29,7 @@ export function BotonSiguiente({ onClick, esRetoDiario }) {
       onClick={onClick}
       className="inline-flex items-center gap-2 mt-2 px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl text-sm cursor-pointer"
     >
-      {esRetoDiario ? 'Volver al inicio' : 'Siguiente nivel'} <ArrowRight className="w-4 h-4" />
+      {esRetoDiario ? 'Volver al inicio' : 'Continuar'} <ArrowRight className="w-4 h-4" />
     </button>
   );
 }

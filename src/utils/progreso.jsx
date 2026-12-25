@@ -1,8 +1,9 @@
 import { supabase } from './supabaseClient.js';
+import { TOTAL_DIAS, nivelDeHoy, nivelPorJugar, tieneMesCompleto } from './calendario.js';
 import { ESTADO_INICIAL_HABITACION, exportarHabitacion, importarHabitacion } from './tiendaHabitacion.js';
 
 const CLAVE_STORAGE = 'menteactiva_progreso_v2';
-export const NIVELES_POR_JUEGO = 500;
+export const NIVELES_POR_JUEGO = TOTAL_DIAS;
 
 export const CATALOGO_PROGRESO = [
   { id: 'palabra-secreta', nombre: 'Palabra Secreta', totalNiveles: NIVELES_POR_JUEGO },
@@ -649,12 +650,6 @@ export function obtenerRetosRecientes(listaJuegos = CATALOGO_PROGRESO, dias = 7)
   });
 }
 
-function primerNivelPendiente(nivelesCompletados = []) {
-  const hechos = new Set(nivelesCompletados);
-  for (let n = 1; n <= NIVELES_POR_JUEGO; n += 1) if (!hechos.has(n)) return n;
-  return NIVELES_POR_JUEGO;
-}
-
 export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) {
   const user = estado.usuarioActivo || 'Invitado';
   const datosUser = normalizarPerfilUsuario(estado.usuarios[user]);
@@ -667,6 +662,7 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
       : 0;
 
   let juegosCompletados = 0;
+  let juegosConMes = 0;
   let nivelesSuperados = 0;
   let nivelesTotales = 0;
   let partidasTotales = 0;
@@ -681,20 +677,21 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
     const jugadoHoy =
       typeof info?.ultimaActualizacion === 'string' &&
       obtenerClaveFechaLocal(new Date(info.ultimaActualizacion)) === hoy;
-    const nivelSiguientePendiente = primerNivelPendiente(info?.nivelesCompletados);
+    const nivelSiguientePendiente = nivelPorJugar(info?.nivelesCompletados);
     const nivelSeleccionado =
       typeof info?.nivelSeleccionado === 'number' &&
       info.nivelSeleccionado >= 1 &&
       info.nivelSeleccionado <= totalNiveles
         ? info.nivelSeleccionado
         : null;
-    const nivelActual = nivelSeleccionado || nivelSiguientePendiente;
+    const nivelActual = nivelSeleccionado || nivelSiguientePendiente || nivelDeHoy();
 
     nivelesTotales += totalNiveles;
     nivelesSuperados += superados;
     partidasTotales += info?.partidas || 0;
     victoriasTotales += info?.victorias || 0;
     if (completado) juegosCompletados += 1;
+    if (tieneMesCompleto(info?.nivelesCompletados)) juegosConMes += 1;
 
     return {
       id: juego.id,
@@ -724,6 +721,7 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
     usuario: user,
     sesionIniciada: Boolean(estado.sesionIniciada),
     juegosCompletados,
+    juegosConMes,
     juegosIniciados,
     totalActividades: listaJuegos.length,
     nivelesSuperados,
@@ -744,7 +742,7 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
 export function calcularInsigniasUsuario(resumen) {
   const totalJuegos = resumen?.totalActividades || CATALOGO_PROGRESO.length || 15;
   const iniciados = resumen?.juegosIniciados || 0;
-  const completados = resumen?.juegosCompletados || 0;
+  const conMes = resumen?.juegosConMes || 0;
   const niveles = resumen?.nivelesSuperados || 0;
   const rachaMax = Math.max(resumen?.rachaActual || 0, resumen?.mejorRacha || 0);
 
@@ -797,27 +795,27 @@ export function calcularInsigniasUsuario(resumen) {
     {
       id: 'dominio-1',
       titulo: 'Primer dominio',
-      descripcion: `Completa los ${NIVELES_POR_JUEGO} niveles de 1 actividad.`,
+      descripcion: 'Completa todos los días de un mes en un juego.',
       icono: 'Award',
-      actual: Math.min(completados, 1),
+      actual: Math.min(conMes, 1),
       objetivo: 1,
       unidad: 'juego'
     },
     {
       id: 'dominio-5',
       titulo: 'Mente versátil',
-      descripcion: `Completa los ${NIVELES_POR_JUEGO} niveles en al menos 5 actividades.`,
+      descripcion: 'Completa un mes entero en cinco juegos.',
       icono: 'Medal',
-      actual: Math.min(completados, 5),
+      actual: Math.min(conMes, 5),
       objetivo: 5,
       unidad: 'juegos'
     },
     {
       id: 'maestro-total',
       titulo: 'Maestro del hiper foco',
-      descripcion: `Completa los ${NIVELES_POR_JUEGO} niveles en las ${totalJuegos} actividades.`,
+      descripcion: `Completa un mes entero en los ${totalJuegos} juegos.`,
       icono: 'Crown',
-      actual: Math.min(completados, totalJuegos),
+      actual: Math.min(conMes, totalJuegos),
       objetivo: totalJuegos,
       unidad: 'juegos'
     }

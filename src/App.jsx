@@ -1,6 +1,6 @@
 import { Suspense, lazy, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  CircleUserRound, Coffee, LayoutGrid, Lightbulb, ListOrdered,
+  CircleUserRound, Coffee, LayoutGrid, Lightbulb, CalendarDays,
   Moon, NotebookPen, Settings2, Sofa, Store, Sun, Trophy, X
 } from 'lucide-react';
 import { JUEGOS, obtenerPista } from './data/juegos';
@@ -11,7 +11,6 @@ import BlocNotas from './components/BlocNotas';
 import LimiteErrores from './components/LimiteErrores';
 import { GranoCafeIcon } from './components/MuebleArte';
 import {
-  NIVELES_POR_JUEGO,
   cargarEstadoProgreso,
   refrescarPerfilActivoDesdeNube,
   calcularResumenUsuario,
@@ -23,6 +22,7 @@ import {
   obtenerSemillaNivel,
   obtenerRetosRecientes
 } from './utils/progreso.jsx';
+import { nivelSiguienteA } from './utils/calendario';
 import {
   GRANOS_POR_NIVEL,
   GRANOS_RETO_DIARIO,
@@ -200,7 +200,7 @@ function BarraPartida({ juego, nivel, racha, alVerNiveles }) {
           onClick={alVerNiveles}
           className="inline-flex items-center gap-1.5 min-h-11 font-semibold hover:text-tinta cursor-pointer"
         >
-          <ListOrdered className="w-4 h-4" /> Niveles
+          <CalendarDays className="w-4 h-4" /> Calendario
         </button>
         {racha > 1 && <span>{racha} seguidos sin fallar</span>}
         {tienePistas && (
@@ -307,6 +307,11 @@ export default function App() {
   const jugar = useCallback(
     (idJuego, nivel = null) => {
       const elegido = nivel || detalle[idJuego].nivelSiguientePendiente;
+      if (!elegido && idJuego !== DUELO) {
+        // Está al día: se enseña el calendario para repetir el que apetezca
+        navegar({ pantalla: 'niveles', idJuego });
+        return;
+      }
       if (idJuego !== DUELO) {
         registrarPartidaJugada(idJuego, JUEGOS);
         setEstadoProgreso(seleccionarNivelJuego(idJuego, elegido, JUEGOS));
@@ -365,13 +370,12 @@ export default function App() {
   const alSiguiente = useCallback(() => {
     if (vista.reto) irAInicio();
     else {
-      // El primero sin superar a partir de este; si no queda ninguno, el primero pendiente
-      const hechos = new Set(estadoProgreso.usuarios[resumen.usuario]?.juegos?.[vista.idJuego]?.nivelesCompletados);
-      let nivel = vista.nivel + 1;
-      while (hechos.has(nivel)) nivel += 1;
-      jugar(vista.idJuego, nivel <= NIVELES_POR_JUEGO ? nivel : null);
+      const hechos = estadoProgreso.usuarios[resumen.usuario]?.juegos?.[vista.idJuego]?.nivelesCompletados;
+      const nivel = nivelSiguienteA(vista.nivel, hechos);
+      if (nivel) jugar(vista.idJuego, nivel);
+      else verNiveles(vista.idJuego);
     }
-  }, [vista, estadoProgreso, resumen.usuario, irAInicio, jugar]);
+  }, [vista, estadoProgreso, resumen.usuario, irAInicio, jugar, verNiveles]);
 
   const cambiarSala = useCallback((nuevoEstado) => {
     setEstadoHabitacion(nuevoEstado);

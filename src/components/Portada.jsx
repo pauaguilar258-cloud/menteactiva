@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, Flame, Play, Search, X } from 'lucide-react';
 import { FAMILIAS } from '../data/juegos';
-import { NIVELES_POR_JUEGO } from '../utils/progreso.jsx';
+import { etiquetaDia, nivelDeHoy } from '../utils/calendario';
 import { quitarTildes } from '../utils/azar';
 import EscenaMesa from './EscenaMesa';
 import MiniaturaJuego from './MiniaturaJuego';
@@ -41,6 +41,11 @@ function SemanaDeRetos({ retos, hechos, alJugar }) {
   );
 }
 
+function textoPendiente(nivel) {
+  if (!nivel) return 'Al día';
+  return nivel === nivelDeHoy() ? 'El de hoy' : etiquetaDia(nivel);
+}
+
 function TarjetaJuego({ juego, progreso, alJugar, alVerNiveles }) {
   const esDuelo = juego.id === 'codigo-cooperativo';
   return (
@@ -65,15 +70,15 @@ function TarjetaJuego({ juego, progreso, alJugar, alVerNiveles }) {
           ) : (
             <>
               <span className="text-tinta2">
-                {progreso.completado ? 'Terminado' : `Nivel ${progreso.nivelSiguientePendiente}`}
+                {textoPendiente(progreso.nivelSiguientePendiente)}
               </span>
               <button
                 type="button"
                 onClick={() => alVerNiveles(juego.id)}
-                aria-label={`Elegir nivel de ${juego.titulo}`}
+                aria-label={`Calendario de ${juego.titulo}`}
                 className="relative z-1 -mr-2 px-2 min-h-11 font-semibold text-realce cursor-pointer"
               >
-                Elegir nivel
+                Calendario
               </button>
             </>
           )}
@@ -90,7 +95,7 @@ export default function Portada({ resumen, detalle, retos, alJugar, alJugarReto,
 
   // Se ofrece seguir con el último juego abierto
   const ultimo = resumen.detalle
-    .filter((d) => d.ultimaActualizacion && !d.completado && d.id !== 'codigo-cooperativo')
+    .filter((d) => d.ultimaActualizacion && d.nivelSiguientePendiente && d.id !== 'codigo-cooperativo')
     .sort((a, b) => (a.ultimaActualizacion < b.ultimaActualizacion ? 1 : -1))[0];
 
   const texto = quitarTildes(busqueda.trim().toLowerCase());
@@ -151,7 +156,7 @@ export default function Portada({ resumen, detalle, retos, alJugar, alJugarReto,
               onClick={() => alJugar(ultimo.id)}
               className="min-h-11 px-4 rounded-xl border border-linea bg-papel text-tinta font-semibold text-sm cursor-pointer hover:border-realce transition-colors"
             >
-              Seguir con {ultimo.nombre}, nivel {ultimo.nivelSiguientePendiente}
+              Seguir con {ultimo.nombre}
             </button>
           )}
         </div>
@@ -161,7 +166,7 @@ export default function Portada({ resumen, detalle, retos, alJugar, alJugarReto,
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-2xl font-bold text-tinta">Todos los juegos</h2>
-            <p className="text-sm text-tinta2 mt-0.5">{NIVELES_POR_JUEGO} niveles distintos en cada uno</p>
+            <p className="text-sm text-tinta2 mt-0.5">Cada día se abre un nivel nuevo en todos</p>
           </div>
           <div className="relative w-full sm:w-64">
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-tinta2" />
