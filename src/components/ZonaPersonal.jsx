@@ -281,7 +281,7 @@ export default function ZonaPersonal({
             <div className="border-t border-linea px-4 py-3 min-h-17 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               {seleccionado ? (
                 <>
-                  <p className="font-bold text-tinta">{seleccionado.nombre}</p>
+                  <p key={seleccionado.id} className="aparecer font-bold text-tinta">{seleccionado.nombre}</p>
                   <div className="flex flex-wrap gap-2">
                     {!OBJETOS_PARED_ID.has(seleccionado.id) && (
                       <>

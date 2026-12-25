@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { crearAzar } from '../utils/azar';
 import { CIELOS, momentoDelDia } from '../utils/momento';
+import { prefiereQuietud } from '../utils/movimiento';
 import { crearMueble3D, liberarMueble3D, lienzo } from './muebles3D';
 
 export const OBJETOS_PARED_ID = new Set([
@@ -67,6 +68,10 @@ const DISTANCIA = { min: 7, max: 26 };
 const POLAR = { min: 0.35, max: 1.42 };
 const UMBRAL_ARRASTRE_PX = 5;
 const MS_POR_FOTOGRAMA = 33;
+const ALTURA_AL_COGER = 0.12;
+
+// Rapidez con la que cada cosa llega a su sitio, por segundo
+const RITMO = { camara: 9, mueble: 11, arrastre: 22, tamano: 8, pared: 7, anillo: 12 };
 
 const limitar = (v, min, max) => Math.max(min, Math.min(max, v));
 
@@ -188,7 +193,7 @@ function texturaCielo(esVela) {
   });
 }
 
-function crearVentana(cielo, materiales) {
+function crearVentana(materiales) {
   const g = new THREE.Group();
   const poner = (w, h, d, material, x, y, z) => {
     const malla = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
@@ -197,7 +202,7 @@ function crearVentana(cielo, materiales) {
     malla.receiveShadow = true;
     g.add(malla);
   };
-  const vista = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.5), new THREE.MeshBasicMaterial({ map: cielo }));
+  const vista = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.5), materiales.vista);
   vista.position.z = 0.015;
   g.add(vista);
   poner(2.14, 0.13, 0.12, materiales.madera, 0, 0.8, 0.05);
@@ -253,56 +258,58 @@ function crearPuerta(materiales) {
 }
 
 // Una pared de 10 m mirando hacia +z, con zócalo de madera, papel pintado y su ventana o puerta.
-// Lleva también una versión baja, para cuando queda entre la cámara y la sala.
-function crearPared(papel, materiales, hueco) {
-  const alta = new THREE.Group();
-  const baja = new THREE.Group();
-  const poner = (grupo, geometria, material, x, y, z) => {
+// Se puede cortar a cualquier altura, para bajarla cuando queda entre la cámara y la sala.
+function crearPared(materiales, hueco) {
+  const pared = new THREE.Group();
+  const poner = (geometria, material, x, y, z) => {
     const malla = new THREE.Mesh(geometria, material);
     malla.position.set(x, y, z);
     malla.receiveShadow = true;
-    grupo.add(malla);
+    pared.add(malla);
     return malla;
   };
   const ancho = 10.6;
-  poner(alta, new THREE.BoxGeometry(ancho, ALTO_PARED + 0.35, 0.3), materiales.muro, 0, ALTO_PARED / 2 - 0.175, -0.155);
-  const frente = poner(alta, new THREE.PlaneGeometry(10, ALTO_PARED), papel, 0, ALTO_PARED / 2, 0);
+  poner(new THREE.BoxGeometry(ancho, ALTO_PARED + 0.35, 0.3), materiales.muro, 0, ALTO_PARED / 2 - 0.175, -0.155);
+  const frente = poner(new THREE.PlaneGeometry(10, ALTO_PARED), materiales.papel, 0, ALTO_PARED / 2, 0);
   const uv = frente.geometry.attributes.uv;
   for (let i = 0; i < uv.count; i += 1) uv.setXY(i, uv.getX(i) * 10, uv.getY(i) * 3.7);
-  poner(alta, new THREE.BoxGeometry(10, 0.95, 0.03), materiales.friso, 0, 0.475, 0.005);
+  poner(new THREE.BoxGeometry(10, 0.95, 0.03), materiales.friso, 0, 0.475, 0.005);
   for (let i = 0; i < 20; i += 1) {
-    poner(alta, new THREE.BoxGeometry(0.025, 0.72, 0.012), materiales.junta, -4.75 + i * 0.5, 0.53, 0.02);
+    poner(new THREE.BoxGeometry(0.025, 0.72, 0.012), materiales.junta, -4.75 + i * 0.5, 0.53, 0.02);
   }
-  poner(alta, new THREE.BoxGeometry(10, 0.07, 0.08), materiales.moldura, 0, 0.97, 0.03);
-  poner(alta, new THREE.BoxGeometry(10, 0.16, 0.06), materiales.moldura, 0, 0.08, 0.02);
-  poner(alta, new THREE.BoxGeometry(ancho, 0.1, 0.38), materiales.madera, 0, ALTO_PARED + 0.05, -0.13);
-  alta.add(hueco);
+  poner(new THREE.BoxGeometry(10, 0.07, 0.08), materiales.moldura, 0, 0.97, 0.03);
+  poner(new THREE.BoxGeometry(10, 0.16, 0.06), materiales.moldura, 0, 0.08, 0.02);
+  pared.add(hueco);
 
-  poner(baja, new THREE.BoxGeometry(ancho, ALTO_PARED_BAJA + 0.35, 0.3), materiales.muro, 0, ALTO_PARED_BAJA / 2 - 0.175, -0.155);
-  poner(baja, new THREE.BoxGeometry(ancho, 0.07, 0.34), materiales.madera, 0, ALTO_PARED_BAJA + 0.035, -0.15);
-
-  const pared = new THREE.Group();
-  pared.add(alta, baja);
-  pared.userData = { alta, baja };
-  return pared;
+  const remate = new THREE.Mesh(new THREE.BoxGeometry(ancho, 0.1, 0.38), materiales.remate);
+  remate.position.z = -0.13;
+  pared.add(remate);
+  return { pared, remate };
 }
 
 function crearSala(esVela) {
   const sala = new THREE.Group();
   const m = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...extra });
   const cielo = texturaCielo(esVela);
-  const materiales = {
-    muro: m('#dcc7a4'),
-    friso: m('#e9d9bd'),
-    junta: m('#d2bd9a'),
-    moldura: m('#f3e7d0'),
-    madera: m('#9a653a'),
-    puerta: m('#b98254'),
-    panel: m('#a87247'),
-    pomo: m('#d9ab52', { roughness: 0.4, metalness: 0.4 }),
-    cortina: m('#dc9f7e', { side: THREE.DoubleSide, roughness: 1 })
+  const dibujoPapel = texturaPapel();
+  // Cada pared tiene sus materiales porque cada una se corta a su altura
+  const crearMateriales = (corte) => {
+    const c = (color, extra) => m(color, { clippingPlanes: [corte], ...extra });
+    return {
+      muro: c('#dcc7a4'),
+      papel: c('#ffffff', { map: dibujoPapel }),
+      friso: c('#e9d9bd'),
+      junta: c('#d2bd9a'),
+      moldura: c('#f3e7d0'),
+      madera: c('#9a653a'),
+      puerta: c('#b98254'),
+      panel: c('#a87247'),
+      pomo: c('#d9ab52', { roughness: 0.4, metalness: 0.4 }),
+      cortina: c('#dc9f7e', { side: THREE.DoubleSide, roughness: 1 }),
+      vista: new THREE.MeshBasicMaterial({ map: cielo, clippingPlanes: [corte] }),
+      remate: m('#9a653a')
+    };
   };
-  const papel = m('#ffffff', { map: texturaPapel() });
 
   const base = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.35, 10.6), m('#8a5a35'));
   base.position.y = -0.18;
@@ -311,17 +318,22 @@ function crearSala(esVela) {
   tarima.receiveShadow = true;
   sala.add(base, tarima);
 
-  const ventanaEn = (x) => {
-    const ventana = crearVentana(cielo, materiales);
+  const ventanaEn = (x) => (materiales) => {
+    const ventana = crearVentana(materiales);
     ventana.position.set(x, 2.2, 0);
     return ventana;
   };
-  const puerta = crearPuerta(materiales);
-  puerta.position.x = 2.4;
-  const huecos = [ventanaEn(2.9), ventanaEn(-2.6), ventanaEn(0), puerta];
+  const puertaEn = (x) => (materiales) => {
+    const puerta = crearPuerta(materiales);
+    puerta.position.x = x;
+    return puerta;
+  };
+  const huecos = [ventanaEn(2.9), ventanaEn(-2.6), ventanaEn(0), puertaEn(2.4)];
 
   const paredes = PAREDES.map((datos, i) => {
-    const pared = crearPared(papel, materiales, huecos[i]);
+    const corte = new THREE.Plane(new THREE.Vector3(0, -1, 0), ALTO_PARED);
+    const materiales = crearMateriales(corte);
+    const { pared, remate } = crearPared(materiales, huecos[i](materiales));
     pared.position[datos.eje] = datos.en;
     pared.rotation.y = datos.rot;
     // Al sol le quedan por delante estas dos: si dieran sombra, caería sobre el suelo
@@ -331,7 +343,7 @@ function crearSala(esVela) {
       });
     }
     sala.add(pared);
-    return { ...datos, ...pared.userData };
+    return { ...datos, corte, remate, subida: true };
   });
   return { sala, paredes };
 }
@@ -378,6 +390,7 @@ export default function Habitacion3D({
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
+    renderer.localClippingEnabled = true;
     const dom = renderer.domElement;
     dom.style.display = 'block';
     contenedor.replaceChildren(dom);
@@ -388,21 +401,21 @@ export default function Habitacion3D({
     const muebles = new THREE.Group();
     const anillo = new THREE.Mesh(
       new THREE.RingGeometry(0.93, 1, 56),
-      new THREE.MeshBasicMaterial({ color: '#e0a24a', transparent: true, opacity: 0.9, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color: '#e0a24a', transparent: true, opacity: 0, depthWrite: false })
     );
     anillo.rotation.x = -Math.PI / 2;
     anillo.position.y = 0.07;
     anillo.visible = false;
     escena.add(sala, muebles, anillo, ...crearLuces(esVela));
 
-    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const quieto = prefiereQuietud();
     const modelos = new Map();
     let sucio = true;
     const motor = {
-      esVela,
       muebles,
       modelos,
-      anillo,
+      elegido: null,
+      recienAbierta: true,
       vista: { ...VISTA_INICIAL },
       objetivo: { ...VISTA_INICIAL },
       arrastrando: null,
@@ -433,7 +446,7 @@ export default function Habitacion3D({
     };
 
     const muebleBajoElDedo = () => {
-      let objeto = rayo.intersectObjects(muebles.children.filter((m) => m.visible), true)[0]?.object;
+      let objeto = rayo.intersectObjects(muebles.children.filter((m) => m.visible && !m.userData.seVa), true)[0]?.object;
       while (objeto && !objeto.userData.muebleId) objeto = objeto.parent;
       return objeto || null;
     };
@@ -446,7 +459,7 @@ export default function Habitacion3D({
       // De las paredes a la vista, la que se señala o la que queda más cerca del dedo
       let mejor = null;
       PAREDES.forEach((pared, i) => {
-        if (!paredes[i].alta.visible || !rayo.ray.intersectPlane(planos[i], golpe)) return;
+        if (!paredes[i].subida || !rayo.ray.intersectPlane(planos[i], golpe)) return;
         const fuera = Math.max(0, Math.abs(golpe[otroEje(pared.eje)]) - BORDE);
         if (!mejor || fuera < mejor.fuera) mejor = { x: golpe.x, y: golpe.y, z: golpe.z, pared, fuera };
       });
@@ -482,7 +495,7 @@ export default function Habitacion3D({
           dx: apoyo ? mueble.position.x - apoyo.x : 0,
           dy: apoyo ? mueble.position.y - apoyo.y : 0,
           dz: apoyo ? mueble.position.z - apoyo.z : 0,
-          rot: mueble.rotation.y,
+          rot: mueble.userData.sitio.rot,
           pared: apoyo?.pared,
           destino: null
         });
@@ -523,14 +536,11 @@ export default function Habitacion3D({
       const sitio = ajustarALaSala(gesto.id, apoyo.x + gesto.dx, apoyo.z + gesto.dz, gesto.rot, apoyo.pared);
       const colgado = OBJETOS_PARED_ID.has(gesto.id);
       const alt = colgado ? limitar(apoyo.y + gesto.dy, ALTURA_MIN, gesto.mueble.userData.altMax) : 0;
-      gesto.mueble.position.set(sitio.x, colgado ? alt : 0.12, sitio.z);
-      gesto.mueble.rotation.y = sitio.rot;
+      gesto.mueble.userData.sitio = { x: sitio.x, y: colgado ? alt : ALTURA_AL_COGER, z: sitio.z, rot: sitio.rot };
       gesto.mueble.userData.pared = sitio.pared;
       gesto.destino = { ...mundoAPct(sitio.x, sitio.z), rot: sitio.rot, ...(colgado && { alt: Number(alt.toFixed(2)) }) };
       motor.arrastrando = gesto.id;
-      anillo.position.x = sitio.x;
-      anillo.position.z = sitio.z;
-      motor.repintar(true);
+      motor.repintar();
     };
 
     const terminarMueble = () => {
@@ -574,14 +584,18 @@ export default function Habitacion3D({
     // ---------- Pintado: solo cuando algo cambia o hay objetos con movimiento ----------
     let cuadro = 0;
     let ultimo = 0;
-    const colocarCamara = () => {
+    // Acerca un valor a su destino al mismo ritmo en pantallas de 60 y de 120 Hz
+    const acercar = (desde, hasta, ritmo, dt) => {
+      const d = hasta - desde;
+      return quieto || Math.abs(d) < 0.0008 ? hasta : desde + d * (1 - Math.exp(-ritmo * dt));
+    };
+
+    const moverCamara = (dt) => {
       const { vista, objetivo } = motor;
-      const suavizado = quieto ? 1 : 0.2;
-      let falta = 0;
+      let quedaPorMover = false;
       ['azimuth', 'polar', 'distance'].forEach((k) => {
-        const d = objetivo[k] - vista[k];
-        vista[k] += Math.abs(d) < 0.0005 ? d : d * suavizado;
-        falta += Math.abs(d);
+        vista[k] = acercar(vista[k], objetivo[k], RITMO.camara, dt);
+        quedaPorMover ||= vista[k] !== objetivo[k];
       });
       // En pantallas estrechas se aleja para que quepa la sala entera
       const r = vista.distance * Math.max(1, 1.2 / camara.aspect) * 1.36;
@@ -591,24 +605,80 @@ export default function Habitacion3D({
         r * Math.sin(vista.polar) * Math.cos(vista.azimuth)
       );
       camara.lookAt(0, 0.55, 0);
-      // Las paredes que quedan entre la cámara y la sala se bajan, y lo que cuelga de ellas se oculta
-      paredes.forEach(({ eje, en, alta, baja }) => {
-        alta.visible = Math.sign(en) * camara.position[eje] < Math.abs(en);
-        baja.visible = !alta.visible;
+      return quedaPorMover;
+    };
+
+    // Las paredes que quedan entre la cámara y la sala se bajan
+    const moverParedes = (dt) => {
+      let quedaPorMover = false;
+      paredes.forEach((pared) => {
+        const { eje, en, corte, remate } = pared;
+        pared.subida = Math.sign(en) * camara.position[eje] < Math.abs(en);
+        const altura = pared.subida ? ALTO_PARED : ALTO_PARED_BAJA;
+        corte.constant = motor.recienAbierta ? altura : acercar(corte.constant, altura, RITMO.pared, dt);
+        remate.position.y = corte.constant + 0.05;
+        quedaPorMover ||= corte.constant !== altura;
       });
-      modelos.forEach((modelo) => {
-        const { pared } = modelo.userData;
-        if (pared) modelo.visible = paredes[PAREDES.indexOf(pared)].alta.visible;
+      return quedaPorMover;
+    };
+
+    const moverMuebles = (dt) => {
+      let quedaPorMover = false;
+      modelos.forEach((modelo, id) => {
+        const { sitio, pared, seVa } = modelo.userData;
+        const antes = [modelo.position.x, modelo.position.y, modelo.position.z, modelo.rotation.y, modelo.scale.x];
+        const ritmo = motor.arrastrando === id ? RITMO.arrastre : RITMO.mueble;
+        ['x', 'y', 'z'].forEach((k) => {
+          modelo.position[k] = acercar(modelo.position[k], sitio[k], ritmo, dt);
+        });
+        // Se gira por el lado corto
+        const giro = Math.atan2(Math.sin(sitio.rot - modelo.rotation.y), Math.cos(sitio.rot - modelo.rotation.y));
+        modelo.rotation.y = acercar(sitio.rot - giro, sitio.rot, ritmo, dt);
+
+        modelo.userData.tamano = acercar(modelo.userData.tamano, seVa ? 0 : 1, RITMO.tamano, dt);
+        // Lo colgado se encoge y crece a la vez que baja y sube su pared
+        const asomada = pared
+          ? (paredes[PAREDES.indexOf(pared)].corte.constant - ALTO_PARED_BAJA) / (ALTO_PARED - ALTO_PARED_BAJA)
+          : 1;
+        const tamano = modelo.userData.tamano * asomada;
+        modelo.visible = tamano > 0.02;
+        modelo.scale.setScalar(ESCALA * Math.max(tamano, 0.02));
+
+        const ahora = [modelo.position.x, modelo.position.y, modelo.position.z, modelo.rotation.y, modelo.scale.x];
+        quedaPorMover ||= ahora.some((v, i) => v !== antes[i]);
+        if (seVa && modelo.userData.tamano === 0) {
+          muebles.remove(modelo);
+          liberarMueble3D(modelo);
+          modelos.delete(id);
+        }
       });
-      return falta > 0.001;
+      if (quedaPorMover) renderer.shadowMap.needsUpdate = true;
+      return quedaPorMover;
+    };
+
+    const moverAnillo = (dt) => {
+      const elegido = modelos.get(motor.elegido);
+      const enSuelo = elegido && !OBJETOS_PARED_ID.has(motor.elegido);
+      if (enSuelo) {
+        anillo.position.x = elegido.position.x;
+        anillo.position.z = elegido.position.z;
+        anillo.scale.setScalar((RADIO_POR_OBJETO[motor.elegido] ?? 0.45) * ESCALA * 1.2);
+      }
+      const opacidad = enSuelo ? 0.9 : 0;
+      anillo.material.opacity = acercar(anillo.material.opacity, opacidad, RITMO.anillo, dt);
+      anillo.visible = anillo.material.opacity > 0;
+      return anillo.material.opacity !== opacidad;
     };
 
     const pintar = (ahora) => {
       cuadro = requestAnimationFrame(pintar);
       const conVida = !quieto && [...modelos.values()].some((m) => m.userData.animar);
       if (!sucio && (!conVida || ahora - ultimo < MS_POR_FOTOGRAMA)) return;
+      // Tras un rato en reposo, o si el iPad se atasca, se sigue desde donde estaba sin dar un salto
+      const dt = Math.min((ahora - ultimo) / 1000, 0.034);
       ultimo = ahora;
-      sucio = colocarCamara();
+      sucio = [moverCamara, moverParedes, moverMuebles, moverAnillo].map((mover) => mover(dt)).some(Boolean);
+      motor.recienAbierta = false;
       if (!quieto) modelos.forEach((m) => m.userData.animar?.(ahora / 1000));
       renderer.render(escena, camara);
     };
@@ -632,30 +702,34 @@ export default function Habitacion3D({
 
   useEffect(() => {
     const motor = motorRef.current;
-    motor.objetivo = { ...camaraVista };
+    // Al centrar se vuelve por el camino corto, sin deshacer todas las vueltas dadas
+    const vueltas = Math.round((motor.vista.azimuth - camaraVista.azimuth) / (Math.PI * 2));
+    const yaEsta = camaraVista.azimuth === motor.objetivo.azimuth;
+    motor.objetivo = { ...camaraVista, azimuth: camaraVista.azimuth + (yaEsta ? 0 : vueltas * Math.PI * 2) };
+    if (motor.recienAbierta) motor.vista = { ...motor.objetivo };
     motor.repintar();
   }, [camaraVista, esVela]);
 
   // Objetos colocados: solo se construye lo nuevo y se mueve lo que ya estaba
   useEffect(() => {
     const motor = motorRef.current;
-    const { modelos, muebles, anillo } = motor;
+    const { modelos, muebles } = motor;
 
     modelos.forEach((modelo, id) => {
-      if (colocados[id]) return;
-      muebles.remove(modelo);
-      liberarMueble3D(modelo);
-      modelos.delete(id);
+      modelo.userData.seVa = !colocados[id];
     });
 
     Object.entries(colocados).forEach(([id, sitio]) => {
       let modelo = modelos.get(id);
-      if (!modelo) {
+      const esNuevo = !modelo;
+      if (esNuevo) {
         modelo = crearMueble3D(id, { conLuz: true });
         modelo.scale.setScalar(ESCALA);
         modelo.userData.muebleId = id;
         modelo.userData.altMax = ALTO_PARED - MARGEN_TECHO - new THREE.Box3().setFromObject(modelo).max.y;
         if (modelo.userData.luz) modelo.userData.luz.intensity = modelo.userData.fuerzaLuz * (esVela ? 2.2 : 0.7);
+        // Lo que ya estaba al abrir la sala sale puesto; lo que se añade después crece en su sitio
+        modelo.userData.tamano = motor.recienAbierta ? 1 : 0;
         modelos.set(id, modelo);
         muebles.add(modelo);
       }
@@ -665,18 +739,15 @@ export default function Habitacion3D({
       const y = OBJETOS_PARED_ID.has(id)
         ? limitar(Number(sitio.alt ?? ALTURA_COLGADO), ALTURA_MIN, modelo.userData.altMax)
         : 0;
-      modelo.position.set(px, y, pz);
-      modelo.rotation.y = rot;
+      modelo.userData.sitio = { x: px, y, z: pz, rot };
       modelo.userData.pared = pared;
+      if (esNuevo) {
+        modelo.position.set(px, y, pz);
+        modelo.rotation.y = rot;
+      }
     });
 
-    const elegido = modelos.get(muebleSeleccionadoId);
-    anillo.visible = Boolean(elegido) && !OBJETOS_PARED_ID.has(muebleSeleccionadoId);
-    if (elegido) {
-      anillo.position.x = elegido.position.x;
-      anillo.position.z = elegido.position.z;
-      anillo.scale.setScalar((RADIO_POR_OBJETO[muebleSeleccionadoId] ?? 0.45) * ESCALA * 1.2);
-    }
+    motor.elegido = muebleSeleccionadoId;
     motor.repintar(true);
   }, [colocados, muebleSeleccionadoId, esVela]);
 

@@ -50,7 +50,12 @@ function Dia({ nivel, dia, hecho, esHoy, abierto, alElegir }) {
 export default function SelectorNiveles({ juego, completados, siguiente, racha, alVolver, alElegir }) {
   const hoy = nivelDeHoy();
   const [indiceMes, setIndiceMes] = useState(() => mesDe(siguiente || hoy));
+  const [sentido, setSentido] = useState(0);
   const mes = MESES[indiceMes];
+  const irAMes = (indice) => {
+    setSentido(Math.sign(indice - indiceMes));
+    setIndiceMes(indice);
+  };
   const hechos = new Set(completados);
   const hechosDelMes = mes.niveles.filter((n) => hechos.has(n)).length;
 
@@ -92,7 +97,7 @@ export default function SelectorNiveles({ juego, completados, siguiente, racha, 
             etiqueta="Mes anterior"
             icono={ChevronLeft}
             disabled={indiceMes === 0}
-            onClick={() => setIndiceMes(indiceMes - 1)}
+            onClick={() => irAMes(indiceMes - 1)}
           />
           <div className="text-center" aria-live="polite">
             <h3 className="text-xl font-bold text-tinta first-letter:uppercase">
@@ -106,11 +111,15 @@ export default function SelectorNiveles({ juego, completados, siguiente, racha, 
             etiqueta="Mes siguiente"
             icono={ChevronRight}
             disabled={indiceMes === MESES.length - 1}
-            onClick={() => setIndiceMes(indiceMes + 1)}
+            onClick={() => irAMes(indiceMes + 1)}
           />
         </div>
 
-        <div key={indiceMes} className="aparecer p-3 sm:p-5 grid grid-cols-7 gap-1.5 sm:gap-2.5">
+        <div
+          key={indiceMes}
+          style={{ '--sentido': sentido }}
+          className="pasar-hoja p-3 sm:p-5 grid grid-cols-7 gap-1.5 sm:gap-2.5"
+        >
           {DIAS_SEMANA.map((d) => (
             <span key={d} className="text-center text-sm text-tinta2 pb-1">
               {d}
@@ -134,7 +143,7 @@ export default function SelectorNiveles({ juego, completados, siguiente, racha, 
           <div className="pb-4 text-center">
             <button
               type="button"
-              onClick={() => setIndiceMes(mesDe(hoy))}
+              onClick={() => irAMes(mesDe(hoy))}
               className="min-h-11 px-4 text-sm font-semibold text-realce cursor-pointer"
             >
               Ir a hoy

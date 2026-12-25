@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import {
   X, NotebookPen, Trash2, Check, Type, Pencil, Eraser, Undo2, Copy, Download
 } from 'lucide-react';
+import { usePresencia } from '../utils/movimiento';
 
 const CLAVE_NOTAS = 'menteactiva_bloc_notas_v1';
 const CLAVE_DIBUJO = 'menteactiva_bloc_dibujo_v1';
@@ -15,6 +16,7 @@ const COLORES_LAPIZ = [
 ];
 
 export default function BlocNotas({ abierto, alCerrar }) {
+  const visible = usePresencia(abierto);
   const [modo, setModo] = useState('texto'); // 'texto' | 'lapiz'
   const [texto, setTexto] = useState(() => {
     try {
@@ -126,7 +128,7 @@ export default function BlocNotas({ abierto, alCerrar }) {
     return () => window.removeEventListener('resize', ajustarTamano);
   }, [abierto, modo, trazos]);
 
-  if (!abierto) return null;
+  if (!visible) return null;
 
   const obtenerPuntoRelativo = (e) => {
     const canvas = canvasRef.current;
@@ -226,14 +228,14 @@ export default function BlocNotas({ abierto, alCerrar }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#2B1D14]/45 flex items-center justify-center p-4"
+      className={`${abierto ? 'velo' : 'velo-sale'} fixed inset-0 z-50 bg-[#2B1D14]/45 flex items-center justify-center p-4`}
       role="dialog"
       aria-modal="true"
       aria-label="Notas"
       onClick={alCerrar}
     >
       <div
-        className="w-full max-w-lg bg-papel border border-linea rounded-3xl shadow-xl overflow-hidden text-tinta"
+        className={`${abierto ? 'hoja' : 'hoja-sale'} w-full max-w-lg bg-papel border border-linea rounded-3xl shadow-xl overflow-hidden text-tinta`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-5 py-4 bg-papel2 border-b border-linea flex items-center justify-between gap-3">

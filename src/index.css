@@ -63,6 +63,8 @@
   --font-weight-extrabold: 700;
   --font-weight-black: 800;
   --ease-calma: cubic-bezier(0.22, 0.8, 0.3, 1);
+  --default-transition-duration: 0.28s;
+  --default-transition-timing-function: cubic-bezier(0.22, 0.8, 0.3, 1);
 }
 
 @layer base {
@@ -300,9 +302,38 @@
 .grupo-3 { background: #a9c9d3; color: #16323c; }
 .grupo-4 { background: #dcb1b5; color: #46171d; }
 
-/* Movimiento: entradas cortas, sin rebotes. */
+/* Movimiento: todo entra y sale despacio, con la misma curva y sin rebotes.
+   Solo se animan opacidad y desplazamiento, que no obligan a recalcular la página. */
 @keyframes aparecer {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+@keyframes despliega {
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+}
+
+@keyframes recoge {
+  to { opacity: 0; transform: translateY(-6px) scale(0.98); }
+}
+
+@keyframes fundido {
+  from { opacity: 0; }
+}
+
+@keyframes fundido-sale {
+  to { opacity: 0; }
+}
+
+@keyframes hoja {
+  from { transform: translateY(24px); }
+}
+
+@keyframes hoja-sale {
+  to { transform: translateY(16px); }
+}
+
+@keyframes pasar-hoja {
+  from { opacity: 0; transform: translateX(calc(var(--sentido, 0) * 28px)); }
 }
 
 @keyframes vapor {
@@ -311,19 +342,54 @@
   100% { opacity: 0; transform: translateY(-14px); }
 }
 
-.aparecer { animation: aparecer 0.45s var(--ease-calma) backwards; }
+.pantalla { animation: aparecer 0.5s var(--ease-calma) backwards; }
+.aparecer { animation: aparecer 0.6s var(--ease-calma) backwards; }
+.pasar-hoja { animation: pasar-hoja 0.45s var(--ease-calma) backwards; }
+.despliega { animation: despliega 0.32s var(--ease-calma) backwards; }
+.velo { animation: fundido 0.32s ease-out backwards; }
+.hoja { animation: hoja 0.45s var(--ease-calma) backwards; }
+.recoge { animation: recoge 0.24s ease-in forwards; pointer-events: none; }
+.velo-sale { animation: fundido-sale 0.24s ease-in forwards; pointer-events: none; }
+.hoja-sale { animation: hoja-sale 0.24s ease-in forwards; }
+
+/* El mensaje de fin de partida de cada juego */
+.zona-juego :has(> .boton-final) { animation: aparecer 0.6s var(--ease-calma) backwards; }
+
 .vapor { animation: vapor 5s ease-in-out infinite; }
 .vapor-2 { animation-delay: 1.7s; }
 .vapor-3 { animation-delay: 3.2s; }
 
-.tarjeta-juego { transition: transform 0.25s var(--ease-calma), border-color 0.25s; }
-.tarjeta-juego .miniatura { transition: transform 0.35s var(--ease-calma); }
+.marca-activa {
+  position: absolute;
+  left: 0;
+  transition: transform 0.42s var(--ease-calma), width 0.42s var(--ease-calma);
+}
+
+/* Los botones ceden un poco al pulsarlos */
+button {
+  transition: color 0.28s var(--ease-calma), background-color 0.28s var(--ease-calma),
+    border-color 0.28s var(--ease-calma), opacity 0.28s var(--ease-calma), scale 0.28s var(--ease-calma);
+}
+button:active:not(:disabled) { scale: 0.97; }
+
+/* Al jugar la respuesta tiene que notarse antes */
+.zona-juego button { transition-duration: 0.18s; }
+
+/* El botón de la tarjeta ocupa toda la tarjeta: se encoge ella, no él */
+.tarjeta-juego { transition: transform 0.4s var(--ease-calma), border-color 0.4s var(--ease-calma); }
+.tarjeta-juego button:active:not(:disabled) { scale: none; }
+.tarjeta-juego .miniatura { transition: transform 0.6s var(--ease-calma); }
 .tarjeta-juego:active { transform: scale(0.985); }
 
 @media (hover: hover) {
   .tarjeta-juego:hover { transform: translateY(-3px); border-color: var(--realce); }
   .tarjeta-juego:hover .miniatura { transform: scale(1.04); }
 }
+
+/* Cambio de ambiente: la página entera se funde de un color a otro */
+::view-transition { pointer-events: none; }
+::view-transition-old(root),
+::view-transition-new(root) { animation-duration: 0.5s; }
 
 @media (prefers-reduced-motion: reduce) {
   *,

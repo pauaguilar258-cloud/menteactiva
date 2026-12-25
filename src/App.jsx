@@ -1,4 +1,4 @@
-import { Suspense, lazy, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   CircleUserRound, Coffee, LayoutGrid, Lightbulb, CalendarDays,
   Moon, NotebookPen, Settings2, Sofa, Store, Sun, Trophy, X
@@ -23,6 +23,7 @@ import {
   obtenerRetosRecientes
 } from './utils/progreso.jsx';
 import { nivelSiguienteA } from './utils/calendario';
+import { cambiarConFundido, useNumeroSuave, usePresencia } from './utils/movimiento';
 import {
   GRANOS_POR_NIVEL,
   GRANOS_RETO_DIARIO,
@@ -48,8 +49,10 @@ const CARGADORES = {
   'codigo-cooperativo': () => import('./games/CodigoCooperativo')
 };
 const COMPONENTES = Object.fromEntries(Object.entries(CARGADORES).map(([id, cargar]) => [id, lazy(cargar)]));
-const ZonaPersonal = lazy(() => import('./components/ZonaPersonal'));
-const RankingOnline = lazy(() => import('./components/RankingOnline'));
+const cargarSala = () => import('./components/ZonaPersonal');
+const cargarRanking = () => import('./components/RankingOnline');
+const ZonaPersonal = lazy(cargarSala);
+const RankingOnline = lazy(cargarRanking);
 const PanelAdmin = lazy(() => import('./components/PanelAdmin'));
 
 const CLAVE_AMBIENTE = 'menteactiva_ambiente_cozy_v1';
@@ -120,8 +123,38 @@ function useNavegacion() {
   return [vista, navegar];
 }
 
+// Marca que se desliza hasta la sección activa del menú
+function MarcaActiva({ activa, className }) {
+  const marca = useRef(null);
+  const [sitio, setSitio] = useState(null);
+
+  useLayoutEffect(() => {
+    const menu = marca.current.parentElement;
+    const medir = () => {
+      const boton = menu.querySelector('[aria-current="page"]');
+      setSitio(boton?.offsetWidth ? { x: boton.offsetLeft, ancho: boton.offsetWidth } : null);
+    };
+    medir();
+    const medidor = new ResizeObserver(medir);
+    medidor.observe(menu);
+    return () => medidor.disconnect();
+  }, [activa]);
+
+  return (
+    <span ref={marca} aria-hidden="true" className="contents">
+      {sitio && (
+        <span
+          className={`marca-activa ${className}`}
+          style={{ width: sitio.ancho, transform: `translateX(${sitio.x}px)` }}
+        />
+      )}
+    </span>
+  );
+}
+
 function Ajustes({ ambienteId, setAmbienteId, lecturaGrande, setLecturaGrande }) {
   const [abierto, setAbierto] = useState(false);
+  const visible = usePresencia(abierto);
   const caja = useRef(null);
 
   useEffect(() => {
@@ -151,8 +184,8 @@ function Ajustes({ ambienteId, setAmbienteId, lecturaGrande, setLecturaGrande })
       >
         <Settings2 className="w-5 h-5" />
       </button>
-      {abierto && (
-        <div className="absolute right-0 top-full mt-2 w-68 rounded-2xl border border-linea bg-papel p-4 shadow-lg space-y-4 text-tinta">
+      {visible && (
+        <div className={`${abierto ? 'despliega' : 'recoge'} absolute right-0 top-full mt-2 w-68 rounded-2xl border border-linea bg-papel p-4 shadow-lg space-y-4 text-tinta`}>
           <div>
             <p className="text-sm font-semibold mb-2">Ambiente</p>
             <div className="grid grid-cols-3 gap-2">
@@ -161,8 +194,8 @@ function Ajustes({ ambienteId, setAmbienteId, lecturaGrande, setLecturaGrande })
                   key={id}
                   type="button"
                   aria-pressed={ambienteId === id}
-                  onClick={() => setAmbienteId(id)}
-                  className={`min-h-15 rounded-xl border text-sm flex flex-col items-center justify-center gap-1 cursor-pointer ${
+                  onClick={() => cambiarConFundido(() => setAmbienteId(id))}
+                  className={`min-h-15 rounded-xl border text-sm flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
                     ambienteId === id ? 'border-realce bg-papel3 font-semibold' : 'border-linea text-tinta2'
                   }`}
                 >
@@ -214,7 +247,7 @@ function BarraPartida({ juego, nivel, racha, alVerNiveles }) {
         )}
       </div>
       {pista && (
-        <p className="mt-1 rounded-xl border border-linea bg-papel px-4 py-3 text-base text-tinta" role="status">
+        <p key={indicePista} className="aparecer mt-1 rounded-xl border border-linea bg-papel px-4 py-3 text-base text-tinta" role="status">
           {pista}
         </p>
       )}
@@ -234,11 +267,15 @@ export default function App() {
   const [vista, navegar] = useNavegacion();
   const [nivelesHoy, setNivelesHoy] = useState(0);
   const [aviso, setAviso] = useState(null);
+  const [ultimoAviso, setUltimoAviso] = useState(null);
+  if (aviso && aviso !== ultimoAviso) setUltimoAviso(aviso);
+  const avisoVisible = usePresencia(Boolean(aviso));
   const [blocAbierto, setBlocAbierto] = useState(false);
   const [estadoProgreso, setEstadoProgreso] = useState(cargarEstadoProgreso);
   const [estadoHabitacion, setEstadoHabitacion] = useState(() =>
     cargarEstadoHabitacion(cargarEstadoProgreso().usuarioActivo)
   );
+  const granosVisibles = useNumeroSuave(estadoHabitacion.granos);
   const partidaPremiada = useRef(false);
 
   useEffect(() => {
@@ -274,10 +311,10 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', refrescar);
   }, [actualizarEstado]);
 
-  // Con la portada ya lista se descargan los juegos, para que abran al momento y sin conexión
+  // Con la portada ya lista se descarga el resto, para que abran al momento y sin conexión
   useEffect(() => {
     const espera = setTimeout(() => {
-      Object.values(CARGADORES).forEach((cargar) => cargar().catch(() => {}));
+      [cargarSala, cargarRanking, ...Object.values(CARGADORES)].forEach((cargar) => cargar().catch(() => {}));
     }, 2500);
     return () => clearTimeout(espera);
   }, []);
@@ -496,7 +533,8 @@ export default function App() {
             El hiper foco de Nes
           </button>
 
-          <nav className="hidden sm:flex items-center gap-0.5" aria-label="Secciones">
+          <nav className="relative hidden sm:flex items-center gap-0.5" aria-label="Secciones">
+            <MarcaActiva activa={seccionActiva} className="inset-y-0 rounded-xl bg-papel3" />
             {SECCIONES.map(({ pantalla, etiqueta }) => {
               const activa = seccionActiva === pantalla;
               return (
@@ -505,8 +543,8 @@ export default function App() {
                   type="button"
                   onClick={() => navegar({ pantalla })}
                   aria-current={activa ? 'page' : undefined}
-                  className={`min-h-11 px-3 rounded-xl text-sm cursor-pointer transition-colors ${
-                    activa ? 'bg-papel3 text-tinta font-bold' : 'text-tinta2 font-semibold hover:text-tinta'
+                  className={`relative min-h-11 px-3 rounded-xl text-sm cursor-pointer transition-colors ${
+                    activa ? 'text-tinta font-bold' : 'text-tinta2 font-semibold hover:text-tinta'
                   }`}
                 >
                   {pantalla === 'perfil' && !resumen.sesionIniciada ? 'Entrar' : etiqueta}
@@ -521,7 +559,7 @@ export default function App() {
               title="Granitos de café para la tienda"
             >
               <GranoCafeIcon className="w-4 h-4 text-realce" />
-              {estadoHabitacion.granos}
+              {granosVisibles}
               <span className="sr-only">granitos de café</span>
             </span>
             <button
@@ -543,21 +581,25 @@ export default function App() {
       </header>
 
       <main className="flex-1">
-        <LimiteErrores
-          key={`${vista.pantalla}-${vista.lanzamiento || ''}`}
-          {...(vista.pantalla === 'sala' && {
-            titulo: 'La sala no se ha podido dibujar',
-            texto: 'Este navegador no ha podido abrir la vista en 3D. Tus objetos y granitos siguen guardados.'
-          })}
-        >
-          <Suspense fallback={cargando}>{pintarPantalla()}</Suspense>
-        </LimiteErrores>
+        {/* Fuera del límite con clave, para que la pantalla anterior siga puesta mientras llega la nueva */}
+        <Suspense fallback={cargando}>
+          <LimiteErrores
+            key={`${vista.pantalla}-${vista.lanzamiento || ''}`}
+            {...(vista.pantalla === 'sala' && {
+              titulo: 'La sala no se ha podido dibujar',
+              texto: 'Este navegador no ha podido abrir la vista en 3D. Tus objetos y granitos siguen guardados.'
+            })}
+          >
+            <div className="pantalla">{pintarPantalla()}</div>
+          </LimiteErrores>
+        </Suspense>
       </main>
 
       <nav
         className="sm:hidden fixed inset-x-0 bottom-0 z-20 border-t border-linea bg-papel2 pb-[env(safe-area-inset-bottom)] grid grid-cols-5"
         aria-label="Secciones"
       >
+        <MarcaActiva activa={seccionActiva} className="top-0 h-0.5 bg-realce" />
         {SECCIONES.map(({ pantalla, etiqueta, icono: Icono }) => {
           const activa = seccionActiva === pantalla;
           return (
@@ -566,7 +608,7 @@ export default function App() {
               type="button"
               onClick={() => navegar({ pantalla })}
               aria-current={activa ? 'page' : undefined}
-              className={`h-16 flex flex-col items-center justify-center gap-1 text-xs cursor-pointer ${
+              className={`h-16 flex flex-col items-center justify-center gap-1 text-xs cursor-pointer transition-colors ${
                 activa ? 'text-realce font-bold' : 'text-tinta2 font-semibold'
               }`}
             >
@@ -578,10 +620,12 @@ export default function App() {
       </nav>
 
       <div aria-live="polite" className="fixed inset-x-0 top-20 z-30 flex justify-center px-4 pointer-events-none">
-        {aviso && (
-          <div className="aparecer pointer-events-auto flex items-center gap-2 rounded-2xl border border-linea bg-papel pl-4 pr-1 min-h-12 shadow-lg text-sm font-semibold text-tinta">
-            {aviso.grano && <GranoCafeIcon className="w-4 h-4 text-realce" />}
-            <span>{aviso.texto}</span>
+        {avisoVisible && ultimoAviso && (
+          <div
+            className={`${aviso ? 'despliega' : 'recoge'} pointer-events-auto flex items-center gap-2 rounded-2xl border border-linea bg-papel pl-4 pr-1 min-h-12 shadow-lg text-sm font-semibold text-tinta`}
+          >
+            {ultimoAviso.grano && <GranoCafeIcon className="w-4 h-4 text-realce" />}
+            <span>{ultimoAviso.texto}</span>
             <button
               type="button"
               onClick={() => setAviso(null)}

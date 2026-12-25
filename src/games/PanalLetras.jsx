@@ -175,7 +175,7 @@ export default function PanalLetras({ alVolver, nivelActual = 1, semillaNivel = 
         </div>
         <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
           <div
-            className="h-full bg-amber-500 transition-colors duration-300 rounded-full"
+            className="h-full bg-amber-500 transition-[width] duration-500 rounded-full"
             style={{ width: `${progresoPorcentaje}%` }}
           />
         </div>
@@ -277,7 +277,7 @@ export default function PanalLetras({ alVolver, nivelActual = 1, semillaNivel = 
             height: '70px',
             clipPath: estiloHexagono
           }}
-          className="absolute bg-amber-400 hover:bg-amber-500 active:scale-95 text-[#2b1d14] font-black text-2xl flex items-center justify-center transition-transform cursor-pointer"
+          className="absolute bg-amber-400 hover:bg-amber-500 text-[#2b1d14] font-black text-2xl flex items-center justify-center transition-transform cursor-pointer"
         >
           {reto.central}
         </button>
@@ -295,7 +295,7 @@ export default function PanalLetras({ alVolver, nivelActual = 1, semillaNivel = 
                 transform: `translate(${x}px, ${y}px)`,
                 clipPath: estiloHexagono
               }}
-              className="absolute bg-slate-200 hover:bg-slate-300 active:scale-95 text-slate-800 font-extrabold text-2xl flex items-center justify-center transition-transform cursor-pointer"
+              className="absolute bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-2xl flex items-center justify-center transition-transform cursor-pointer"
             >
               {letra}
             </button>

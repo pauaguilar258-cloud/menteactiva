@@ -46,10 +46,13 @@ function textoPendiente(nivel) {
   return nivel === nivelDeHoy() ? 'El de hoy' : etiquetaDia(nivel);
 }
 
-function TarjetaJuego({ juego, progreso, alJugar, alVerNiveles }) {
+function TarjetaJuego({ juego, orden, progreso, alJugar, alVerNiveles }) {
   const esDuelo = juego.id === 'codigo-cooperativo';
   return (
-    <article className="tarjeta-juego relative rounded-2xl border border-linea bg-papel flex flex-col overflow-hidden">
+    <article
+      style={{ animationDelay: `${orden * 45}ms` }}
+      className="tarjeta-juego aparecer relative rounded-2xl border border-linea bg-papel flex flex-col overflow-hidden"
+    >
       <div className="bg-papel2 px-3 pt-3 pb-2">
         <MiniaturaJuego id={juego.id} className="miniatura w-full h-24" />
       </div>
@@ -106,7 +109,7 @@ export default function Portada({ resumen, detalle, retos, alJugar, alJugarReto,
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-5 sm:py-8 space-y-8">
-      <section className="aparecer rounded-3xl border border-linea bg-papel2 overflow-hidden grid md:grid-cols-[1.1fr_1fr]">
+      <section className="rounded-3xl border border-linea bg-papel2 overflow-hidden grid md:grid-cols-[1.1fr_1fr]">
         <div className="p-5 sm:p-8 flex flex-col gap-5 order-2 md:order-1">
           <div>
             <p className="text-sm text-tinta2">{conMayuscula(diaLargo.format(retoHoy.dia))}</p>
@@ -197,10 +200,11 @@ export default function Portada({ resumen, detalle, retos, alJugar, alJugarReto,
           <div key={familia.id}>
             <h3 className="text-lg font-bold text-tinta mb-3">{familia.titulo}</h3>
             <div className="grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-              {familia.juegos.map((juego) => (
+              {familia.juegos.map((juego, i) => (
                 <TarjetaJuego
                   key={juego.id}
                   juego={juego}
+                  orden={i}
                   progreso={detalle[juego.id]}
                   alJugar={alJugar}
                   alVerNiveles={alVerNiveles}
