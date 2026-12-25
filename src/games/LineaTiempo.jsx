@@ -1,36 +1,39 @@
-import { useState, useEffect, useCallback } from 'react';
-import { ArrowLeft, RotateCcw, Plus, Trophy, Heart, Sparkles } from 'lucide-react';
-import { MAZOS_TIMELINE } from '../data/timeline';
+import { useState } from 'react';
+import { ArrowLeft, RotateCcw, Plus, Trophy, Heart } from 'lucide-react';
+import { EtiquetaNivel, BotonSiguiente, BotonReintentar } from './comunes';
+import { EVENTOS } from '../data/timeline';
+import { dificultadDeNivel, semillaDeIntento } from '../utils/azar';
+import { generarLinea } from '../utils/generadores';
 
 function formatearAnio(anio) {
   return anio < 0 ? `${Math.abs(anio)} a. C.` : `${anio}`;
 }
 
-export default function LineaTiempo({ alVolver, onCompletarNivel }) {
-  const [indiceMazo, setIndiceMazo] = useState(0);
-  const mazoActual = MAZOS_TIMELINE[indiceMazo];
+export default function LineaTiempo({ alVolver, nivelActual = 1, semillaNivel = 1, esRetoDiario = false, onCompletarNivel, onPerder, onSiguienteNivel }) {
+  const dificultad = dificultadDeNivel(nivelActual, esRetoDiario);
+  const crearCartas = (n) => generarLinea(EVENTOS, semillaDeIntento(semillaNivel, n), dificultad);
 
-  const [colocados, setColocados] = useState([]);
-  const [pendientes, setPendientes] = useState([]);
+  const [intento, setIntento] = useState(0);
+  const [cartas, setCartas] = useState(() => crearCartas(0));
+  const [colocados, setColocados] = useState(() => cartas.slice(0, 1));
+  const [pendientes, setPendientes] = useState(() => cartas.slice(1));
   const [vidas, setVidas] = useState(3);
   const [feedback, setFeedback] = useState(null);
   const [terminado, setTerminado] = useState(false);
 
-  const iniciarPartida = useCallback((idx = indiceMazo) => {
-    const eventosMezclados = [...MAZOS_TIMELINE[idx].eventos]
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 8); // Reto de 8 cartas por partida
-
-    setColocados([eventosMezclados[0]]);
-    setPendientes(eventosMezclados.slice(1));
+  const iniciarPartida = (nuevas) => {
+    setCartas(nuevas);
+    setColocados(nuevas.slice(0, 1));
+    setPendientes(nuevas.slice(1));
     setVidas(3);
     setFeedback(null);
     setTerminado(false);
-  }, [indiceMazo]);
+  };
 
-  useEffect(() => {
-    iniciarPartida(indiceMazo);
-  }, [indiceMazo, iniciarPartida]);
+  const reintentar = () => {
+    iniciarPartida(crearCartas(intento + 1));
+    setIntento(intento + 1);
+  };
 
   const cartaActual = pendientes[0] || null;
 
@@ -53,12 +56,12 @@ export default function LineaTiempo({ alVolver, onCompletarNivel }) {
     if (esCorrecto) {
       setFeedback({
         tipo: 'exito',
-        texto: `¡Exacto! Ocurrió en ${formatearAnio(cartaActual.anio)}.`
+        texto: `Exacto, ocurrió en ${formatearAnio(cartaActual.anio)}.`
       });
       if (restantes.length === 0) {
         setTerminado(true);
         if (typeof onCompletarNivel === 'function') {
-          onCompletarNivel(indiceMazo + 1);
+          onCompletarNivel();
         }
       }
     } else {
@@ -66,12 +69,13 @@ export default function LineaTiempo({ alVolver, onCompletarNivel }) {
       setVidas(nuevasVidas);
       setFeedback({
         tipo: 'error',
-        texto: `¡Ups! En realidad ocurrió en ${formatearAnio(cartaActual.anio)}.`
+        texto: `No era ahí: ocurrió en ${formatearAnio(cartaActual.anio)}.`
       });
       if (nuevasVidas <= 0 || restantes.length === 0) {
         setTerminado(true);
+        if (nuevasVidas <= 0) onPerder?.();
         if (nuevasVidas > 0 && restantes.length === 0 && typeof onCompletarNivel === 'function') {
-          onCompletarNivel(indiceMazo + 1);
+          onCompletarNivel();
         }
       }
     }
@@ -89,36 +93,18 @@ export default function LineaTiempo({ alVolver, onCompletarNivel }) {
         </button>
         <div className="text-center">
           <h2 className="font-bold text-lg text-slate-800">Línea del Tiempo</h2>
-          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800">
-            {mazoActual.titulo}
-          </span>
+          <EtiquetaNivel nivel={nivelActual} dificultad={dificultad} esRetoDiario={esRetoDiario} />
         </div>
         <button
-          onClick={() => iniciarPartida(indiceMazo)}
+          onClick={() => iniciarPartida(cartas)}
           className="flex items-center gap-1 text-slate-600 hover:text-slate-900 text-sm font-medium cursor-pointer"
         >
-          <RotateCcw className="w-4 h-4" /> Nuevo
+          <RotateCcw className="w-4 h-4" /> Reiniciar
         </button>
       </div>
 
       {/* Selector de temática y vidas */}
       <div className="w-full flex flex-wrap items-center justify-between gap-2 mb-5">
-        <div className="flex gap-1 bg-slate-200/80 p-1 rounded-xl">
-          {MAZOS_TIMELINE.map((mazo, idx) => (
-            <button
-              key={mazo.id}
-              onClick={() => setIndiceMazo(idx)}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                indiceMazo === idx
-                  ? 'bg-white text-orange-700 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Mazo {idx + 1}
-            </button>
-          ))}
-        </div>
-
         <div className="flex items-center gap-3 bg-white border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold">
           <span className="text-slate-600">
             Cartas: {colocados.length}/8
@@ -151,20 +137,17 @@ export default function LineaTiempo({ alVolver, onCompletarNivel }) {
 
       {/* Carta actual por colocar */}
       {!terminado && cartaActual && (
-        <div className="w-full bg-slate-900 text-white rounded-2xl p-5 mb-6 shadow-md border-2 border-orange-400">
+        <div className="w-full bg-white text-slate-800 rounded-2xl p-5 mb-6 border-2 border-orange-400">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-xs font-bold uppercase tracking-wider text-orange-400">
+            <span className="text-sm font-semibold text-orange-600">
               ¿Cuándo ocurrió este acontecimiento?
-            </span>
-            <span className="text-xs font-mono bg-slate-800 px-2.5 py-0.5 rounded-full text-slate-300">
-              Año: ???
             </span>
           </div>
           <h3 className="text-lg sm:text-xl font-extrabold leading-snug">
             {cartaActual.titulo}
           </h3>
-          <p className="text-xs text-slate-300 mt-1.5">
-            Pulsa en el hueco cronológico correspondiente dentro de la línea inferior.
+          <p className="text-sm text-slate-600 mt-1.5">
+            Toca el hueco de la línea donde encaja.
           </p>
         </div>
       )}
@@ -180,31 +163,18 @@ export default function LineaTiempo({ alVolver, onCompletarNivel }) {
         >
           <div className="flex items-center justify-center gap-2 font-extrabold text-xl text-slate-900 mb-1">
             <Trophy className="w-6 h-6 text-amber-500" />
-            {vidas > 0 ? '¡Línea temporal completada!' : '¡Sin vidas restantes!'}
+            {vidas > 0 ? 'Línea temporal completada' : 'Sin vidas restantes'}
           </div>
           <p className="text-sm text-slate-700 mb-4">
             Has ordenado <strong>{colocados.length} acontecimientos históricos</strong>. Repasa abajo la secuencia completa.
           </p>
-          <div className="flex justify-center gap-3">
-            <button
-              onClick={() => iniciarPartida(indiceMazo)}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white font-semibold rounded-xl text-sm cursor-pointer"
-            >
-              <RotateCcw className="w-4 h-4" /> Jugar otra mezcla
-            </button>
-            <button
-              onClick={() => setIndiceMazo((indiceMazo + 1) % MAZOS_TIMELINE.length)}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-sm cursor-pointer"
-            >
-              <Sparkles className="w-4 h-4" /> Siguiente mazo
-            </button>
-          </div>
+          {vidas > 0 ? <BotonSiguiente onClick={onSiguienteNivel} esRetoDiario={esRetoDiario} /> : <BotonReintentar onClick={reintentar} texto="Probar otras fechas" />}
         </div>
       )}
 
       {/* Línea cronológica interactiva */}
       <div className="w-full flex flex-col items-center">
-        <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-2">
+        <span className="text-xs font-bold text-slate-400 mb-2">
           Más antiguo
         </span>
 
@@ -250,7 +220,7 @@ export default function LineaTiempo({ alVolver, onCompletarNivel }) {
           </div>
         ))}
 
-        <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400 mt-2">
+        <span className="text-xs font-bold text-slate-400 mt-2">
           Más reciente
         </span>
       </div>

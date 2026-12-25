@@ -226,24 +226,27 @@ export default function BlocNotas({ abierto, alCerrar }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#2B1D14]/45 backdrop-blur-2xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#2B1D14]/45 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Notas"
       onClick={alCerrar}
     >
       <div
-        className="w-full max-w-lg bg-[#F6EFE2] border border-[#D4C2A6] rounded-3xl shadow-xl overflow-hidden text-[#2B1D14]"
+        className="w-full max-w-lg bg-papel border border-linea rounded-3xl shadow-xl overflow-hidden text-tinta"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-5 py-4 bg-[#EFE4D2] border-b border-[#D4C2A6] flex items-center justify-between gap-3">
+        <div className="px-5 py-4 bg-papel2 border-b border-linea flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-[#7E492B] text-[#F7F0E2] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-2xl bg-acento text-[#F7F0E2] flex items-center justify-center">
               <NotebookPen className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm sm:text-base font-extrabold text-[#2B1D14]">
-                Bloc de notas rápido
+              <h3 className="text-sm sm:text-base font-bold text-tinta">
+                Notas
               </h3>
-              <p className="text-[11px] text-[#6F5949]">
-                Escribe notas o dibuja esquemas a lápiz mientras juegas
+              <p className="text-xs text-tinta2">
+                Escribe o dibuja mientras juegas
               </p>
             </div>
           </div>
@@ -252,7 +255,7 @@ export default function BlocNotas({ abierto, alCerrar }) {
             type="button"
             onClick={alCerrar}
             aria-label="Cerrar bloc de notas"
-            className="p-2 rounded-xl bg-[#E5D7C1] hover:bg-[#D8C6AA] text-[#352319] transition-colors cursor-pointer"
+            className="w-11 h-11 grid place-items-center rounded-xl hover:bg-papel3 text-tinta transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -261,14 +264,14 @@ export default function BlocNotas({ abierto, alCerrar }) {
         <div className="p-5 space-y-3.5">
           {/* Selector Texto / Lápiz + acción rápida de exportar/copiar */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex p-1 rounded-2xl bg-[#EFE4D2] border border-[#D4C2A6]">
+            <div className="inline-flex p-1 rounded-2xl bg-papel2 border border-linea">
               <button
                 type="button"
                 onClick={() => setModo('texto')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-11 rounded-xl min-h-11 text-sm font-semibold transition-colors cursor-pointer ${
                   modo === 'texto'
-                    ? 'bg-[#352319] text-[#F7F0E2]'
-                    : 'text-[#634F41] hover:text-[#2B1D14]'
+                    ? 'bg-acento text-[#F7F0E2]'
+                    : 'text-tinta2 hover:text-tinta'
                 }`}
               >
                 <Type className="w-3.5 h-3.5" />
@@ -278,10 +281,10 @@ export default function BlocNotas({ abierto, alCerrar }) {
               <button
                 type="button"
                 onClick={() => setModo('lapiz')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 min-h-11 rounded-xl min-h-11 text-sm font-semibold transition-colors cursor-pointer ${
                   modo === 'lapiz'
-                    ? 'bg-[#7E492B] text-[#F7F0E2]'
-                    : 'text-[#634F41] hover:text-[#2B1D14]'
+                    ? 'bg-acento text-[#F7F0E2]'
+                    : 'text-tinta2 hover:text-tinta'
                 }`}
               >
                 <Pencil className="w-3.5 h-3.5" />
@@ -294,12 +297,12 @@ export default function BlocNotas({ abierto, alCerrar }) {
                 type="button"
                 onClick={() => void copiarNotas()}
                 disabled={!texto}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EFE4D2] hover:bg-[#E5D7C1] disabled:opacity-40 border border-[#D4C2A6] text-xs font-bold text-[#352319] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-11 rounded-xl bg-papel2 hover:bg-papel3 disabled:opacity-40 border border-linea min-h-11 text-sm font-semibold text-tinta transition-colors cursor-pointer"
               >
                 {copiadoTexto ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-[#3B5E2B]" />
-                    <span className="text-[#3B5E2B]">Copiado</span>
+                    <Check className="w-3.5 h-3.5 text-verde" />
+                    <span className="text-verde">Copiado</span>
                   </>
                 ) : (
                   <>
@@ -313,7 +316,7 @@ export default function BlocNotas({ abierto, alCerrar }) {
                 type="button"
                 onClick={descargarDibujoPng}
                 disabled={trazos.length === 0}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EFE4D2] hover:bg-[#E5D7C1] disabled:opacity-40 border border-[#D4C2A6] text-xs font-bold text-[#352319] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-11 rounded-xl bg-papel2 hover:bg-papel3 disabled:opacity-40 border border-linea min-h-11 text-sm font-semibold text-tinta transition-colors cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Descargar PNG</span>
@@ -327,20 +330,20 @@ export default function BlocNotas({ abierto, alCerrar }) {
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
               placeholder="Escribe aquí tus anotaciones para sudokus, criptogramas, escaleras de palabras o código cooperativo..."
-              className="w-full p-4 rounded-2xl bg-[#EFE4D2] border border-[#D4C2A6] text-sm text-[#2B1D14] placeholder:text-[#8E7868] focus:outline-none focus:border-[#8C5230] resize-y leading-relaxed"
+              className="w-full p-4 rounded-2xl bg-papel2 border border-linea text-sm text-tinta placeholder:text-tinta2 focus:outline-none focus:border-acento resize-y leading-relaxed"
             />
           ) : (
             <div className="space-y-2.5">
               {/* Barra de herramientas del lápiz */}
-              <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#EFE4D2] border border-[#D4C2A6]">
+              <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-2xl bg-papel2 border border-linea">
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setUsarGoma(false)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold cursor-pointer ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-11 rounded-xl min-h-11 text-sm font-semibold cursor-pointer ${
                       !usarGoma
-                        ? 'bg-[#7E492B] text-[#F7F0E2]'
-                        : 'bg-[#E5D7C1] text-[#4A3525]'
+                        ? 'bg-acento text-[#F7F0E2]'
+                        : 'bg-papel3 text-tinta'
                     }`}
                   >
                     <Pencil className="w-3 h-3" />
@@ -350,10 +353,10 @@ export default function BlocNotas({ abierto, alCerrar }) {
                   <button
                     type="button"
                     onClick={() => setUsarGoma(true)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-bold cursor-pointer ${
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-11 rounded-xl min-h-11 text-sm font-semibold cursor-pointer ${
                       usarGoma
-                        ? 'bg-[#352319] text-[#F7F0E2]'
-                        : 'bg-[#E5D7C1] text-[#4A3525]'
+                        ? 'bg-acento text-[#F7F0E2]'
+                        : 'bg-papel3 text-tinta'
                     }`}
                   >
                     <Eraser className="w-3 h-3" />
@@ -365,7 +368,7 @@ export default function BlocNotas({ abierto, alCerrar }) {
                     onClick={deshacerTrazo}
                     disabled={trazos.length === 0}
                     title="Deshacer último trazo"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#E5D7C1] hover:bg-[#D8C6AA] disabled:opacity-40 text-xs font-bold text-[#4A3525] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 min-h-11 rounded-xl bg-papel3 hover:bg-papel3 disabled:opacity-40 min-h-11 text-sm font-semibold text-tinta cursor-pointer"
                   >
                     <Undo2 className="w-3 h-3" />
                   </button>
@@ -380,9 +383,9 @@ export default function BlocNotas({ abierto, alCerrar }) {
                         onClick={() => setColorLapiz(c.valor)}
                         title={c.nombre}
                         aria-label={c.nombre}
-                        className={`w-5 h-5 rounded-full cursor-pointer transition-transform ${
+                        className={`w-7 h-7 rounded-full cursor-pointer transition-transform ${
                           colorLapiz === c.valor
-                            ? 'scale-115 ring-2 ring-offset-1 ring-[#7E492B]'
+                            ? 'scale-115 ring-2 ring-offset-1 ring-acento'
                             : 'opacity-80 hover:opacity-100'
                         }`}
                         style={{ backgroundColor: c.valor }}
@@ -393,7 +396,7 @@ export default function BlocNotas({ abierto, alCerrar }) {
                       value={grosorLapiz}
                       onChange={(e) => setGrosorLapiz(Number(e.target.value))}
                       aria-label="Grosor del lápiz"
-                      className="ml-1 px-2 py-1 rounded-lg bg-[#F6EFE2] border border-[#D4C2A6] text-[11px] font-bold text-[#2B1D14]"
+                      className="ml-1 px-2 py-1 rounded-lg bg-papel border border-linea text-xs font-bold text-tinta"
                     >
                       <option value={2}>Fino</option>
                       <option value={3}>Medio</option>
@@ -409,17 +412,17 @@ export default function BlocNotas({ abierto, alCerrar }) {
                 onPointerMove={moverTrazo}
                 onPointerUp={terminarTrazo}
                 onPointerCancel={terminarTrazo}
-                className="w-full h-[260px] rounded-2xl border border-[#D4C2A6] touch-none cursor-crosshair block"
+                className="w-full h-[260px] rounded-2xl border border-linea touch-none cursor-crosshair block"
               />
             </div>
           )}
 
           <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-1 text-[#6F5949] font-medium">
+            <span className="inline-flex items-center gap-1 text-tinta2 font-medium">
               {guardadoAviso ? (
                 <>
-                  <Check className="w-3.5 h-3.5 text-[#4D7C5B]" />
-                  <span className="text-[#3B5E2B] font-bold">Guardado automáticamente</span>
+                  <Check className="w-3.5 h-3.5 text-verde" />
+                  <span className="text-verde font-bold">Guardado automáticamente</span>
                 </>
               ) : (
                 <span>Se guarda en este navegador</span>
@@ -430,7 +433,7 @@ export default function BlocNotas({ abierto, alCerrar }) {
               type="button"
               onClick={limpiarTodo}
               disabled={modo === 'texto' ? !texto : trazos.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EFE4D2] hover:bg-[#F5E0DC] text-[#6E231B] disabled:opacity-40 border border-[#D4C2A6] font-bold transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-11 rounded-xl bg-papel2 hover:bg-papel3 text-tinta disabled:opacity-40 border border-linea font-bold transition-colors cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>{modo === 'texto' ? 'Borrar texto' : 'Borrar dibujo'}</span>

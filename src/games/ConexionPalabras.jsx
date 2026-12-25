@@ -1,41 +1,32 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { ArrowLeft, RotateCcw, Shuffle, XCircle, Sparkles } from 'lucide-react';
-import { TABLEROS_CONEXIONES } from '../data/conexiones';
+import { EtiquetaNivel, BotonSiguiente, BotonReintentar } from './comunes';
+import { GRUPOS } from '../data/grupos';
+import { mezclar, semillaDeIntento } from '../utils/azar';
+import { generarConexiones } from '../utils/generadores';
 
-function mezclarArray(array) {
-  const copia = [...array];
-  for (let i = copia.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copia[i], copia[j]] = [copia[j], copia[i]];
-  }
-  return copia;
-}
+export default function ConexionPalabras({ alVolver, nivelActual = 1, semillaNivel = 1, esRetoDiario = false, onCompletarNivel, onPerder, onSiguienteNivel }) {
+  const [intento, setIntento] = useState(0);
+  const tableroActual = useMemo(
+    () => generarConexiones(GRUPOS, semillaDeIntento(semillaNivel, intento)),
+    [semillaNivel, intento]
+  );
 
-export default function ConexionPalabras({ alVolver, onCompletarNivel }) {
-  const [indiceTablero, setIndiceTablero] = useState(0);
-  const tableroActual = TABLEROS_CONEXIONES[indiceTablero];
-
-  const [palabrasPendientes, setPalabrasPendientes] = useState([]);
+  const [palabrasPendientes, setPalabrasPendientes] = useState(tableroActual.palabras);
   const [seleccionadas, setSeleccionadas] = useState([]);
   const [gruposResueltos, setGruposResueltos] = useState([]);
   const [intentosRestantes, setIntentosRestantes] = useState(4);
   const [mensaje, setMensaje] = useState('');
   const [terminado, setTerminado] = useState(false);
 
-  const iniciarTablero = (idx) => {
-    const tablero = TABLEROS_CONEXIONES[idx];
-    const todas = tablero.grupos.flatMap(g => g.palabras);
-    setPalabrasPendientes(mezclarArray(todas));
+  const iniciarTablero = (tablero) => {
+    setPalabrasPendientes(tablero.palabras);
     setSeleccionadas([]);
     setGruposResueltos([]);
     setIntentosRestantes(4);
     setMensaje('');
     setTerminado(false);
   };
-
-  useEffect(() => {
-    iniciarTablero(indiceTablero);
-  }, [indiceTablero]);
 
   const mostrarAviso = (texto) => {
     setMensaje(texto);
@@ -68,7 +59,7 @@ export default function ConexionPalabras({ alVolver, onCompletarNivel }) {
       if (nuevosResueltos.length === 4) {
         setTerminado(true);
         if (typeof onCompletarNivel === 'function') {
-          onCompletarNivel(indiceTablero + 1);
+          onCompletarNivel();
         }
       }
       return;
@@ -89,15 +80,17 @@ export default function ConexionPalabras({ alVolver, onCompletarNivel }) {
       setPalabrasPendientes([]);
       setSeleccionadas([]);
       setTerminado(true);
-      mostrarAviso('Sin intentos. ¡Mira las conexiones!');
+      onPerder?.();
+      mostrarAviso('Sin intentos. Mira las conexiones');
     } else {
-      mostrarAviso(casiAcierta ? '¡Casi! Tienes 3 de 4 correctas' : 'No forman un grupo, intenta de nuevo');
+      mostrarAviso(casiAcierta ? 'Casi Tienes 3 de 4 correctas' : 'No forman un grupo, intenta de nuevo');
     }
   };
 
-  const siguienteTablero = () => {
-    const siguiente = (indiceTablero + 1) % TABLEROS_CONEXIONES.length;
-    setIndiceTablero(siguiente);
+  const reintentar = () => {
+    const nuevo = intento + 1;
+    setIntento(nuevo);
+    iniciarTablero(generarConexiones(GRUPOS, semillaDeIntento(semillaNivel, nuevo)));
   };
 
   return (
@@ -112,12 +105,10 @@ export default function ConexionPalabras({ alVolver, onCompletarNivel }) {
         </button>
         <div className="text-center">
           <h2 className="font-bold text-lg text-slate-800">Conexión de Palabras</h2>
-          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
-            Tablero {indiceTablero + 1}: {tableroActual.titulo}
-          </span>
+          <EtiquetaNivel nivel={nivelActual} dificultad={null} esRetoDiario={esRetoDiario} />
         </div>
         <button
-          onClick={() => iniciarTablero(indiceTablero)}
+          onClick={() => iniciarTablero(tableroActual)}
           className="flex items-center gap-1 text-slate-600 hover:text-slate-900 text-sm font-medium cursor-pointer"
           title="Reiniciar tablero"
         >
@@ -141,7 +132,7 @@ export default function ConexionPalabras({ alVolver, onCompletarNivel }) {
         {gruposResueltos.map((grupo) => (
           <div
             key={grupo.tema}
-            className={`${grupo.color} p-4 rounded-xl text-center shadow-sm transition-all`}
+            className={`${grupo.color} p-4 rounded-xl text-center shadow-sm transition-colors`}
           >
             <div className="font-extrabold text-sm sm:text-base uppercase tracking-wide">
               {grupo.tema}
@@ -149,9 +140,6 @@ export default function ConexionPalabras({ alVolver, onCompletarNivel }) {
             <div className="font-bold text-xs sm:text-sm mt-0.5">
               {grupo.palabras.join(' • ')}
             </div>
-            <p className="text-xs mt-1.5 opacity-90 font-medium">
-              {grupo.explicacion}
-            </p>
           </div>
         ))}
       </div>
@@ -165,7 +153,7 @@ export default function ConexionPalabras({ alVolver, onCompletarNivel }) {
               <button
                 key={palabra}
                 onClick={() => alternarPalabra(palabra)}
-                className={`h-16 sm:h-20 px-1 rounded-xl font-bold text-xs sm:text-sm tracking-tight flex items-center justify-center text-center transition-all cursor-pointer select-none border-2 ${
+                className={`h-16 sm:h-20 px-1 rounded-xl font-bold text-xs sm:text-sm tracking-tight flex items-center justify-center text-center transition-colors cursor-pointer select-none border-2 ${
                   estaSeleccionada
                     ? 'bg-slate-800 text-white border-slate-800 scale-95 shadow-inner'
                     : 'bg-white hover:bg-slate-100 text-slate-800 border-slate-200 shadow-xs'
@@ -199,7 +187,7 @@ export default function ConexionPalabras({ alVolver, onCompletarNivel }) {
       {!terminado ? (
         <div className="flex flex-wrap justify-center gap-3">
           <button
-            onClick={() => setPalabrasPendientes(mezclarArray(palabrasPendientes))}
+            onClick={() => setPalabrasPendientes(mezclar(palabrasPendientes, Math.random))}
             className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-sm cursor-pointer"
           >
             <Shuffle className="w-4 h-4" /> Mezclar
@@ -225,14 +213,9 @@ export default function ConexionPalabras({ alVolver, onCompletarNivel }) {
         <div className="w-full p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-center mt-2">
           <div className="flex items-center justify-center gap-2 font-bold text-lg text-slate-800 mb-2">
             <Sparkles className="w-5 h-5 text-indigo-600" />
-            {intentosRestantes > 0 ? '¡Tablero completado!' : '¡Buen intento!'}
+            {intentosRestantes > 0 ? 'Tablero completado' : 'Buen intento'}
           </div>
-          <button
-            onClick={siguienteTablero}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-sm cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4" /> Jugar siguiente tablero
-          </button>
+          {intentosRestantes > 0 ? <BotonSiguiente onClick={onSiguienteNivel} esRetoDiario={esRetoDiario} /> : <BotonReintentar onClick={reintentar} texto="Probar otro tablero" />}
         </div>
       )}
     </div>

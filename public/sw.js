@@ -1,4 +1,4 @@
-const CACHE_NAME = 'menteactiva-v2';
+const CACHE_NAME = 'menteactiva-v3';
 const URLS_BASE = ['/', '/index.html', '/manifest.json'];
 
 self.addEventListener('install', (event) => {

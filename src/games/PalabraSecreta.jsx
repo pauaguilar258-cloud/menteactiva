@@ -1,6 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
-import { ArrowLeft, RotateCcw, HelpCircle, Sparkles } from 'lucide-react';
-import { PALABRAS_EDUCATIVAS } from '../data/palabras';
+import { ArrowLeft, HelpCircle, Sparkles } from 'lucide-react';
+import { EtiquetaNivel, BotonSiguiente, BotonReintentar, escribiendoEnCampo } from './comunes';
+import { TODAS_LAS_PALABRAS } from '../data/banco';
+import { elegirPorNivel } from '../utils/azar';
+
+const PALABRAS = TODAS_LAS_PALABRAS.filter((item) => item.palabra.length === 5);
 
 const FILAS_TECLADO = [
   ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
@@ -8,9 +12,14 @@ const FILAS_TECLADO = [
   ['ENVIAR', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'BORRAR']
 ];
 
-export default function PalabraSecreta({ alVolver, onCompletarNivel }) {
-  const [objetivo, setObjetivo] = useState(() => 
-    PALABRAS_EDUCATIVAS[Math.floor(Math.random() * PALABRAS_EDUCATIVAS.length)]
+export default function PalabraSecreta({ alVolver, nivelActual = 1, semillaNivel = 1, esRetoDiario = false, onCompletarNivel, onPerder, onSiguienteNivel }) {
+  // Si se pierde, el siguiente intento usa otra palabra para no jugar sobre seguro.
+  const [vuelta, setVuelta] = useState(0);
+  const objetivo = elegirPorNivel(
+    PALABRAS,
+    nivelActual + vuelta * 251,
+    esRetoDiario,
+    semillaNivel + vuelta * 251
   );
   const [intentos, setIntentos] = useState([]);
   const [actual, setActual] = useState('');
@@ -19,8 +28,7 @@ export default function PalabraSecreta({ alVolver, onCompletarNivel }) {
   const [mostrarPista, setMostrarPista] = useState(false);
 
   const reiniciarJuego = () => {
-    const nueva = PALABRAS_EDUCATIVAS[Math.floor(Math.random() * PALABRAS_EDUCATIVAS.length)];
-    setObjetivo(nueva);
+    setVuelta((v) => v + 1);
     setIntentos([]);
     setActual('');
     setEstadoJuego('jugando');
@@ -58,6 +66,7 @@ export default function PalabraSecreta({ alVolver, onCompletarNivel }) {
         }
       } else if (nuevosIntentos.length >= 6) {
         setEstadoJuego('perdido');
+        onPerder?.();
       }
       return;
     }
@@ -65,11 +74,12 @@ export default function PalabraSecreta({ alVolver, onCompletarNivel }) {
     if (/^[A-ZÑ]$/.test(tecla) && actual.length < 5) {
       setActual(prev => prev + tecla);
     }
-  }, [actual, estadoJuego, intentos, objetivo.palabra, onCompletarNivel]);
+  }, [actual, estadoJuego, intentos, objetivo.palabra, onCompletarNivel, onPerder]);
 
   useEffect(() => {
     const manejarTecladoFisico = (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || escribiendoEnCampo(e)) return;
+      if (e.key === 'Enter') e.preventDefault();
       procesarTecla(e.key.toUpperCase());
     };
     window.addEventListener('keydown', manejarTecladoFisico);
@@ -115,7 +125,7 @@ export default function PalabraSecreta({ alVolver, onCompletarNivel }) {
     presente: 'bg-amber-500 border-amber-500 text-white',
     ausente: 'bg-slate-600 border-slate-600 text-white',
     vacia: 'bg-white border-slate-300 text-slate-800',
-    activa: 'bg-white border-indigo-500 text-slate-900 scale-105'
+    activa: 'bg-white border-indigo-500 text-slate-900'
   };
 
   return (
@@ -129,9 +139,7 @@ export default function PalabraSecreta({ alVolver, onCompletarNivel }) {
         </button>
         <div className="text-center">
           <h2 className="font-bold text-lg text-slate-800">Palabra Secreta</h2>
-          <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">
-            Tema: {objetivo.categoria}
-          </span>
+          <EtiquetaNivel nivel={nivelActual} dificultad={null} esRetoDiario={esRetoDiario} />
         </div>
         <button
           onClick={() => setMostrarPista(!mostrarPista)}
@@ -141,9 +149,11 @@ export default function PalabraSecreta({ alVolver, onCompletarNivel }) {
         </button>
       </div>
 
+      <p className="mb-4 text-sm text-slate-600">Tema: <strong>{objetivo.categoria}</strong></p>
+
       {mostrarPista && (
         <div className="w-full mb-4 p-3 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-900">
-          <strong>Pista educativa:</strong> {objetivo.pista}
+          <strong>Pista:</strong> {objetivo.pista}
         </div>
       )}
 
@@ -171,7 +181,7 @@ export default function PalabraSecreta({ alVolver, onCompletarNivel }) {
                 return (
                   <div
                     key={colIdx}
-                    className={`w-13 h-13 sm:w-14 sm:h-14 border-2 rounded-lg flex items-center justify-center text-2xl font-bold transition-all ${estilo}`}
+                    className={`w-13 h-13 sm:w-14 sm:h-14 border-2 rounded-lg flex items-center justify-center text-2xl font-bold transition-colors ${estilo}`}
                   >
                     {letra}
                   </div>
@@ -188,17 +198,12 @@ export default function PalabraSecreta({ alVolver, onCompletarNivel }) {
         }`}>
           <div className="flex items-center justify-center gap-2 font-bold text-lg mb-1 text-slate-800">
             <Sparkles className="w-5 h-5 text-amber-500" />
-            {estadoJuego === 'ganado' ? '¡Excelente trabajo!' : `La palabra era: ${objetivo.palabra}`}
+            {estadoJuego === 'ganado' ? 'Excelente trabajo' : `La palabra era: ${objetivo.palabra}`}
           </div>
           <p className="text-sm text-slate-700 mb-4">
             <strong>{objetivo.palabra} ({objetivo.categoria}):</strong> {objetivo.pista}
           </p>
-          <button
-            onClick={reiniciarJuego}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-sm cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4" /> Jugar otra palabra
-          </button>
+          {estadoJuego === 'ganado' ? <BotonSiguiente onClick={onSiguienteNivel} esRetoDiario={esRetoDiario} /> : <BotonReintentar onClick={reiniciarJuego} texto="Probar otra palabra" />}
         </div>
       )}
 

@@ -1,78 +1,20 @@
-import { useState, useEffect, useCallback } from 'react';
-import { ArrowLeft, RotateCcw, CheckCircle2, Trophy, Sparkles, ListChecks } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, RotateCcw, CheckCircle2, Trophy, ListChecks } from 'lucide-react';
+import { EtiquetaNivel, BotonSiguiente } from './comunes';
+import { dificultadDeNivel } from '../utils/azar';
+import { generarDeduccion } from '../utils/generadores';
 
-const PUZLES_DEDUCCION = [
-  {
-    id: 1,
-    titulo: 'Los 4 Proyectos',
-    sujetos: ['Ana', 'Bruno', 'Clara', 'David'],
-    atributos: ['Botánica', 'Cartografía', 'Astronomía', 'Lingüística'],
-    pistas: [
-      'Ana no estudia Astronomía ni Lingüística.',
-      'El proyecto de Cartografía es de Bruno o de Clara.',
-      'David no hace Botánica ni Cartografía.',
-      'Clara no estudia Astronomía.'
-    ],
-    solucion: {
-      Ana: 'Botánica',
-      Bruno: 'Cartografía',
-      Clara: 'Lingüística',
-      David: 'Astronomía'
-    }
-  },
-  {
-    id: 2,
-    titulo: 'Las 4 Expediciones',
-    sujetos: ['Norte', 'Sur', 'Este', 'Oeste'],
-    atributos: ['Glaciar', 'Volcán', 'Cañón', 'Archipiélago'],
-    pistas: [
-      'La ruta Norte no va al Glaciar ni al Volcán.',
-      'El Archipiélago corresponde al Este o al Oeste.',
-      'Sur no visita el Glaciar ni el Archipiélago.',
-      'Oeste no va al Archipiélago.'
-    ],
-    solucion: {
-      Norte: 'Cañón',
-      Sur: 'Volcán',
-      Este: 'Archipiélago',
-      Oeste: 'Glaciar'
-    }
-  },
-  {
-    id: 3,
-    titulo: 'Los 4 Idiomas',
-    sujetos: ['Elena', 'Hugo', 'Inés', 'Jordi'],
-    atributos: ['Griego', 'Latín', 'Sánscrito', 'Arameo'],
-    pistas: [
-      'Elena no traduce Griego ni Sánscrito.',
-      'El Latín lo trabaja Hugo o Inés.',
-      'Jordi no estudia Latín ni Arameo.',
-      'Inés no traduce Latín.'
-    ],
-    solucion: {
-      Elena: 'Arameo',
-      Hugo: 'Latín',
-      Inés: 'Sánscrito',
-      Jordi: 'Griego'
-    }
-  }
-];
-
-export default function ReglasDeduccion({ alVolver, onCompletarNivel }) {
-  const [indicePuzle, setIndicePuzle] = useState(0);
-  const puzle = PUZLES_DEDUCCION[indicePuzle];
+export default function ReglasDeduccion({ alVolver, nivelActual = 1, semillaNivel = 1, esRetoDiario = false, onCompletarNivel, onSiguienteNivel }) {
+  const dificultad = dificultadDeNivel(nivelActual, esRetoDiario);
+  const [puzle] = useState(() => generarDeduccion(semillaNivel, dificultad));
 
   const [asignaciones, setAsignaciones] = useState({});
   const [comprobado, setComprobado] = useState(false);
 
-  const reiniciar = useCallback((idx = indicePuzle) => {
+  const reiniciar = () => {
     setAsignaciones({});
     setComprobado(false);
-  }, [indicePuzle]);
-
-  useEffect(() => {
-    reiniciar(indicePuzle);
-  }, [indicePuzle, reiniciar]);
+  };
 
   const seleccionarAtributo = (sujeto, atributo) => {
     setComprobado(false);
@@ -97,10 +39,10 @@ export default function ReglasDeduccion({ alVolver, onCompletarNivel }) {
   const completo = Object.keys(asignaciones).length === puzle.sujetos.length;
 
   const comprobarDeduccion = () => {
-    if (!completo) return;
+    if (!completo || (comprobado && todoCorrecto)) return;
     setComprobado(true);
     if (todoCorrecto && typeof onCompletarNivel === 'function') {
-      onCompletarNivel(indicePuzle + 1);
+      onCompletarNivel();
     }
   };
 
@@ -116,49 +58,27 @@ export default function ReglasDeduccion({ alVolver, onCompletarNivel }) {
         </button>
         <div className="text-center">
           <h2 className="font-bold text-lg text-slate-800">Reglas y Deducción</h2>
-          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">
-            {puzle.titulo}
-          </span>
+          <EtiquetaNivel nivel={nivelActual} dificultad={dificultad} esRetoDiario={esRetoDiario} />
         </div>
         <button
-          onClick={() => reiniciar(indicePuzle)}
+          onClick={() => reiniciar()}
           className="flex items-center gap-1 text-slate-600 hover:text-slate-900 text-sm font-medium cursor-pointer"
         >
           <RotateCcw className="w-4 h-4" /> Reiniciar
         </button>
       </div>
 
-      {/* Selector de puzle */}
-      <div className="flex gap-1 bg-slate-200/80 p-1 rounded-xl mb-5 self-start w-fit">
-        {PUZLES_DEDUCCION.map((item, idx) => (
-          <button
-            key={item.id}
-            onClick={() => setIndicePuzle(idx)}
-            className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-              indicePuzle === idx
-                ? 'bg-white text-indigo-800 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Reto {idx + 1}
-          </button>
-        ))}
-      </div>
+      <p className="mb-4 text-sm font-semibold text-slate-700">{puzle.titulo}</p>
 
       {comprobado && todoCorrecto && (
         <div className="w-full p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center mb-5">
           <div className="flex items-center justify-center gap-2 font-extrabold text-lg text-emerald-900 mb-1">
-            <Trophy className="w-5 h-5 text-amber-500" /> ¡Deducción impecable!
+            <Trophy className="w-5 h-5 text-amber-500" /> Deducción impecable
           </div>
           <p className="text-xs text-emerald-800 mb-4">
             Has resuelto todas las relaciones cruzando las pistas.
           </p>
-          <button
-            onClick={() => setIndicePuzle((indicePuzle + 1) % PUZLES_DEDUCCION.length)}
-            className="inline-flex items-center gap-1.5 px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm cursor-pointer"
-          >
-            <Sparkles className="w-4 h-4" /> Siguiente deducción
-          </button>
+          <BotonSiguiente onClick={onSiguienteNivel} esRetoDiario={esRetoDiario} />
         </div>
       )}
 
@@ -170,7 +90,7 @@ export default function ReglasDeduccion({ alVolver, onCompletarNivel }) {
 
       {/* Pistas */}
       <div className="w-full bg-white border border-slate-200 rounded-2xl p-4 mb-6 shadow-2xs">
-        <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-indigo-700 mb-2.5">
+        <div className="flex items-center gap-1.5 text-xs font-extrabold text-indigo-700 mb-2.5">
           <ListChecks className="w-4 h-4" /> Pistas lógicas
         </div>
         <ul className="space-y-1.5 text-xs sm:text-sm text-slate-700 list-disc list-inside">
@@ -216,7 +136,7 @@ export default function ReglasDeduccion({ alVolver, onCompletarNivel }) {
                     <button
                       key={attr}
                       onClick={() => seleccionarAtributo(sujeto, attr)}
-                      className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      className={`py-2 px-2.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
                         seleccionadoAqui
                           ? 'bg-indigo-600 text-white border-indigo-600'
                           : usadoEnOtro

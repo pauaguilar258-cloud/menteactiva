@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import {
-  ArrowLeft, Home, Store, Check, Sparkles, Eye, EyeOff, RotateCcw,
+  Check, Sparkles, Eye, EyeOff, RotateCcw,
   Move, ZoomIn, ZoomOut, Compass, RotateCw, Hand, Undo2, Redo2,
   ArrowUp, ArrowDown, Coins
 } from 'lucide-react';
@@ -31,10 +31,9 @@ export default function ZonaPersonal({
   estadoHabitacion,
   setEstadoHabitacion,
   ambienteId = 'cafecito',
-  pestanaInicial = 'habitacion',
-  alVolver
+  pestana = 'habitacion',
+  setPestana
 }) {
-  const [pestana, setPestana] = useState(pestanaInicial);
   const [categoriaTienda, setCategoriaTienda] = useState('Todos');
   const [muebleSeleccionadoId, setMuebleSeleccionadoId] = useState(null);
   const [agarrarCamara, setAgarrarCamara] = useState(false);
@@ -51,16 +50,12 @@ export default function ZonaPersonal({
   const colocados = estadoHabitacion?.colocados || {};
   const puedeUsarGranitosPrueba = usuario === USUARIO_PRUEBA_GRANOS;
 
-  const cardClass = esVela
-    ? 'bg-[#31241B] border-[#4C382A] text-[#F4E9D8]'
-    : 'bg-[#F6EFE2] border-[#D4C2A6] text-[#2B1D14]';
+  const cardClass = 'bg-papel border-linea text-tinta';
 
-  const subCardClass = esVela
-    ? 'bg-[#261B14] border-[#463326] text-[#F4E9D8]'
-    : 'bg-[#EFE4D2] border-[#D4C2A6] text-[#2B1D14]';
+  const subCardClass = 'bg-papel2 border-linea text-tinta';
 
-  const titleClass = esVela ? 'text-[#F7EFE2]' : 'text-[#2B1D14]';
-  const mutedClass = esVela ? 'text-[#C8B296]' : 'text-[#6F5949]';
+  const titleClass = 'text-tinta';
+  const mutedClass = 'text-tinta2';
 
   const actualizarHabitacion = (nuevoEstado) => {
     const guardado = guardarEstadoHabitacion(usuario, nuevoEstado);
@@ -80,7 +75,7 @@ export default function ZonaPersonal({
     if (comprados.includes(mueble.id)) return;
     if (granos < mueble.precio) {
       setMensaje(
-        `Te faltan ${mueble.precio - granos} granitos de café para ${mueble.nombre}. ¡Sigue jugando niveles!`
+        `Te faltan ${mueble.precio - granos} granitos de café para ${mueble.nombre}.`
       );
       return;
     }
@@ -101,7 +96,7 @@ export default function ZonaPersonal({
     actualizarHabitacion(nuevoEstado);
     setMuebleSeleccionadoId(mueble.id);
     setAgarrarCamara(false);
-    setMensaje(`¡Has comprado "${mueble.nombre}" y ya está colocado en tu habitación 3D!`);
+    setMensaje(`${mueble.nombre}: comprado y colocado en tu sala.`);
   };
 
   const alternarColocado = (mueble) => {
@@ -221,78 +216,40 @@ export default function ZonaPersonal({
   return (
     <div
       className="max-w-7xl mx-auto px-3 sm:px-4 py-7 space-y-6"
-      style={{ color: esVela ? '#F4E9D8' : '#2B1D14' }}
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={alVolver}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold cursor-pointer transition-colors ${cardClass}`}
-          >
-            <ArrowLeft className="w-4 h-4" /> Volver
-          </button>
           <div>
-            <h2 className={`text-xl sm:text-2xl font-extrabold ${titleClass}`}>
-              Rincón personal 3D de {usuario}
+            <h2 className={`text-xl sm:text-2xl font-bold ${titleClass}`}>
+              {pestana === 'tienda' ? 'Tienda' : 'Mi sala'}
             </h2>
             <p className={`text-xs ${mutedClass}`}>
-              Gana +{GRANOS_POR_NIVEL} granitos por nivel y +{GRANOS_RETO_DIARIO} por reto diario para decorar tu sala
+              Cada nivel da {GRANOS_POR_NIVEL} granitos de café y cada reto del día, {GRANOS_RETO_DIARIO}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          <div className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-[#F2DFB3] text-[#6E3914] border border-[#D8B872] text-xs sm:text-sm font-black shadow-2xs">
-            <GranoCafeIcon className="w-4 h-4 text-[#7E492B]" />
-            <span>{granos} granitos</span>
-          </div>
 
           {puedeUsarGranitosPrueba && (
             <button
               type="button"
               onClick={sumarGranosPrueba}
               title={`Añadir granitos de prueba para ${USUARIO_PRUEBA_GRANOS}`}
-              className={`inline-flex items-center gap-1 px-3 py-2 rounded-2xl border text-xs font-extrabold cursor-pointer transition-colors ${cardClass} hover:bg-[#7E492B] hover:text-[#F7F0E2]`}
+              className={`inline-flex items-center gap-1 px-3 py-2 rounded-2xl border text-xs font-bold cursor-pointer transition-colors ${cardClass} hover:bg-acento hover:text-[#F7F0E2]`}
             >
-              <Coins className="w-3.5 h-3.5 text-[#C87D4B]" />
+              <Coins className="w-3.5 h-3.5 text-realce" />
               <span>+9.999 prueba</span>
             </button>
           )}
 
-          <div className={`inline-flex p-1 rounded-2xl border ${subCardClass}`}>
-            <button
-              type="button"
-              onClick={() => setPestana('habitacion')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition-colors ${
-                pestana === 'habitacion'
-                  ? 'bg-[#7E492B] text-[#F7F0E2]'
-                  : mutedClass
-              }`}
-            >
-              <Home className="w-3.5 h-3.5" />
-              <span>Mi habitación</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setPestana('tienda')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer transition-colors ${
-                pestana === 'tienda'
-                  ? 'bg-[#7E492B] text-[#F7F0E2]'
-                  : mutedClass
-              }`}
-            >
-              <Store className="w-3.5 h-3.5" />
-              <span>Tienda ({comprados.length}/{CATALOGO_MUEBLES.length})</span>
-            </button>
-          </div>
         </div>
       </div>
 
       {mensaje && (
         <div className={`border rounded-2xl px-4 py-3 flex items-center justify-between gap-2 text-xs sm:text-sm font-bold ${cardClass}`}>
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#C87D4B] shrink-0" />
+            <Sparkles className="w-4 h-4 text-realce shrink-0" />
             <span>{mensaje}</span>
           </div>
           <button
@@ -311,12 +268,10 @@ export default function ZonaPersonal({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className={`text-xs sm:text-sm font-bold ${mutedClass}`}>
                 {agarrarCamara
-                  ? 'Agarrar cámara activado: arrastra para girar alrededor de la habitación.'
+                  ? 'Arrastra para girar alrededor de la sala.'
                   : muebleSeleccionadoInfo
-                    ? esObjetoDeParedSeleccionado
-                      ? `Seleccionado: ${muebleSeleccionadoInfo.nombre} · Arrastra para mover, gira o usa Subir/Bajar (o Alt + rueda).`
-                      : `Seleccionado: ${muebleSeleccionadoInfo.nombre} · Arrastra para mover o usa Girar izq./der. (o Shift + rueda).`
-                    : 'Arrastra un objeto para moverlo o haz clic en él para girarlo o subirlo/bajarlo.'}
+                    ? `${muebleSeleccionadoInfo.nombre}: arrástralo o usa los botones para girarlo.`
+                    : 'Toca un objeto para girarlo o arrástralo para moverlo.'}
               </p>
 
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -326,7 +281,7 @@ export default function ZonaPersonal({
                       type="button"
                       onClick={() => cambiarAlturaMueble(muebleSeleccionadoId, 0.2)}
                       title="Subir objeto"
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors ${subCardClass} ${titleClass} hover:bg-[#7E492B] hover:text-[#F7F0E2]`}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-11 rounded-lg text-xs font-bold cursor-pointer transition-colors ${subCardClass} ${titleClass} hover:bg-acento hover:text-[#F7F0E2]`}
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
                       <span>Subir</span>
@@ -335,7 +290,7 @@ export default function ZonaPersonal({
                       type="button"
                       onClick={() => cambiarAlturaMueble(muebleSeleccionadoId, -0.2)}
                       title="Bajar objeto"
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors ${subCardClass} ${titleClass} hover:bg-[#7E492B] hover:text-[#F7F0E2]`}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-11 rounded-lg text-xs font-bold cursor-pointer transition-colors ${subCardClass} ${titleClass} hover:bg-acento hover:text-[#F7F0E2]`}
                     >
                       <ArrowDown className="w-3.5 h-3.5" />
                       <span>Bajar</span>
@@ -349,7 +304,7 @@ export default function ZonaPersonal({
                       type="button"
                       onClick={() => rotarMueble(muebleSeleccionadoId, -Math.PI / 4)}
                       title="Girar objeto a la izquierda"
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors ${subCardClass} ${titleClass} hover:bg-[#7E492B] hover:text-[#F7F0E2]`}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-11 rounded-lg text-xs font-bold cursor-pointer transition-colors ${subCardClass} ${titleClass} hover:bg-acento hover:text-[#F7F0E2]`}
                     >
                       <Undo2 className="w-3.5 h-3.5" />
                       <span>Girar izq.</span>
@@ -358,7 +313,7 @@ export default function ZonaPersonal({
                       type="button"
                       onClick={() => rotarMueble(muebleSeleccionadoId, Math.PI / 4)}
                       title="Girar objeto a la derecha"
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold cursor-pointer transition-colors ${subCardClass} ${titleClass} hover:bg-[#7E492B] hover:text-[#F7F0E2]`}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 min-h-11 rounded-lg text-xs font-bold cursor-pointer transition-colors ${subCardClass} ${titleClass} hover:bg-acento hover:text-[#F7F0E2]`}
                     >
                       <Redo2 className="w-3.5 h-3.5" />
                       <span>Girar der.</span>
@@ -369,18 +324,18 @@ export default function ZonaPersonal({
                 <button
                   type="button"
                   onClick={() => setAgarrarCamara((prev) => !prev)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-extrabold cursor-pointer transition-colors ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-11 rounded-xl border min-h-11 text-sm font-semibold cursor-pointer transition-colors ${
                     agarrarCamara
-                      ? 'bg-[#7E492B] text-[#F7F0E2] border-[#65381F]'
+                      ? 'bg-acento text-[#F7F0E2] border-acento-oscuro'
                       : `${subCardClass} ${mutedClass}`
                   }`}
                 >
                   <Hand className="w-3.5 h-3.5" />
-                  <span>{agarrarCamara ? 'Agarrar cámara: ON' : 'Agarrar cámara: OFF'}</span>
+                  <span>{agarrarCamara ? 'Dejar de girar la sala' : 'Girar la sala'}</span>
                 </button>
 
                 <div className={`inline-flex items-center p-0.5 rounded-xl border ${subCardClass}`}>
-                  <RotateCw className="w-3 h-3 text-[#C87D4B] mx-1.5" />
+                  <RotateCw className="w-3 h-3 text-realce mx-1.5" />
                   {VISTAS_CAMARA_3D.map((v) => (
                     <button
                       key={v.id}
@@ -392,7 +347,7 @@ export default function ZonaPersonal({
                           distance: v.distance
                         })
                       }
-                      className={`px-2 py-1 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${subCardClass} ${mutedClass} hover:bg-[#7E492B] hover:text-[#F7F0E2]`}
+                      className={`px-2 py-1 min-h-11 rounded-lg text-xs font-bold cursor-pointer transition-colors ${subCardClass} ${mutedClass} hover:bg-acento hover:text-[#F7F0E2]`}
                     >
                       {v.etiqueta}
                     </button>
@@ -403,7 +358,7 @@ export default function ZonaPersonal({
                   type="button"
                   onClick={() => orbitarCamara(0, 0, -1.6)}
                   title="Acercar cámara"
-                  className={`p-1.5 rounded-xl border cursor-pointer ${subCardClass} ${mutedClass}`}
+                  className={`w-11 h-11 grid place-items-center rounded-xl border cursor-pointer ${subCardClass} ${mutedClass}`}
                 >
                   <ZoomIn className="w-3.5 h-3.5" />
                 </button>
@@ -411,7 +366,7 @@ export default function ZonaPersonal({
                   type="button"
                   onClick={() => orbitarCamara(0, 0, 1.6)}
                   title="Alejar cámara"
-                  className={`p-1.5 rounded-xl border cursor-pointer ${subCardClass} ${mutedClass}`}
+                  className={`w-11 h-11 grid place-items-center rounded-xl border cursor-pointer ${subCardClass} ${mutedClass}`}
                 >
                   <ZoomOut className="w-3.5 h-3.5" />
                 </button>
@@ -419,7 +374,7 @@ export default function ZonaPersonal({
                   type="button"
                   onClick={centrarCamara}
                   title="Centrar cámara"
-                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${subCardClass} ${mutedClass}`}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-11 rounded-xl border min-h-11 text-sm font-semibold cursor-pointer ${subCardClass} ${mutedClass}`}
                 >
                   <Compass className="w-3.5 h-3.5" />
                   <span>Centrar</span>
@@ -428,35 +383,27 @@ export default function ZonaPersonal({
                 <button
                   type="button"
                   onClick={restaurarPosicionesPorDefecto}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${subCardClass} ${mutedClass}`}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 min-h-11 rounded-xl border min-h-11 text-sm font-semibold cursor-pointer ${subCardClass} ${mutedClass}`}
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Reiniciar</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => setPestana('tienda')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#7E492B] hover:bg-[#65381F] text-[#F7F0E2] text-xs font-bold cursor-pointer"
-                >
-                  <Store className="w-3.5 h-3.5" />
-                  <span>Tienda</span>
-                </button>
               </div>
             </div>
 
             <div
-              className="relative w-full h-[540px] sm:h-[620px] rounded-3xl overflow-hidden border-2 border-[#7E492B]/50 select-none shadow-inner"
+              className="relative w-full h-[540px] sm:h-[620px] rounded-3xl overflow-hidden border-2 border-acento/50 select-none shadow-inner"
               style={{
                 background: esVela
                   ? 'radial-gradient(circle at center, #2B1F17 0%, #160F0B 100%)'
                   : 'radial-gradient(circle at center, #E6D6BC 0%, #CBB694 100%)'
               }}
             >
-              <div className="absolute top-3 left-3 z-20 pointer-events-none px-3 py-1 rounded-full bg-[#2B1D14]/80 text-[#F7EFE2] text-[11px] font-extrabold tracking-wide border border-[#F7EFE2]/20">
+              <div className="absolute top-3 left-3 z-20 pointer-events-none px-3 py-1 rounded-full bg-[#2B1D14]/80 text-[#F7F0E2] text-xs font-bold border border-[#F7EFE2]/20">
                 {agarrarCamara
-                  ? 'CÁMARA DESBLOQUEADA (ARRASTRA PARA GIRAR)'
-                  : 'ARRASTRA OBJETOS · GIRA O SUBE/BAJA LOS DE PARED'}
+                  ? 'Arrastra para girar la sala'
+                  : 'Arrastra un objeto para moverlo'}
               </div>
 
               <Habitacion3D
@@ -474,12 +421,12 @@ export default function ZonaPersonal({
                 onActualizarCamara={setCamaraVista}
               />
 
-              <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 bg-[#2B1D14]/80 text-[#F7EFE2] px-2.5 py-1.5 rounded-2xl backdrop-blur-xs border border-[#F7EFE2]/20">
+              <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1 bg-[#2B1D14]/80 text-[#F7F0E2] px-2.5 py-1.5 rounded-2xl border border-[#F7EFE2]/20">
                 <Move className="w-3.5 h-3.5 text-[#F5C95A] mr-1" />
                 <button
                   type="button"
                   onClick={() => orbitarCamara(0, -0.14)}
-                  className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
+                  className="px-2 py-0.5 min-h-11 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-bold cursor-pointer"
                   title="Subir cámara"
                 >
                   ↑
@@ -487,7 +434,7 @@ export default function ZonaPersonal({
                 <button
                   type="button"
                   onClick={() => orbitarCamara(0, 0.14)}
-                  className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
+                  className="px-2 py-0.5 min-h-11 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-bold cursor-pointer"
                   title="Bajar cámara"
                 >
                   ↓
@@ -495,7 +442,7 @@ export default function ZonaPersonal({
                 <button
                   type="button"
                   onClick={() => orbitarCamara(-0.22, 0)}
-                  className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
+                  className="px-2 py-0.5 min-h-11 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-bold cursor-pointer"
                   title="Orbitar cámara a la izquierda"
                 >
                   ←
@@ -503,7 +450,7 @@ export default function ZonaPersonal({
                 <button
                   type="button"
                   onClick={() => orbitarCamara(0.22, 0)}
-                  className="px-2 py-0.5 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-extrabold cursor-pointer"
+                  className="px-2 py-0.5 min-h-11 rounded-lg hover:bg-[#F7F0E2]/15 text-xs font-bold cursor-pointer"
                   title="Orbitar cámara a la derecha"
                 >
                   →
@@ -513,7 +460,7 @@ export default function ZonaPersonal({
           </div>
 
           <div className={`border rounded-3xl p-5 shadow-2xs space-y-3 ${cardClass}`}>
-            <h3 className={`text-base font-extrabold ${titleClass}`}>
+            <h3 className={`text-base font-bold ${titleClass}`}>
               Tu inventario ({comprados.length} objetos)
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
@@ -525,14 +472,14 @@ export default function ZonaPersonal({
                     className={`rounded-2xl border p-3 flex flex-col items-center text-center gap-2 ${subCardClass}`}
                   >
                     <MuebleArte id={mueble.id} className="w-14 h-14" />
-                    <p className={`text-xs font-extrabold ${titleClass}`}>{mueble.nombre}</p>
+                    <p className={`text-xs font-bold ${titleClass}`}>{mueble.nombre}</p>
                     <button
                       type="button"
                       onClick={() => alternarColocado(mueble)}
-                      className={`w-full inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl text-[11px] font-bold cursor-pointer transition-colors ${
+                      className={`w-full inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded-xl min-h-11 text-sm font-semibold cursor-pointer transition-colors ${
                         puesto
                           ? 'bg-[#DCE6D5] text-[#2B461F]'
-                          : 'bg-[#7E492B] text-[#F7F0E2]'
+                          : 'bg-acento text-[#F7F0E2]'
                       }`}
                     >
                       {puesto ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
@@ -552,9 +499,9 @@ export default function ZonaPersonal({
                 key={cat}
                 type="button"
                 onClick={() => setCategoriaTienda(cat)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                className={`px-3.5 py-1.5 min-h-11 rounded-full text-xs font-bold cursor-pointer transition-colors ${
                   categoriaTienda === cat
-                    ? 'bg-[#7E492B] text-[#F7F0E2]'
+                    ? 'bg-acento text-[#F7F0E2]'
                     : `${cardClass} ${mutedClass}`
                 }`}
               >
@@ -575,11 +522,11 @@ export default function ZonaPersonal({
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-3">
-                      <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${subCardClass} ${mutedClass}`}>
+                      <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${subCardClass} ${mutedClass}`}>
                         {mueble.categoria}
                       </span>
-                      <span className="inline-flex items-center gap-1 text-xs font-black px-2.5 py-1 rounded-full bg-[#F2DFB3] text-[#6E3914]">
-                        <GranoCafeIcon className="w-3.5 h-3.5 text-[#7E492B]" />
+                      <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-full bg-[#F2DFB3] text-[#6E3914]">
+                        <GranoCafeIcon className="w-3.5 h-3.5 text-realce" />
                         {mueble.precio}
                       </span>
                     </div>
@@ -588,7 +535,7 @@ export default function ZonaPersonal({
                       <MuebleArte id={mueble.id} className="w-20 h-20" />
                     </div>
 
-                    <h3 className={`text-base font-extrabold ${titleClass}`}>{mueble.nombre}</h3>
+                    <h3 className={`text-base font-bold ${titleClass}`}>{mueble.nombre}</h3>
                     <p className={`text-xs mt-1 leading-relaxed ${mutedClass}`}>{mueble.descripcion}</p>
                   </div>
 
@@ -596,7 +543,7 @@ export default function ZonaPersonal({
                     <button
                       type="button"
                       onClick={() => setPestana('habitacion')}
-                      className="w-full py-2.5 rounded-xl bg-[#DCE6D5] text-[#2B461F] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="w-full py-2.5 rounded-xl bg-[#DCE6D5] text-[#2B461F] min-h-11 text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                       <Check className="w-4 h-4" />
                       <span>Comprado · Ver en habitación</span>
@@ -606,7 +553,7 @@ export default function ZonaPersonal({
                       type="button"
                       onClick={() => comprarMueble(mueble)}
                       disabled={!alcanza}
-                      className="w-full py-2.5 rounded-xl bg-[#7E492B] hover:bg-[#65381F] disabled:opacity-45 text-[#F7F0E2] text-xs font-extrabold cursor-pointer transition-colors"
+                      className="w-full py-2.5 rounded-xl bg-acento hover:bg-acento-oscuro disabled:opacity-45 text-[#F7F0E2] min-h-11 text-sm font-semibold cursor-pointer transition-colors"
                     >
                       {alcanza
                         ? `Comprar por ${mueble.precio} granitos`

@@ -313,7 +313,8 @@ export function guardarEstadoHabitacion(usuario = 'Invitado', estado = {}) {
   const normalizado = {
     granos: typeof estado.granos === 'number' ? Math.max(0, estado.granos) : 0,
     comprados: Array.isArray(estado.comprados) ? estado.comprados : [],
-    colocados: estado.colocados && typeof estado.colocados === 'object' ? estado.colocados : {}
+    colocados: estado.colocados && typeof estado.colocados === 'object' ? estado.colocados : {},
+    modificada: Date.now()
   };
   try {
     localStorage.setItem(claveStorage(usuario), JSON.stringify(normalizado));
@@ -330,4 +331,29 @@ export function sumarGranosHabitacion(usuario = 'Invitado', cantidad = 0) {
     ...actual,
     granos: Math.max(0, (actual.granos || 0) + delta)
   });
+}
+
+function leerSala(usuario) {
+  try {
+    return JSON.parse(localStorage.getItem(claveStorage(usuario)));
+  } catch {
+    return null;
+  }
+}
+
+// Copia de la sala para guardarla en la nube junto al perfil.
+export function exportarHabitacion(usuario) {
+  return leerSala(usuario);
+}
+
+// Trae la sala de la nube solo si es más reciente que la de este dispositivo.
+export function importarHabitacion(usuario, remota) {
+  if (!remota || !Array.isArray(remota.comprados)) return;
+  const local = leerSala(usuario);
+  if (local && (local.modificada || 0) >= (remota.modificada || 0)) return;
+  try {
+    localStorage.setItem(claveStorage(usuario), JSON.stringify(remota));
+  } catch {
+    // Ignorar errores de cuota o almacenamiento bloqueado
+  }
 }

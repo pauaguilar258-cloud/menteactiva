@@ -1,13 +1,20 @@
 import { useState, useEffect, useCallback } from 'react';
-import { ArrowLeft, Shuffle, Delete, CornerDownLeft, Sparkles, ChevronRight } from 'lucide-react';
-import { RETOS_PANAL } from '../data/panal';
+import { ArrowLeft, Shuffle, Delete, CornerDownLeft, Sparkles } from 'lucide-react';
+import { EtiquetaNivel, BotonSiguiente, escribiendoEnCampo } from './comunes';
+import { PANALES } from '../data/panal';
+import { COMUNES, EXTRA } from '../data/diccionario';
+import { mezclar } from '../utils/azar';
+import { crearPanal } from '../utils/generadores';
+
+// Parte de los puntos posibles que hace falta para superar el nivel
+const META = 0.4;
 
 const RANGOS = [
   { nombre: 'Principiante', porcentaje: 0 },
-  { nombre: 'Iniciado', porcentaje: 0.1 },
-  { nombre: 'Avanzado', porcentaje: 0.25 },
-  { nombre: 'Experto', porcentaje: 0.45 },
-  { nombre: 'Genio', porcentaje: 0.7 }
+  { nombre: 'Iniciado', porcentaje: 0.08 },
+  { nombre: 'Avanzado', porcentaje: 0.18 },
+  { nombre: 'Experto', porcentaje: 0.28 },
+  { nombre: 'Genio', porcentaje: META }
 ];
 
 function calcularPuntosPalabra(palabra, letrasSet) {
@@ -16,9 +23,15 @@ function calcularPuntosPalabra(palabra, letrasSet) {
   return palabra.length + (esPangrama ? 7 : 0);
 }
 
-export default function PanalLetras({ alVolver, onCompletarNivel }) {
-  const [indiceReto, setIndiceReto] = useState(0);
-  const reto = RETOS_PANAL[indiceReto];
+export default function PanalLetras({ alVolver, nivelActual = 1, semillaNivel = 1, esRetoDiario = false, onCompletarNivel, onSiguienteNivel }) {
+  const [reto] = useState(() =>
+    crearPanal(
+      PANALES[(esRetoDiario ? semillaNivel : nivelActual - 1) % PANALES.length],
+      COMUNES,
+      EXTRA
+    )
+  );
+  const [letrasValidas] = useState(() => new Set([reto.central, ...reto.exteriores]));
 
   const [exteriores, setExteriores] = useState(reto.exteriores);
   const [entrada, setEntrada] = useState('');
@@ -27,7 +40,6 @@ export default function PanalLetras({ alVolver, onCompletarNivel }) {
   const [verLista, setVerLista] = useState(false);
   const [retoCompletadoRegistrado, setRetoCompletadoRegistrado] = useState(false);
 
-  const letrasValidas = new Set([reto.central, ...reto.exteriores]);
   const puntosMaximos = reto.palabras.reduce(
     (acc, p) => acc + calcularPuntosPalabra(p, letrasValidas),
     0
@@ -43,25 +55,17 @@ export default function PanalLetras({ alVolver, onCompletarNivel }) {
 
   const metaAlcanzada =
     puntosMaximos > 0 &&
-    (puntosActuales >= Math.floor(puntosMaximos * 0.7) ||
+    (puntosActuales >= Math.floor(puntosMaximos * META) ||
       encontradas.length === reto.palabras.length);
-
-  useEffect(() => {
-    setExteriores(RETOS_PANAL[indiceReto].exteriores);
-    setEntrada('');
-    setEncontradas([]);
-    setMensaje({ texto: '', tipo: 'info' });
-    setRetoCompletadoRegistrado(false);
-  }, [indiceReto]);
 
   useEffect(() => {
     if (metaAlcanzada && !retoCompletadoRegistrado) {
       setRetoCompletadoRegistrado(true);
       if (typeof onCompletarNivel === 'function') {
-        onCompletarNivel(indiceReto + 1);
+        onCompletarNivel();
       }
     }
-  }, [metaAlcanzada, retoCompletadoRegistrado, onCompletarNivel, indiceReto]);
+  }, [metaAlcanzada, retoCompletadoRegistrado, onCompletarNivel]);
 
   const mostrarAviso = (texto, tipo = 'info') => {
     setMensaje({ texto, tipo });
@@ -69,7 +73,7 @@ export default function PanalLetras({ alVolver, onCompletarNivel }) {
   };
 
   const mezclarExteriores = () => {
-    setExteriores(prev => [...prev].sort(() => Math.random() - 0.5));
+    setExteriores(prev => mezclar(prev, Math.random));
   };
 
   const comprobarPalabra = useCallback(() => {
@@ -92,8 +96,8 @@ export default function PanalLetras({ alVolver, onCompletarNivel }) {
       mostrarAviso('Ya has encontrado esa palabra', 'error');
       return;
     }
-    if (!reto.palabras.includes(palabra)) {
-      mostrarAviso('No está en el diccionario de este reto', 'error');
+    if (!reto.palabras.includes(palabra) && !reto.extra.has(palabra)) {
+      mostrarAviso('No está en el diccionario', 'error');
       return;
     }
 
@@ -102,19 +106,20 @@ export default function PanalLetras({ alVolver, onCompletarNivel }) {
     setEncontradas(prev => [palabra, ...prev]);
 
     if (esPangrama) {
-      mostrarAviso(`¡PANGRAMA! +${pts} puntos`, 'exito');
+      mostrarAviso(`PANGRAMA +${pts} puntos`, 'exito');
     } else {
-      mostrarAviso(`¡Bien! +${pts} ${pts === 1 ? 'punto' : 'puntos'}`, 'exito');
+      mostrarAviso(`Bien +${pts} ${pts === 1 ? 'punto' : 'puntos'}`, 'exito');
     }
   }, [entrada, reto, letrasValidas, encontradas]);
 
   useEffect(() => {
     const manejarTeclado = (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || escribiendoEnCampo(e)) return;
       const tecla = e.key.toUpperCase();
       if (tecla === 'BACKSPACE') {
         setEntrada(prev => prev.slice(0, -1));
       } else if (tecla === 'ENTER') {
+        e.preventDefault();
         comprobarPalabra();
       } else if (tecla === ' ') {
         e.preventDefault();
@@ -127,10 +132,6 @@ export default function PanalLetras({ alVolver, onCompletarNivel }) {
     return () => window.removeEventListener('keydown', manejarTeclado);
   }, [comprobarPalabra]);
 
-  const siguienteReto = () => {
-    setIndiceReto((indiceReto + 1) % RETOS_PANAL.length);
-  };
-
   // Coordenadas geométricas exactas (desplazamiento en píxeles desde el centro)
   // Radio = 82px para hexágonos de 80x70px -> separación uniforme de ~6px entre todos
   const offsetsHexagonos = [
@@ -142,7 +143,7 @@ export default function PanalLetras({ alVolver, onCompletarNivel }) {
     { x: -71, y: -41 }   // Arriba-izquierda
   ];
 
-  const progresoPorcentaje = Math.min(100, Math.round((puntosActuales / (puntosMaximos * 0.7)) * 100));
+  const progresoPorcentaje = Math.min(100, Math.round((puntosActuales / (puntosMaximos * META)) * 100));
   const estiloHexagono = 'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)';
 
   return (
@@ -157,16 +158,9 @@ export default function PanalLetras({ alVolver, onCompletarNivel }) {
         </button>
         <div className="text-center">
           <h2 className="font-bold text-lg text-slate-800">El Panal de Letras</h2>
-          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
-            {reto.titulo}
-          </span>
+          <EtiquetaNivel nivel={nivelActual} dificultad={null} esRetoDiario={esRetoDiario} />
         </div>
-        <button
-          onClick={siguienteReto}
-          className="flex items-center gap-1 text-slate-600 hover:text-slate-900 text-sm font-medium cursor-pointer"
-        >
-          Otro <ChevronRight className="w-4 h-4" />
-        </button>
+        <span className="w-16" aria-hidden="true" />
       </div>
 
       {/* Barra de Rango y Puntuación */}
@@ -176,16 +170,24 @@ export default function PanalLetras({ alVolver, onCompletarNivel }) {
             <Sparkles className="w-3.5 h-3.5" /> Rango: {rangoActual.nombre}
           </span>
           <span className="text-slate-600">
-            {puntosActuales} pts • {encontradas.length}/{reto.palabras.length} palabras
+            {puntosActuales} de {Math.floor(puntosMaximos * META)} puntos • {encontradas.length} palabras
           </span>
         </div>
         <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
           <div
-            className="h-full bg-amber-500 transition-all duration-300 rounded-full"
+            className="h-full bg-amber-500 transition-colors duration-300 rounded-full"
             style={{ width: `${progresoPorcentaje}%` }}
           />
         </div>
       </div>
+
+      {metaAlcanzada && (
+        <div className="w-full p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center mb-4">
+          <p className="font-extrabold text-lg text-emerald-900">Panal superado</p>
+          <p className="text-xs text-emerald-800">Puedes seguir buscando palabras o pasar al siguiente.</p>
+          <BotonSiguiente onClick={onSiguienteNivel} esRetoDiario={esRetoDiario} />
+        </div>
+      )}
 
       {/* Caja desplegable de palabras encontradas */}
       <div className="w-full mb-4">
@@ -275,7 +277,7 @@ export default function PanalLetras({ alVolver, onCompletarNivel }) {
             height: '70px',
             clipPath: estiloHexagono
           }}
-          className="absolute bg-amber-400 hover:bg-amber-500 active:scale-95 text-slate-950 font-black text-2xl flex items-center justify-center transition-transform cursor-pointer"
+          className="absolute bg-amber-400 hover:bg-amber-500 active:scale-95 text-[#2b1d14] font-black text-2xl flex items-center justify-center transition-transform cursor-pointer"
         >
           {reto.central}
         </button>
@@ -320,7 +322,7 @@ export default function PanalLetras({ alVolver, onCompletarNivel }) {
 
         <button
           onClick={comprobarPalabra}
-          className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm shadow-xs cursor-pointer"
+          className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-[#2b1d14] font-bold text-sm shadow-xs cursor-pointer"
         >
           <CornerDownLeft className="w-4 h-4" /> Enviar
         </button>

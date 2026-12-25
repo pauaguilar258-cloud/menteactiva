@@ -1,14 +1,336 @@
 @import "tailwindcss";
 
+/* Colores de cada ambiente. Toda la web se pinta con estas variables. */
+:root {
+  --fondo: #e8dec8;
+  --papel: #f6efe2;
+  --papel2: #efe4d2;
+  --papel3: #e2d3ba;
+  --linea: #d4c2a6;
+  --tinta: #2b1d14;
+  --tinta2: #634f41;
+  --acento: #7e492b;
+  --acento-oscuro: #65381f;
+  --realce: #8c4a22;
+  --verde: #3b6347;
+  color-scheme: light;
+}
+
+:root[data-ambiente='lino'] {
+  --fondo: #efe9dc;
+  --papel: #fbf8f1;
+  --papel2: #f3ede1;
+  --papel3: #e6dccb;
+  --linea: #ddd0bc;
+  --tinta: #2c2118;
+  --tinta2: #665445;
+}
+
+:root[data-ambiente='vela'] {
+  --fondo: #211812;
+  --papel: #31241b;
+  --papel2: #281c15;
+  --papel3: #46342a;
+  --linea: #56412f;
+  --tinta: #f4e9d8;
+  --tinta2: #d0bba0;
+  --acento: #8f5433;
+  --acento-oscuro: #a5643f;
+  --realce: #e3a878;
+  --verde: #a9cfa0;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-fondo: var(--fondo);
+  --color-papel: var(--papel);
+  --color-papel2: var(--papel2);
+  --color-papel3: var(--papel3);
+  --color-linea: var(--linea);
+  --color-tinta: var(--tinta);
+  --color-tinta2: var(--tinta2);
+  --color-acento: var(--acento);
+  --color-acento-oscuro: var(--acento-oscuro);
+  --color-realce: var(--realce);
+  --color-verde: var(--verde);
+}
+
+@theme {
+  --font-sans: 'Nunito Variable', ui-rounded, system-ui, -apple-system, sans-serif;
+  /* Pesos más suaves en toda la web */
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 700;
+  --font-weight-black: 800;
+  --ease-calma: cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
 @layer base {
   html {
-    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
-    background-color: #E8DEC8;
-    color: #2B1D14;
+    background-color: var(--fondo);
+    color: var(--tinta);
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
-    background-color: #E8DEC8;
-    color: #2B1D14;
+    min-height: 100vh;
+    overflow-x: clip;
+    font-variant-numeric: tabular-nums;
   }
+
+  button,
+  a,
+  [role='button'] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--realce);
+    outline-offset: 2px;
+  }
+
+  /* Safari hace zoom al tocar campos con letra menor de 16px */
+  @media (pointer: coarse) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+}
+
+/* Dentro de los juegos, las paletas de Tailwind se sustituyen por las del ambiente. */
+.zona-juego {
+  --color-white: var(--papel);
+  --color-slate-50: var(--papel2);
+  --color-slate-100: var(--papel2);
+  --color-slate-200: var(--papel3);
+  --color-slate-300: var(--linea);
+  --color-slate-400: var(--tinta2);
+  --color-slate-500: var(--tinta2);
+  --color-slate-600: var(--tinta2);
+  --color-slate-700: var(--tinta);
+  --color-slate-800: var(--tinta);
+  --color-slate-900: var(--tinta);
+  --color-slate-950: #2b1d14;
+  --juego-50: #f4e5d3;
+  --juego-100: #eed8bf;
+  --juego-200: #dfbf9d;
+  --juego-400: #e0a878;
+  --juego-600: #8c4a22;
+  --juego-700: #74401f;
+  --juego-900: #4d2912;
+  --bien-50: #e0ead8;
+  --bien-200: #b4caa6;
+  --bien-600: #467150;
+  --bien-800: #2f5138;
+  --mal-50: #f5e0da;
+  --mal-200: #dfaea2;
+  --mal-600: #a2432f;
+  --mal-800: #752a1b;
+  --ojo-50: #f5e6c4;
+  --ojo-200: #dcbc79;
+  --ojo-400: #dfa443;
+  --ojo-500: #a86a14;
+  --ojo-800: #6b420c;
+}
+
+:root[data-ambiente='vela'] .zona-juego {
+  --color-slate-950: #120b07;
+  --juego-50: #443022;
+  --juego-100: #523a29;
+  --juego-200: #7a573c;
+  --juego-400: #9a5a34;
+  --juego-600: #dda06f;
+  --juego-700: #e9b88d;
+  --juego-900: #f6dfc8;
+  --bien-50: #2c3a29;
+  --bien-200: #4d6847;
+  --bien-600: #97c08c;
+  --bien-800: #cfe6c6;
+  --mal-50: #47281f;
+  --mal-200: #81493a;
+  --mal-600: #e69a86;
+  --mal-800: #f6cfc4;
+  --ojo-50: #45341a;
+  --ojo-200: #7d6030;
+  --ojo-400: #dfa443;
+  --ojo-500: #e3b05a;
+  --ojo-800: #f3dba8;
+}
+
+/* Tonos propios de cada juego, reunidos en uno solo para que todo combine. */
+.zona-juego {
+  --color-sky-50: var(--juego-50);
+  --color-sky-100: var(--juego-100);
+  --color-sky-200: var(--juego-200);
+  --color-sky-300: var(--juego-200);
+  --color-sky-400: var(--juego-400);
+  --color-sky-500: var(--juego-600);
+  --color-sky-600: var(--juego-600);
+  --color-sky-700: var(--juego-700);
+  --color-sky-800: var(--juego-700);
+  --color-sky-900: var(--juego-900);
+  --color-sky-950: var(--juego-900);
+  --color-indigo-50: var(--juego-50);
+  --color-indigo-100: var(--juego-100);
+  --color-indigo-200: var(--juego-200);
+  --color-indigo-300: var(--juego-200);
+  --color-indigo-400: var(--juego-400);
+  --color-indigo-500: var(--juego-600);
+  --color-indigo-600: var(--juego-600);
+  --color-indigo-700: var(--juego-700);
+  --color-indigo-800: var(--juego-700);
+  --color-indigo-900: var(--juego-900);
+  --color-indigo-950: var(--juego-900);
+  --color-purple-50: var(--juego-50);
+  --color-purple-100: var(--juego-100);
+  --color-purple-200: var(--juego-200);
+  --color-purple-300: var(--juego-200);
+  --color-purple-400: var(--juego-400);
+  --color-purple-500: var(--juego-600);
+  --color-purple-600: var(--juego-600);
+  --color-purple-700: var(--juego-700);
+  --color-purple-800: var(--juego-700);
+  --color-purple-900: var(--juego-900);
+  --color-purple-950: var(--juego-900);
+  --color-violet-50: var(--juego-50);
+  --color-violet-100: var(--juego-100);
+  --color-violet-200: var(--juego-200);
+  --color-violet-300: var(--juego-200);
+  --color-violet-400: var(--juego-400);
+  --color-violet-500: var(--juego-600);
+  --color-violet-600: var(--juego-600);
+  --color-violet-700: var(--juego-700);
+  --color-violet-800: var(--juego-700);
+  --color-violet-900: var(--juego-900);
+  --color-violet-950: var(--juego-900);
+  --color-cyan-50: var(--juego-50);
+  --color-cyan-100: var(--juego-100);
+  --color-cyan-200: var(--juego-200);
+  --color-cyan-300: var(--juego-200);
+  --color-cyan-400: var(--juego-400);
+  --color-cyan-500: var(--juego-600);
+  --color-cyan-600: var(--juego-600);
+  --color-cyan-700: var(--juego-700);
+  --color-cyan-800: var(--juego-700);
+  --color-cyan-900: var(--juego-900);
+  --color-cyan-950: var(--juego-900);
+  --color-teal-50: var(--juego-50);
+  --color-teal-100: var(--juego-100);
+  --color-teal-200: var(--juego-200);
+  --color-teal-300: var(--juego-200);
+  --color-teal-400: var(--juego-400);
+  --color-teal-500: var(--juego-600);
+  --color-teal-600: var(--juego-600);
+  --color-teal-700: var(--juego-700);
+  --color-teal-800: var(--juego-700);
+  --color-teal-900: var(--juego-900);
+  --color-teal-950: var(--juego-900);
+  --color-fuchsia-50: var(--juego-50);
+  --color-fuchsia-100: var(--juego-100);
+  --color-fuchsia-200: var(--juego-200);
+  --color-fuchsia-300: var(--juego-200);
+  --color-fuchsia-400: var(--juego-400);
+  --color-fuchsia-500: var(--juego-600);
+  --color-fuchsia-600: var(--juego-600);
+  --color-fuchsia-700: var(--juego-700);
+  --color-fuchsia-800: var(--juego-700);
+  --color-fuchsia-900: var(--juego-900);
+  --color-fuchsia-950: var(--juego-900);
+  --color-lime-50: var(--juego-50);
+  --color-lime-100: var(--juego-100);
+  --color-lime-200: var(--juego-200);
+  --color-lime-300: var(--juego-200);
+  --color-lime-400: var(--juego-400);
+  --color-lime-500: var(--juego-600);
+  --color-lime-600: var(--juego-600);
+  --color-lime-700: var(--juego-700);
+  --color-lime-800: var(--juego-700);
+  --color-lime-900: var(--juego-900);
+  --color-lime-950: var(--juego-900);
+  --color-orange-50: var(--juego-50);
+  --color-orange-100: var(--juego-100);
+  --color-orange-200: var(--juego-200);
+  --color-orange-300: var(--juego-200);
+  --color-orange-400: var(--juego-400);
+  --color-orange-500: var(--juego-600);
+  --color-orange-600: var(--juego-600);
+  --color-orange-700: var(--juego-700);
+  --color-orange-800: var(--juego-700);
+  --color-orange-900: var(--juego-900);
+  --color-orange-950: var(--juego-900);
+  --color-emerald-50: var(--bien-50);
+  --color-emerald-100: var(--bien-50);
+  --color-emerald-200: var(--bien-200);
+  --color-emerald-300: var(--bien-200);
+  --color-emerald-400: var(--bien-600);
+  --color-emerald-500: var(--bien-600);
+  --color-emerald-600: var(--bien-600);
+  --color-emerald-700: var(--bien-600);
+  --color-emerald-800: var(--bien-800);
+  --color-emerald-900: var(--bien-800);
+  --color-emerald-950: var(--bien-800);
+  --color-rose-50: var(--mal-50);
+  --color-rose-100: var(--mal-50);
+  --color-rose-200: var(--mal-200);
+  --color-rose-300: var(--mal-200);
+  --color-rose-400: var(--mal-600);
+  --color-rose-500: var(--mal-600);
+  --color-rose-600: var(--mal-600);
+  --color-rose-700: var(--mal-600);
+  --color-rose-800: var(--mal-800);
+  --color-rose-900: var(--mal-800);
+  --color-amber-50: var(--ojo-50);
+  --color-amber-100: var(--ojo-50);
+  --color-amber-200: var(--ojo-200);
+  --color-amber-300: var(--ojo-200);
+  --color-amber-400: var(--ojo-400);
+  --color-amber-500: var(--ojo-500);
+  --color-amber-600: var(--ojo-500);
+  --color-amber-700: var(--ojo-800);
+  --color-amber-800: var(--ojo-800);
+  --color-amber-900: var(--ojo-800);
+  --color-amber-950: var(--ojo-800);
+}
+
+.grupo-1 { background: #ecca7c; color: #3d2706; }
+.grupo-2 { background: #b3cfa5; color: #1e3520; }
+.grupo-3 { background: #a9c9d3; color: #16323c; }
+.grupo-4 { background: #dcb1b5; color: #46171d; }
+
+/* Movimiento: entradas cortas, sin rebotes. */
+@keyframes aparecer {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes vapor {
+  0% { opacity: 0; transform: translateY(6px); }
+  40% { opacity: 0.75; }
+  100% { opacity: 0; transform: translateY(-14px); }
+}
+
+.aparecer { animation: aparecer 0.45s var(--ease-calma) backwards; }
+.vapor { animation: vapor 5s ease-in-out infinite; }
+.vapor-2 { animation-delay: 1.7s; }
+.vapor-3 { animation-delay: 3.2s; }
+
+.tarjeta-juego { transition: transform 0.25s var(--ease-calma), border-color 0.25s; }
+.tarjeta-juego .miniatura { transition: transform 0.35s var(--ease-calma); }
+.tarjeta-juego:active { transform: scale(0.985); }
+
+@media (hover: hover) {
+  .tarjeta-juego:hover { transform: translateY(-3px); border-color: var(--realce); }
+  .tarjeta-juego:hover .miniatura { transform: scale(1.04); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .vapor { opacity: 0.5; }
 }

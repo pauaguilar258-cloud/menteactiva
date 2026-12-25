@@ -1,170 +1,62 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ArrowLeft, RotateCcw, CheckCircle2, Trophy, HelpCircle, ArrowRightLeft } from 'lucide-react';
+import { EtiquetaNivel, BotonSiguiente, escribiendoEnCampo } from './comunes';
+import { TODAS_LAS_PALABRAS } from '../data/banco';
+import { dificultadDeNivel } from '../utils/azar';
+import { generarCrucigrama } from '../utils/generadores';
 
-const CRUCIGRAMAS = [
-  {
-    id: 1,
-    titulo: 'Cultura y Ciencia',
-    // '.' representa casilla negra
-    solucion: [
-      ['A', 'T', 'O', 'M', 'O'],
-      ['R', 'E', 'C', 'T', 'A'],
-      ['T', 'E', 'R', 'M', 'A'],
-      ['E', 'S', 'E', 'N', '.'],
-      ['.', 'O', 'S', 'O', '.']
-    ],
-    // Revisado para que todas las palabras horizontales y verticales sean reales y coherentes
-    grid: [
-      ['E', 'T', 'I', 'C', 'A'],
-      ['P', 'I', 'L', 'A', 'R'],
-      ['O', 'M', 'E', 'G', 'A'],
-      ['C', 'O', 'S', 'A', '.'],
-      ['A', 'N', 'O', 'S', '.']
-    ],
-    pistas: {
-      horizontales: [
-        { num: 1, fila: 0, col: 0, texto: 'Rama de la filosofía que estudia el bien y la moral.' },
-        { num: 6, fila: 1, col: 0, texto: 'Elemento estructural vertical que sostiene un edificio.' },
-        { num: 7, fila: 2, col: 0, texto: 'Última letra del alfabeto griego.' },
-        { num: 8, fila: 3, col: 0, texto: 'Objeto o entidad inanimada en general.' },
-        { num: 9, fila: 4, col: 0, texto: 'Periodos de doce meses (sin virgulilla).' }
-      ],
-      verticales: [
-        { num: 1, fila: 0, col: 0, texto: 'Periodo histórico caracterizado por determinados hechos.' },
-        { num: 2, fila: 0, col: 1, texto: 'Pieza móvil que gobierna el rumbo de un barco.' },
-        { num: 3, fila: 0, col: 2, texto: 'En la mitología griega, no tiene sentido directo: hueso de la cadera (plural: íleos).' },
-        { num: 4, fila: 0, col: 3, texto: 'Viviendas o edificios habitables.' },
-        { num: 5, fila: 0, col: 4, texto: 'Labrar la tierra abriendo surcos con un instrumento.' }
-      ]
-    }
-  }
-];
+export default function MiniCrucigrama({ alVolver, nivelActual = 1, semillaNivel = 1, esRetoDiario = false, onCompletarNivel, onSiguienteNivel }) {
+  const dificultad = dificultadDeNivel(nivelActual, esRetoDiario);
+  const [actual] = useState(() => generarCrucigrama(TODAS_LAS_PALABRAS, semillaNivel, dificultad));
+  const { lado } = actual;
+  const vacias = () => Array.from({ length: lado }, () => Array(lado).fill(''));
 
-// Tableros 5x5 verificados al 100% en horizontal y vertical
-const TABLEROS_VERIFICADOS = [
-  {
-    id: 1,
-    titulo: 'Reto 1: Lengua y Filosofía',
-    grid: [
-      ['E', 'T', 'I', 'C', 'A'],
-      ['P', 'I', 'M', 'A', 'R'],
-      ['O', 'M', 'A', 'S', 'A'],
-      ['C', 'O', 'N', 'A', 'R'],
-      ['A', 'N', 'O', 'S', '.']
-    ],
-    tablero: [
-      ['P', 'A', 'S', 'A', '.'],
-      ['A', 'R', 'E', 'N', 'A'],
-      ['R', 'E', 'T', 'A', 'S'],
-      ['E', 'N', 'A', 'N', 'O'],
-      ['S', 'A', 'S', 'A', '.']
-    ],
-    horizontales: [
-      { num: 1, fila: 0, col: 0, texto: 'Uva seca o tercera persona del verbo pasar.' },
-      { num: 5, fila: 1, col: 0, texto: 'Conjunto de partículas de roca en playas y desiertos.' },
-      { num: 7, fila: 2, col: 0, texto: 'Desafías o provocas a alguien a competir.' },
-      { num: 8, fila: 3, col: 0, texto: 'De estatura muy reducida.' },
-      { num: 9, fila: 4, col: 0, texto: 'Apodo cariñoso femenino o adjetivo dialectal.' }
-    ],
-    verticales: [
-      { num: 1, fila: 0, col: 0, texto: 'Números enteros divisibles exactamente por dos.' },
-      { num: 2, fila: 0, col: 1, texto: 'Polvo mineral fino (repetida en el cruce).' },
-      { num: 3, fila: 0, col: 2, texto: 'Hongos con sombrero que crecen en los bosques.' },
-      { num: 4, fila: 0, col: 3, texto: 'Nombre de origen guaraní con que se conoce a la piña tropical.' },
-      { num: 6, fila: 1, col: 4, texto: 'Cocino un alimento directamente al fuego.' }
-    ]
-  },
-  {
-    id: 2,
-    titulo: 'Reto 2: Ciencia y Cultura',
-    tablero: [
-      ['L', 'I', 'B', 'R', 'O'],
-      ['I', 'D', 'E', 'A', 'L'],
-      ['B', 'E', 'S', 'A', 'R'],
-      ['R', 'A', 'M', 'A', 'S'],
-      ['O', 'L', 'A', 'S', '.']
-    ],
-    horizontales: [
-      { num: 1, fila: 0, col: 0, texto: 'Conjunto de muchas hojas de papel encuadernadas.' },
-      { num: 6, fila: 1, col: 0, texto: 'Modelo perfecto que sirve de norma o aspiración.' },
-      { num: 7, fila: 2, col: 0, texto: 'Tocar con los labios en señal de afecto o reverencia.' },
-      { num: 8, fila: 3, col: 0, texto: 'Divisiones secundarias que nacen del tronco de un árbol.' },
-      { num: 9, fila: 4, col: 0, texto: 'Ondas de gran amplitud que se forman en la superficie del mar.' }
-    ],
-    verticales: [
-      { num: 1, fila: 0, col: 0, texto: 'Obra científica o literaria de suficiente extensión.' },
-      { num: 2, fila: 0, col: 1, texto: 'Que existe solo en el pensamiento y no en la realidad.' },
-      { num: 3, fila: 0, col: 2, texto: 'Acariciar con los labios.' },
-      { num: 4, fila: 0, col: 3, texto: 'Disciplinas o especialidades de una ciencia.' },
-      { num: 5, fila: 0, col: 4, texto: 'Movimientos ondulatorios del mar.' }
-    ]
-  }
-];
-
-export default function MiniCrucigrama({ alVolver, onCompletarNivel }) {
-  const [indiceTablero, setIndiceTablero] = useState(0);
-  const actual = TABLEROS_VERIFICADOS[indiceTablero];
-
-  const [respuestas, setRespuestas] = useState(() =>
-    Array.from({ length: 5 }, () => Array(5).fill(''))
-  );
-  const [seleccion, setSeleccion] = useState([0, 0]);
+  const [respuestas, setRespuestas] = useState(vacias);
+  const [seleccion, setSeleccion] = useState(() => [actual.horizontales[0].fila, actual.horizontales[0].col]);
   const [direccion, setDireccion] = useState('H'); // 'H' = Horizontal, 'V' = Vertical
   const [verificado, setVerificado] = useState(false);
   const [nivelRegistrado, setNivelRegistrado] = useState(false);
 
-  const reiniciar = useCallback((idx = indiceTablero) => {
-    setRespuestas(Array.from({ length: 5 }, () => Array(5).fill('')));
-    setNivelRegistrado(false);
-    const grid = TABLEROS_VERIFICADOS[idx].tablero;
-    for (let f = 0; f < 5; f++) {
-      for (let c = 0; c < 5; c++) {
-        if (grid[f][c] !== '.') {
-          setSeleccion([f, c]);
-          setDireccion('H');
-          setVerificado(false);
-          return;
-        }
-      }
-    }
-  }, [indiceTablero]);
+  const reiniciar = () => {
+    setRespuestas(vacias());
+    setVerificado(false);
+  };
 
-  useEffect(() => {
-    reiniciar(indiceTablero);
-  }, [indiceTablero, reiniciar]);
+  const palabraEn = (f, c, dir) =>
+    (dir === 'H' ? actual.horizontales : actual.verticales).find((p) =>
+      dir === 'H'
+        ? p.fila === f && c >= p.col && c < p.col + p.largo
+        : p.col === c && f >= p.fila && f < p.fila + p.largo
+    );
 
   const avanzarCursor = useCallback((f, c, dir) => {
     if (dir === 'H') {
-      for (let nc = c + 1; nc < 5; nc++) {
-        if (actual.tablero[f][nc] !== '.') {
-          setSeleccion([f, nc]);
-          return;
-        }
+      for (let nc = c + 1; nc < lado; nc++) {
+        if (actual.tablero[f][nc] === '.') return;
+        setSeleccion([f, nc]);
+        return;
       }
     } else {
-      for (let nf = f + 1; nf < 5; nf++) {
-        if (actual.tablero[nf][c] !== '.') {
-          setSeleccion([nf, c]);
-          return;
-        }
+      for (let nf = f + 1; nf < lado; nf++) {
+        if (actual.tablero[nf][c] === '.') return;
+        setSeleccion([nf, c]);
+        return;
       }
     }
-  }, [actual.tablero]);
+  }, [actual.tablero, lado]);
 
   const retrocederCursor = useCallback((f, c, dir) => {
     if (dir === 'H') {
       for (let nc = c - 1; nc >= 0; nc--) {
-        if (actual.tablero[f][nc] !== '.') {
-          setSeleccion([f, nc]);
-          return;
-        }
+        if (actual.tablero[f][nc] === '.') return;
+        setSeleccion([f, nc]);
+        return;
       }
     } else {
       for (let nf = f - 1; nf >= 0; nf--) {
-        if (actual.tablero[nf][c] !== '.') {
-          setSeleccion([nf, c]);
-          return;
-        }
+        if (actual.tablero[nf][c] === '.') return;
+        setSeleccion([nf, c]);
+        return;
       }
     }
   }, [actual.tablero]);
@@ -200,7 +92,7 @@ export default function MiniCrucigrama({ alVolver, onCompletarNivel }) {
 
   useEffect(() => {
     const manejarTeclado = (e) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || escribiendoEnCampo(e)) return;
       const tecla = e.key.toUpperCase();
       if (tecla === ' ') {
         e.preventDefault();
@@ -233,6 +125,7 @@ export default function MiniCrucigrama({ alVolver, onCompletarNivel }) {
       setDireccion(d => (d === 'H' ? 'V' : 'H'));
     } else {
       setSeleccion([f, c]);
+      if (!palabraEn(f, c, direccion)) setDireccion(direccion === 'H' ? 'V' : 'H');
     }
   };
 
@@ -244,9 +137,7 @@ export default function MiniCrucigrama({ alVolver, onCompletarNivel }) {
 
   // Pista activa según celda y dirección
   const [selF, selC] = seleccion;
-  const pistaActiva = direccion === 'H'
-    ? actual.horizontales.find(p => p.fila === selF)
-    : actual.verticales.find(p => p.col === selC);
+  const pistaActiva = palabraEn(selF, selC, direccion);
 
   const completado = actual.tablero.every((fila, f) =>
     fila.every((celda, c) => celda === '.' || respuestas[f][c] === celda)
@@ -256,10 +147,10 @@ export default function MiniCrucigrama({ alVolver, onCompletarNivel }) {
     if (completado && !nivelRegistrado) {
       setNivelRegistrado(true);
       if (typeof onCompletarNivel === 'function') {
-        onCompletarNivel(indiceTablero + 1);
+        onCompletarNivel();
       }
     }
-  }, [completado, nivelRegistrado, onCompletarNivel, indiceTablero]);
+  }, [completado, nivelRegistrado, onCompletarNivel]);
 
   const FILAS_TECLADO = [
     ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
@@ -279,12 +170,10 @@ export default function MiniCrucigrama({ alVolver, onCompletarNivel }) {
         </button>
         <div className="text-center">
           <h2 className="font-bold text-lg text-slate-800">Mini-Crucigrama</h2>
-          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800">
-            {actual.titulo}
-          </span>
+          <EtiquetaNivel nivel={nivelActual} dificultad={dificultad} esRetoDiario={esRetoDiario} />
         </div>
         <button
-          onClick={() => reiniciar(indiceTablero)}
+          onClick={() => reiniciar()}
           className="flex items-center gap-1 text-slate-600 hover:text-slate-900 text-sm font-medium cursor-pointer"
         >
           <RotateCcw className="w-4 h-4" /> Limpiar
@@ -293,21 +182,7 @@ export default function MiniCrucigrama({ alVolver, onCompletarNivel }) {
 
       {/* Selector de tablero y orientación */}
       <div className="w-full flex items-center justify-between mb-4">
-        <div className="flex gap-1 bg-slate-200/80 p-1 rounded-xl">
-          {TABLEROS_VERIFICADOS.map((tab, idx) => (
-            <button
-              key={tab.id}
-              onClick={() => setIndiceTablero(idx)}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                indiceTablero === idx
-                  ? 'bg-white text-rose-700 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Crucigrama {idx + 1}
-            </button>
-          ))}
-        </div>
+        <span className="text-xs text-slate-600">Toca dos veces una casilla para cambiar de dirección</span>
 
         <button
           onClick={() => setDireccion(d => (d === 'H' ? 'V' : 'H'))}
@@ -338,32 +213,27 @@ export default function MiniCrucigrama({ alVolver, onCompletarNivel }) {
       {completado && (
         <div className="w-full p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center mb-5">
           <div className="flex items-center justify-center gap-2 font-extrabold text-lg text-emerald-900 mb-1">
-            <Trophy className="w-5 h-5 text-amber-500" /> ¡Mini-Crucigrama resuelto!
+            <Trophy className="w-5 h-5 text-amber-500" /> Mini-Crucigrama resuelto
           </div>
-          <button
-            onClick={() => setIndiceTablero((indiceTablero + 1) % TABLEROS_VERIFICADOS.length)}
-            className="mt-2 px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl text-sm cursor-pointer"
-          >
-            Siguiente crucigrama
-          </button>
+          <BotonSiguiente onClick={onSiguienteNivel} esRetoDiario={esRetoDiario} />
         </div>
       )}
 
       <div className="w-full grid grid-cols-1 md:grid-cols-12 gap-6 items-start mb-6">
-        {/* Cuadrícula 5x5 */}
+        {/* Cuadrícula */}
         <div className="md:col-span-5 flex flex-col items-center">
-          <div className="w-64 h-64 sm:w-72 sm:h-72 bg-slate-900 p-1 rounded-xl shadow-md select-none">
-            <div className="w-full h-full grid grid-cols-5 grid-rows-5 gap-0.5">
+          <div className="w-80 max-w-full aspect-square bg-slate-950 p-1 rounded-xl shadow-xs select-none">
+            <div className="w-full h-full grid gap-0.5" style={{ gridTemplateColumns: `repeat(${lado}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${lado}, minmax(0, 1fr))` }}>
               {actual.tablero.map((fila, f) =>
                 fila.map((celda, c) => {
                   if (celda === '.') {
-                    return <div key={`${f}-${c}`} className="bg-slate-900" />;
+                    return <div key={`${f}-${c}`} className="bg-slate-950" />;
                   }
 
                   const esActiva = selF === f && selC === c;
-                  const enPalabraActiva =
-                    (direccion === 'H' && selF === f) ||
-                    (direccion === 'V' && selC === c);
+                  const enPalabraActiva = Boolean(
+                    pistaActiva && palabraEn(f, c, direccion) === pistaActiva
+                  );
                   const valor = respuestas[f][c];
                   const esError = verificado && valor !== '' && valor !== celda;
 
@@ -378,11 +248,11 @@ export default function MiniCrucigrama({ alVolver, onCompletarNivel }) {
                     <div
                       key={`${f}-${c}`}
                       onClick={() => manejarClickCelda(f, c)}
-                      className={`relative flex items-center justify-center font-black text-2xl cursor-pointer transition-colors ${fondo}`}
+                      className={`relative flex items-center justify-center font-black text-lg sm:text-xl cursor-pointer transition-colors ${fondo}`}
                     >
                       {numero && (
                         <span
-                          className={`absolute top-0.5 left-1 text-[10px] font-bold leading-none ${
+                          className={`absolute top-0.5 left-1 text-xs font-bold leading-none ${
                             esActiva ? 'text-white/90' : 'text-slate-500'
                           }`}
                         >
@@ -408,7 +278,7 @@ export default function MiniCrucigrama({ alVolver, onCompletarNivel }) {
         {/* Listado de definiciones */}
         <div className="md:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
           <div>
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-rose-600 mb-2">
+            <h3 className="text-xs font-extrabold text-rose-600 mb-2">
               Horizontales
             </h3>
             <div className="flex flex-col gap-2">
@@ -420,7 +290,7 @@ export default function MiniCrucigrama({ alVolver, onCompletarNivel }) {
                     setDireccion('H');
                   }}
                   className={`text-left text-xs p-2 rounded-lg transition-colors cursor-pointer ${
-                    direccion === 'H' && selF === p.fila
+                    pistaActiva === p
                       ? 'bg-rose-50 text-rose-900 font-semibold'
                       : 'text-slate-600 hover:bg-slate-50'
                   }`}
@@ -432,7 +302,7 @@ export default function MiniCrucigrama({ alVolver, onCompletarNivel }) {
           </div>
 
           <div>
-            <h3 className="text-xs font-extrabold uppercase tracking-wider text-rose-600 mb-2">
+            <h3 className="text-xs font-extrabold text-rose-600 mb-2">
               Verticales
             </h3>
             <div className="flex flex-col gap-2">
@@ -444,7 +314,7 @@ export default function MiniCrucigrama({ alVolver, onCompletarNivel }) {
                     setDireccion('V');
                   }}
                   className={`text-left text-xs p-2 rounded-lg transition-colors cursor-pointer ${
-                    direccion === 'V' && selC === p.col
+                    pistaActiva === p
                       ? 'bg-rose-50 text-rose-900 font-semibold'
                       : 'text-slate-600 hover:bg-slate-50'
                   }`}

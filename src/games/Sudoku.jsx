@@ -1,96 +1,13 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ArrowLeft, RotateCcw, Pencil, Eraser, Trophy, AlertCircle } from 'lucide-react';
+import { EtiquetaNivel, BotonSiguiente, BotonReintentar, escribiendoEnCampo } from './comunes';
+import { dificultadDeNivel, semillaDeIntento } from '../utils/azar';
+import { generarSudoku } from '../utils/generadores';
 
-// --- Generador matemático de Sudokus con solución única ---
-function esValido(tablero, fila, col, num) {
-  for (let i = 0; i < 9; i++) {
-    if (tablero[fila][i] === num) return false;
-    if (tablero[i][col] === num) return false;
-  }
-  const inicioFila = Math.floor(fila / 3) * 3;
-  const inicioCol = Math.floor(col / 3) * 3;
-  for (let r = 0; r < 3; r++) {
-    for (let c = 0; c < 3; c++) {
-      if (tablero[inicioFila + r][inicioCol + c] === num) return false;
-    }
-  }
-  return true;
-}
-
-function llenarTablero(tablero) {
-  for (let fila = 0; fila < 9; fila++) {
-    for (let col = 0; col < 9; col++) {
-      if (tablero[fila][col] === 0) {
-        const nums = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
-        for (const num of nums) {
-          if (esValido(tablero, fila, col, num)) {
-            tablero[fila][col] = num;
-            if (llenarTablero(tablero)) return true;
-            tablero[fila][col] = 0;
-          }
-        }
-        return false;
-      }
-    }
-  }
-  return true;
-}
-
-function contarSoluciones(tablero, limite = 2) {
-  for (let fila = 0; fila < 9; fila++) {
-    for (let col = 0; col < 9; col++) {
-      if (tablero[fila][col] === 0) {
-        let total = 0;
-        for (let num = 1; num <= 9; num++) {
-          if (esValido(tablero, fila, col, num)) {
-            tablero[fila][col] = num;
-            total += contarSoluciones(tablero, limite);
-            tablero[fila][col] = 0;
-            if (total >= limite) return total;
-          }
-        }
-        return total;
-      }
-    }
-  }
-  return 1;
-}
-
-function generarSudoku(dificultad) {
-  const solucion = Array.from({ length: 9 }, () => Array(9).fill(0));
-  llenarTablero(solucion);
-
-  const puzzle = solucion.map(fila => [...fila]);
-  const celdasAEliminar = dificultad === 'medio' ? 40 : dificultad === 'dificil' ? 50 : 56;
-
-  const posiciones = [];
-  for (let r = 0; r < 9; r++) {
-    for (let c = 0; c < 9; c++) {
-      posiciones.push([r, c]);
-    }
-  }
-  posiciones.sort(() => Math.random() - 0.5);
-
-  let eliminadas = 0;
-  for (const [r, c] of posiciones) {
-    if (eliminadas >= celdasAEliminar) break;
-    const respaldo = puzzle[r][c];
-    puzzle[r][c] = 0;
-
-    const copia = puzzle.map(fila => [...fila]);
-    if (contarSoluciones(copia, 2) !== 1) {
-      puzzle[r][c] = respaldo;
-    } else {
-      eliminadas++;
-    }
-  }
-
-  return { puzzle, solucion };
-}
-
-export default function Sudoku({ alVolver, onCompletarNivel }) {
-  const [dificultad, setDificultad] = useState('dificil');
-  const [datos, setDatos] = useState(() => generarSudoku('dificil'));
+export default function Sudoku({ alVolver, nivelActual = 1, semillaNivel = 1, esRetoDiario = false, onCompletarNivel, onPerder, onSiguienteNivel }) {
+  const dificultad = dificultadDeNivel(nivelActual, esRetoDiario);
+  const [intento, setIntento] = useState(0);
+  const [datos, setDatos] = useState(() => generarSudoku(semillaNivel, dificultad));
   const [tablero, setTablero] = useState(() => datos.puzzle.map(f => [...f]));
   const [notas, setNotas] = useState(() =>
     Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => []))
@@ -100,19 +17,19 @@ export default function Sudoku({ alVolver, onCompletarNivel }) {
   const [errores, setErrores] = useState(0);
   const [completado, setCompletado] = useState(false);
 
-  const iniciarPartida = useCallback((nivel = dificultad) => {
-    const nuevo = generarSudoku(nivel);
+  const iniciarPartida = (nuevo) => {
     setDatos(nuevo);
     setTablero(nuevo.puzzle.map(f => [...f]));
     setNotas(Array.from({ length: 9 }, () => Array.from({ length: 9 }, () => [])));
     setSeleccion([0, 0]);
     setErrores(0);
     setCompletado(false);
-  }, [dificultad]);
+  };
 
-  useEffect(() => {
-    iniciarPartida(dificultad);
-  }, [dificultad, iniciarPartida]);
+  const reintentar = () => {
+    iniciarPartida(generarSudoku(semillaDeIntento(semillaNivel, intento + 1), dificultad));
+    setIntento(intento + 1);
+  };
 
   const introducirNumero = useCallback((num) => {
     if (completado || errores >= 3) return;
@@ -132,13 +49,16 @@ export default function Sudoku({ alVolver, onCompletarNivel }) {
       return;
     }
 
+    if (tablero[r][c] === num) return;
+
     // Modo normal: comprobar contra la solución única
     const nuevoTablero = tablero.map(f => [...f]);
     nuevoTablero[r][c] = num;
     setTablero(nuevoTablero);
 
     if (num !== datos.solucion[r][c]) {
-      setErrores(prev => prev + 1);
+      setErrores(errores + 1);
+      if (errores + 1 >= 3) onPerder?.();
     } else {
       // Limpiar nota de ese número en fila, columna y bloque 3x3
       setNotas(prev => {
@@ -164,13 +84,12 @@ export default function Sudoku({ alVolver, onCompletarNivel }) {
       );
       if (terminado) {
         setCompletado(true);
-        const mapaNivel = { medio: 1, dificil: 2, experto: 3 };
         if (typeof onCompletarNivel === 'function') {
-          onCompletarNivel(mapaNivel[dificultad] || 2);
+          onCompletarNivel();
         }
       }
     }
-  }, [completado, errores, seleccion, datos, modoNotas, tablero, dificultad, onCompletarNivel]);
+  }, [completado, errores, seleccion, datos, modoNotas, tablero, onCompletarNivel, onPerder]);
 
   const borrarCelda = useCallback(() => {
     if (completado || errores >= 3) return;
@@ -191,6 +110,8 @@ export default function Sudoku({ alVolver, onCompletarNivel }) {
   // Soporte para teclado físico (números 1-9, flechas, borrar, tecla N para notas)
   useEffect(() => {
     const manejarTeclado = (e) => {
+      if (escribiendoEnCampo(e)) return;
+      if (e.key.startsWith('Arrow')) e.preventDefault();
       if (e.key >= '1' && e.key <= '9') {
         introducirNumero(Number(e.key));
       } else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
@@ -226,39 +147,19 @@ export default function Sudoku({ alVolver, onCompletarNivel }) {
         </button>
         <div className="text-center">
           <h2 className="font-bold text-lg text-slate-800">Sudoku Lógico</h2>
-          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700">
-            Solución Única
-          </span>
+          <EtiquetaNivel nivel={nivelActual} dificultad={dificultad} esRetoDiario={esRetoDiario} />
         </div>
         <button
-          onClick={() => iniciarPartida(dificultad)}
+          onClick={() => iniciarPartida(datos)}
           className="flex items-center gap-1 text-slate-600 hover:text-slate-900 text-sm font-medium cursor-pointer"
         >
-          <RotateCcw className="w-4 h-4" /> Nuevo
+          <RotateCcw className="w-4 h-4" /> Reiniciar
         </button>
       </div>
 
       {/* Controles superiores: Dificultad y Errores */}
       <div className="w-full flex items-center justify-between mb-4">
-        <div className="flex gap-1 bg-slate-200/80 p-1 rounded-xl">
-          {[
-            { id: 'medio', label: 'Medio' },
-            { id: 'dificil', label: 'Difícil' },
-            { id: 'experto', label: 'Experto' }
-          ].map(nivel => (
-            <button
-              key={nivel.id}
-              onClick={() => setDificultad(nivel.id)}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                dificultad === nivel.id
-                  ? 'bg-white text-purple-700 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {nivel.label}
-            </button>
-          ))}
-        </div>
+        <span className="text-xs text-slate-600">Una sola solución</span>
 
         <div className="text-xs font-bold text-slate-600 bg-white border border-slate-200 px-3 py-1.5 rounded-xl">
           Errores: <span className={errores > 0 ? 'text-rose-600' : 'text-slate-800'}>{errores}/3</span>
@@ -266,7 +167,7 @@ export default function Sudoku({ alVolver, onCompletarNivel }) {
       </div>
 
       {/* Tablero 9x9 */}
-      <div className="w-full max-w-96 aspect-square bg-slate-800 p-1 rounded-xl shadow-md mb-5 select-none">
+      <div className="w-full max-w-96 aspect-square bg-slate-800 p-1 rounded-xl shadow-xs mb-5 select-none">
         <div className="w-full h-full grid grid-cols-9 grid-rows-9 bg-slate-300 gap-px">
           {tablero.map((fila, r) =>
             fila.map((valor, c) => {
@@ -330,14 +231,9 @@ export default function Sudoku({ alVolver, onCompletarNivel }) {
       {completado && (
         <div className="w-full p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center mb-4">
           <div className="flex items-center justify-center gap-2 font-extrabold text-lg text-emerald-900 mb-1">
-            <Trophy className="w-5 h-5 text-amber-500" /> ¡Sudoku resuelto!
+            <Trophy className="w-5 h-5 text-amber-500" /> Sudoku resuelto
           </div>
-          <button
-            onClick={() => iniciarPartida(dificultad)}
-            className="mt-2 px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm cursor-pointer"
-          >
-            Jugar otro Sudoku
-          </button>
+          <BotonSiguiente onClick={onSiguienteNivel} esRetoDiario={esRetoDiario} />
         </div>
       )}
 
@@ -346,12 +242,7 @@ export default function Sudoku({ alVolver, onCompletarNivel }) {
           <div className="flex items-center justify-center gap-2 font-bold text-base text-rose-900 mb-1">
             <AlertCircle className="w-5 h-5 text-rose-600" /> Has alcanzado los 3 fallos
           </div>
-          <button
-            onClick={() => iniciarPartida(dificultad)}
-            className="mt-2 px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl text-sm cursor-pointer"
-          >
-            Intentar nuevo tablero
-          </button>
+          <BotonReintentar onClick={reintentar} texto="Probar otro sudoku" />
         </div>
       )}
 
@@ -359,7 +250,7 @@ export default function Sudoku({ alVolver, onCompletarNivel }) {
       <div className="flex gap-3 mb-4">
         <button
           onClick={() => setModoNotas(!modoNotas)}
-          className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+          className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer ${
             modoNotas
               ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
               : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
@@ -385,7 +276,7 @@ export default function Sudoku({ alVolver, onCompletarNivel }) {
               key={num}
               onClick={() => introducirNumero(num)}
               disabled={completadosNum}
-              className={`h-12 rounded-xl font-extrabold text-lg transition-all cursor-pointer border ${
+              className={`h-12 rounded-xl font-extrabold text-lg transition-colors cursor-pointer border ${
                 completadosNum
                   ? 'bg-slate-100 text-slate-300 border-slate-200 cursor-default'
                   : 'bg-white hover:bg-purple-50 text-purple-800 border-slate-300 shadow-xs'

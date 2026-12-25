@@ -1,4 +1,5 @@
-import { supabase } from './supabaseClient';
+import { supabase } from './supabaseClient.js';
+import { ESTADO_INICIAL_HABITACION, exportarHabitacion, importarHabitacion } from './tiendaHabitacion.js';
 
 const CLAVE_STORAGE = 'menteactiva_progreso_v2';
 export const NIVELES_POR_JUEGO = 500;
@@ -42,7 +43,8 @@ function crearPerfilUsuario(passwordHash = null) {
     mejorRacha: 0,
     ultimaFechaActividad: null,
     ultimaFechaRetoDiario: null,
-    insigniasNotificadas: []
+    insigniasNotificadas: [],
+    retosCompletados: []
   };
 }
 
@@ -57,7 +59,10 @@ export function normalizarPerfilUsuario(perfil) {
     ultimaFechaRetoDiario: base.ultimaFechaRetoDiario || null,
     insigniasNotificadas: Array.isArray(base.insigniasNotificadas)
       ? base.insigniasNotificadas
-      : []
+      : [],
+    retosCompletados: Array.isArray(base.retosCompletados)
+      ? base.retosCompletados
+      : [base.ultimaFechaRetoDiario].filter(Boolean)
   };
 }
 
@@ -112,25 +117,35 @@ export function guardarEstadoProgreso(estado) {
   localStorage.setItem(CLAVE_STORAGE, JSON.stringify(estado));
 }
 
+// Devuelve true si el perfil quedó guardado en la nube.
 export async function sincronizarPerfilEnNube(usuario, perfil) {
-  if (!usuario || usuario === 'Invitado') return;
-  const normalizado = normalizarPerfilUsuario(perfil);
-  if (!normalizado.passwordHash) return;
+  if (!usuario || usuario === 'Invitado') return false;
+  const { passwordHash, ...datosPerfil } = normalizarPerfilUsuario(perfil);
+  if (!passwordHash) return false;
 
   try {
-    const { passwordHash, ...datosSinHash } = normalizado;
-    await supabase.from('perfiles_progreso').upsert(
+    const { error } = await supabase.from('perfiles_progreso').upsert(
       {
         usuario,
         password_hash: passwordHash,
-        datos_perfil: datosSinHash,
+        datos_perfil: { ...datosPerfil, habitacion: exportarHabitacion(usuario) },
         actualizado_en: new Date().toISOString()
       },
       { onConflict: 'usuario' }
     );
+    if (error) console.error('No se pudo sincronizar el perfil:', error.message);
+    return !error;
   } catch {
     // Si falla la red, el progreso sigue guardado en localStorage
+    return false;
   }
+}
+
+// Guarda en la nube la sala del usuario activo (granitos, compras y posiciones).
+export function sincronizarHabitacionEnNube() {
+  const estado = cargarEstadoProgreso();
+  if (!estado.sesionIniciada) return;
+  void sincronizarPerfilEnNube(estado.usuarioActivo, estado.usuarios[estado.usuarioActivo]);
 }
 
 export async function refrescarPerfilActivoDesdeNube() {
@@ -149,7 +164,12 @@ export async function refrescarPerfilActivoDesdeNube() {
 
     if (error || !data) return estado;
 
-    const local = normalizarPerfilUsuario(estado.usuarios[user]);
+    importarHabitacion(user, data.datos_perfil?.habitacion);
+
+    // Se relee: puede haberse jugado algo mientras respondía la red
+    const estadoActual = cargarEstadoProgreso();
+    if (estadoActual.usuarioActivo !== user || !estadoActual.sesionIniciada) return estadoActual;
+    const local = normalizarPerfilUsuario(estadoActual.usuarios[user]);
     const remoto = normalizarPerfilUsuario({
       ...(data.datos_perfil || {}),
       passwordHash: data.password_hash || local.passwordHash
@@ -190,7 +210,13 @@ export async function refrescarPerfilActivoDesdeNube() {
     const fusionado = {
       passwordHash: data.password_hash || local.passwordHash,
       juegos: juegosFusionados,
-      rachaActual: Math.max(remoto.rachaActual, local.rachaActual),
+      // La racha buena es la de la actividad más reciente, no la más alta
+      rachaActual:
+        (local.ultimaFechaActividad || '') === (remoto.ultimaFechaActividad || '')
+          ? Math.max(remoto.rachaActual, local.rachaActual)
+          : (local.ultimaFechaActividad || '') > (remoto.ultimaFechaActividad || '')
+            ? local.rachaActual
+            : remoto.rachaActual,
       mejorRacha: Math.max(remoto.mejorRacha, local.mejorRacha),
       ultimaFechaActividad:
         (local.ultimaFechaActividad || '') > (remoto.ultimaFechaActividad || '')
@@ -202,13 +228,16 @@ export async function refrescarPerfilActivoDesdeNube() {
           : remoto.ultimaFechaRetoDiario,
       insigniasNotificadas: Array.from(
         new Set([...remoto.insigniasNotificadas, ...local.insigniasNotificadas])
-      )
+      ),
+      retosCompletados: Array.from(
+        new Set([...remoto.retosCompletados, ...local.retosCompletados])
+      ).sort()
     };
 
-    estado.usuarios[user] = fusionado;
-    guardarEstadoProgreso(estado);
+    estadoActual.usuarios[user] = fusionado;
+    guardarEstadoProgreso(estadoActual);
     void sincronizarPerfilEnNube(user, fusionado);
-    return estado;
+    return estadoActual;
   } catch {
     return estado;
   }
@@ -217,7 +246,7 @@ export async function refrescarPerfilActivoDesdeNube() {
 export async function obtenerTodosLosPerfilesNube() {
   const { data, error } = await supabase
     .from('perfiles_progreso')
-    .select('usuario, password_hash, datos_perfil, actualizado_en')
+    .select('usuario, datos_perfil, actualizado_en')
     .order('actualizado_en', { ascending: false });
 
   if (error) {
@@ -227,10 +256,7 @@ export async function obtenerTodosLosPerfilesNube() {
   return (data || []).map((fila) => ({
     usuario: fila.usuario,
     actualizadoEn: fila.actualizado_en,
-    perfil: normalizarPerfilUsuario({
-      ...(fila.datos_perfil || {}),
-      passwordHash: fila.password_hash
-    })
+    perfil: normalizarPerfilUsuario(fila.datos_perfil)
   }));
 }
 
@@ -264,6 +290,18 @@ export function marcarInsigniasComoNotificadas(estado, idsInsignias = []) {
   return siguienteEstado;
 }
 
+// Busca una cuenta sin distinguir mayúsculas: el teclado del iPad suele poner la primera en mayúscula.
+async function buscarCuentaEnNube(nombre) {
+  const patron = nombre.replace(/[\\%_]/g, '\\$&');
+  const { data, error } = await supabase
+    .from('perfiles_progreso')
+    .select('usuario, password_hash, datos_perfil')
+    .ilike('usuario', patron)
+    .limit(5);
+  if (error) throw new Error(error.message);
+  return data.find((fila) => fila.usuario === nombre) || data[0] || null;
+}
+
 export async function registrarUsuarioConPassword(nombre, password) {
   const limpio = (nombre || '').trim();
   const clave = String(password || '');
@@ -279,37 +317,40 @@ export async function registrarUsuarioConPassword(nombre, password) {
     return { ok: false, error: 'La contraseña debe tener al menos 4 caracteres.', estado };
   }
 
+  const yaExiste = {
+    ok: false,
+    error: 'Ese usuario ya existe. Usa «Iniciar sesión» con su contraseña.',
+    estado
+  };
+  if (estado.usuarios[limpio]?.passwordHash) return yaExiste;
   try {
-    const { data: existente } = await supabase
-      .from('perfiles_progreso')
-      .select('usuario')
-      .eq('usuario', limpio)
-      .maybeSingle();
-
-    if (existente || (estado.usuarios[limpio] && estado.usuarios[limpio].passwordHash)) {
-      return {
-        ok: false,
-        error: 'Ese usuario ya existe. Usa "Iniciar sesión" con su contraseña.',
-        estado
-      };
-    }
+    if (await buscarCuentaEnNube(limpio)) return yaExiste;
   } catch {
-    if (estado.usuarios[limpio] && estado.usuarios[limpio].passwordHash) {
-      return {
-        ok: false,
-        error: 'Ese usuario ya existe. Usa "Iniciar sesión" con su contraseña.',
-        estado
-      };
-    }
+    return {
+      ok: false,
+      error: 'No hay conexión con el servidor de cuentas. Inténtalo de nuevo en un momento.',
+      estado
+    };
   }
 
   const passwordHash = await hashPassword(clave);
-  const nuevoPerfil = crearPerfilUsuario(passwordHash);
+  // Lo jugado como invitado en este dispositivo pasa a la cuenta nueva
+  const nuevoPerfil = { ...normalizarPerfilUsuario(estado.usuarios.Invitado), passwordHash };
+  importarHabitacion(limpio, exportarHabitacion('Invitado'));
+  const guardado = await sincronizarPerfilEnNube(limpio, nuevoPerfil);
+  if (!guardado) {
+    return {
+      ok: false,
+      error: 'No se ha podido guardar la cuenta. Inténtalo de nuevo en un momento.',
+      estado
+    };
+  }
+  estado.usuarios.Invitado = crearPerfilUsuario(null);
+  importarHabitacion('Invitado', { ...ESTADO_INICIAL_HABITACION, modificada: Date.now() });
   estado.usuarios[limpio] = nuevoPerfil;
   estado.usuarioActivo = limpio;
   estado.sesionIniciada = true;
   guardarEstadoProgreso(estado);
-  await sincronizarPerfilEnNube(limpio, nuevoPerfil);
 
   return { ok: true, estado };
 }
@@ -333,11 +374,7 @@ export async function iniciarSesionConPassword(nombre, password) {
   const hashIntento = await hashPassword(clave);
 
   try {
-    const { data: remoto } = await supabase
-      .from('perfiles_progreso')
-      .select('usuario, password_hash, datos_perfil')
-      .eq('usuario', limpio)
-      .maybeSingle();
+    const remoto = await buscarCuentaEnNube(limpio);
 
     if (remoto) {
       if (hashIntento !== remoto.password_hash) {
@@ -347,8 +384,9 @@ export async function iniciarSesionConPassword(nombre, password) {
         ...(remoto.datos_perfil || {}),
         passwordHash: remoto.password_hash
       });
-      estado.usuarios[limpio] = perfilNube;
-      estado.usuarioActivo = limpio;
+      importarHabitacion(remoto.usuario, remoto.datos_perfil?.habitacion);
+      estado.usuarios[remoto.usuario] = perfilNube;
+      estado.usuarioActivo = remoto.usuario;
       estado.sesionIniciada = true;
       guardarEstadoProgreso(estado);
       return { ok: true, estado };
@@ -512,7 +550,7 @@ export function registrarNivelCompletado(
         nivelesCompletados: nivelesArray,
         nivelSeleccionado: null,
         totalNiveles,
-        partidas: (actual.partidas || 0) + 1,
+        partidas: Math.max(actual.partidas || 0, 1),
         victorias: (actual.victorias || 0) + 1,
         completado,
         ultimaActualizacion: new Date().toISOString()
@@ -528,13 +566,14 @@ export function registrarNivelCompletado(
   return estado;
 }
 
-export function registrarRetoDiarioCompletado(idJuego, listaJuegos = CATALOGO_PROGRESO) {
+export function registrarRetoDiarioCompletado(idJuego, listaJuegos = CATALOGO_PROGRESO, fecha = null) {
   const estado = cargarEstadoProgreso();
   const user = estado.usuarioActivo || 'Invitado';
   if (!estado.usuarios[user]) {
     estado.usuarios[user] = crearPerfilUsuario(null);
   }
   const hoy = obtenerClaveFechaLocal();
+  const fechaReto = fecha || hoy;
   const perfilConRacha = actualizarRachaEnPerfil(estado.usuarios[user]);
   const registroJuego = idJuego
     ? asegurarRegistroJuego(
@@ -546,14 +585,15 @@ export function registrarRetoDiarioCompletado(idJuego, listaJuegos = CATALOGO_PR
 
   const perfilActualizado = {
     ...perfilConRacha,
-    ultimaFechaRetoDiario: hoy,
+    ultimaFechaRetoDiario: fechaReto === hoy ? hoy : perfilConRacha.ultimaFechaRetoDiario,
+    retosCompletados: Array.from(new Set([...perfilConRacha.retosCompletados, fechaReto])).sort(),
     juegos: registroJuego
       ? {
           ...perfilConRacha.juegos,
           [idJuego]: {
             ...registroJuego.actual,
             totalNiveles: registroJuego.totalNiveles,
-            partidas: (registroJuego.actual.partidas || 0) + 1,
+            partidas: Math.max(registroJuego.actual.partidas || 0, 1),
             victorias: (registroJuego.actual.victorias || 0) + 1,
             ultimaActualizacion: new Date().toISOString()
           }
@@ -580,7 +620,9 @@ export function obtenerSemillaNivel(idJuego, nivel = 1) {
   return (hash >>> 0) || 1;
 }
 
-export function obtenerRetoDelDia(listaJuegos = CATALOGO_PROGRESO, fecha = new Date()) {
+export function obtenerRetoDelDia(todos = CATALOGO_PROGRESO, fecha = new Date()) {
+  // El duelo necesita dos personas: no puede ser el reto diario
+  const listaJuegos = todos.filter((j) => j.id !== 'codigo-cooperativo');
   if (!listaJuegos.length) return null;
   const clave = obtenerClaveFechaLocal(fecha);
   let hash = 0;
@@ -596,6 +638,21 @@ export function obtenerRetoDelDia(listaJuegos = CATALOGO_PROGRESO, fecha = new D
     nivelDiario,
     semillaDiaria: obtenerSemillaNivel(`${juego.id}:diario:${clave}`, nivelDiario)
   };
+}
+
+// Los retos de los últimos días, del más antiguo a hoy.
+export function obtenerRetosRecientes(listaJuegos = CATALOGO_PROGRESO, dias = 7) {
+  return Array.from({ length: dias }, (_, i) => {
+    const fecha = new Date();
+    fecha.setDate(fecha.getDate() - (dias - 1 - i));
+    return { ...obtenerRetoDelDia(listaJuegos, fecha), dia: fecha };
+  });
+}
+
+function primerNivelPendiente(nivelesCompletados = []) {
+  const hechos = new Set(nivelesCompletados);
+  for (let n = 1; n <= NIVELES_POR_JUEGO; n += 1) if (!hechos.has(n)) return n;
+  return NIVELES_POR_JUEGO;
 }
 
 export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) {
@@ -624,9 +681,7 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
     const jugadoHoy =
       typeof info?.ultimaActualizacion === 'string' &&
       obtenerClaveFechaLocal(new Date(info.ultimaActualizacion)) === hoy;
-    const nivelSiguientePendiente = completado
-      ? totalNiveles
-      : Math.min(totalNiveles, superados + 1);
+    const nivelSiguientePendiente = primerNivelPendiente(info?.nivelesCompletados);
     const nivelSeleccionado =
       typeof info?.nivelSeleccionado === 'number' &&
       info.nivelSeleccionado >= 1 &&
@@ -680,6 +735,7 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
     jugadoHoy: datosUser.ultimaFechaActividad === hoy,
     retoDiarioCompletadoHoy: datosUser.ultimaFechaRetoDiario === hoy,
     insigniasNotificadas: datosUser.insigniasNotificadas,
+    retosCompletados: datosUser.retosCompletados,
     porcentaje: Math.min(100, Math.max(0, porcentaje)),
     detalle
   };

@@ -1,15 +1,18 @@
-import { useState, useEffect, useCallback } from 'react';
-import { ArrowLeft, RotateCcw, Lightbulb, Sparkles, Trophy, Flame } from 'lucide-react';
+import { useState, useMemo } from 'react';
+import { ArrowLeft, Lightbulb, Trophy } from 'lucide-react';
+import { EtiquetaNivel, BotonSiguiente, BotonReintentar } from './comunes';
+import { crearAzar, dificultadDeNivel, enteroEntre, semillaDeIntento } from '../utils/azar';
 
-function generarSecuencia(dificultad) {
-  const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+export function generarSecuencia(semilla, dificultad) {
+  const azar = crearAzar(semilla);
+  const randInt = (min, max) => enteroEntre(azar, min, max);
 
   if (dificultad === 'medio') {
     const tipo = randInt(0, 2);
     if (tipo === 0) {
       // Progresión aritmética con paso creciente (+d, +d+1, +d+2...)
-      const inicio = randInt(3, 18);
-      let paso = randInt(2, 5);
+      const inicio = randInt(3, 40);
+      let paso = randInt(2, 9);
       const seq = [inicio];
       for (let i = 1; i < 6; i++) {
         seq.push(seq[i - 1] + paso);
@@ -23,9 +26,9 @@ function generarSecuencia(dificultad) {
       };
     } else if (tipo === 1) {
       // Doble o triple más un ajuste pequeño
-      const inicio = randInt(2, 6);
+      const inicio = randInt(2, 9);
       const mult = randInt(2, 3);
-      const sumar = randInt(1, 3);
+      const sumar = randInt(1, 6);
       const seq = [inicio];
       for (let i = 1; i < 6; i++) {
         seq.push(seq[i - 1] * mult + sumar);
@@ -38,8 +41,8 @@ function generarSecuencia(dificultad) {
       };
     } else {
       // Serie alterna de dos ritmos (+a, -b, +a, -b...)
-      const inicio = randInt(12, 30);
-      const suma = randInt(6, 12);
+      const inicio = randInt(12, 45);
+      const suma = randInt(7, 15);
       const resta = randInt(3, 6);
       const seq = [inicio];
       for (let i = 1; i < 6; i++) {
@@ -58,8 +61,8 @@ function generarSecuencia(dificultad) {
     const tipo = randInt(0, 2);
     if (tipo === 0) {
       // Cuadrados desplazados: n^2 + k
-      const base = randInt(2, 5);
-      const offset = randInt(-3, 5);
+      const base = randInt(2, 9);
+      const offset = randInt(1, 12) * (azar() < 0.4 ? -1 : 1);
       const seq = [];
       for (let i = 0; i < 6; i++) {
         const n = base + i;
@@ -73,8 +76,8 @@ function generarSecuencia(dificultad) {
       };
     } else if (tipo === 1) {
       // Estilo Fibonacci: cada término es la suma de los dos anteriores
-      const a = randInt(1, 5);
-      const b = randInt(2, 6);
+      const a = randInt(1, 12);
+      const b = randInt(2, 15);
       const seq = [a, b];
       for (let i = 2; i < 6; i++) {
         seq.push(seq[i - 1] + seq[i - 2]);
@@ -87,8 +90,9 @@ function generarSecuencia(dificultad) {
       };
     } else {
       // Multiplicación con incremento de factor (×2, ×3, ×4...)
-      const inicio = randInt(1, 3);
-      let factor = 2;
+      const inicio = randInt(1, 25);
+      let factor = randInt(2, 3);
+      const primero = factor;
       const seq = [inicio];
       for (let i = 1; i < 6; i++) {
         seq.push(seq[i - 1] * factor);
@@ -97,14 +101,14 @@ function generarSecuencia(dificultad) {
       return {
         serie: seq.slice(0, 5),
         respuesta: seq[5],
-        regla: 'Se multiplica sucesivamente por 2, luego por 3, luego por 4, y así sucesivamente.',
+        regla: `Se multiplica por ${primero}, luego por ${primero + 1}, luego por ${primero + 2}, y así sucesivamente.`,
         pista: `Divide cada término entre el anterior para ver el multiplicador creciente.`
       };
     }
   }
 
   // Nivel Experto: reglas compuestas o dos subseries entrelazadas
-  const tipo = randInt(0, 1);
+  const tipo = randInt(0, 2);
   if (tipo === 0) {
     // Subseries entrelazadas: posiciones impares ×2, posiciones pares +paso
     const impInicio = randInt(2, 5);
@@ -128,10 +132,25 @@ function generarSecuencia(dificultad) {
       regla: `Dos series intercaladas: los puestos impares se duplican (×2) y los pares suman ${pasoPar}.`,
       pista: `Separa la serie en dos: 1.º, 3.º y 5.º número por un lado; 2.º y 4.º por otro.`
     };
+  } else if (tipo === 1) {
+    // La diferencia se duplica en cada paso
+    const seq = [randInt(2, 30)];
+    const inicial = randInt(2, 7);
+    let paso = inicial;
+    for (let i = 1; i < 6; i++) {
+      seq.push(seq[i - 1] + paso);
+      paso *= 2;
+    }
+    return {
+      serie: seq.slice(0, 5),
+      respuesta: seq[5],
+      regla: `Primero se suma ${inicial} y en cada paso se suma el doble que antes.`,
+      pista: 'Escribe lo que se suma en cada paso y mira cómo crece.'
+    };
   } else {
     // Término n = n*(n+1) + constante (números pronicos desplazados)
-    const startN = randInt(2, 5);
-    const k = randInt(1, 7);
+    const startN = randInt(2, 9);
+    const k = randInt(1, 19);
     const seq = [];
     for (let i = 0; i < 6; i++) {
       const n = startN + i;
@@ -146,24 +165,40 @@ function generarSecuencia(dificultad) {
   }
 }
 
-export default function SecuenciasLogicas({ alVolver, onCompletarNivel }) {
-  const [dificultad, setDificultad] = useState('dificil');
-  const [reto, setReto] = useState(() => generarSecuencia('dificil'));
+// Recorre los niveles anteriores para que ninguna serie se repita en otro nivel.
+export function secuenciaDeNivel(nivel) {
+  const vistas = new Set();
+  let actual;
+  for (let n = 1; n <= nivel; n += 1) {
+    for (let vuelta = 0; ; vuelta += 1) {
+      actual = generarSecuencia(semillaDeIntento(n * 7919, vuelta), dificultadDeNivel(n));
+      if (!vistas.has(actual.serie.join())) break;
+    }
+    vistas.add(actual.serie.join());
+  }
+  return actual;
+}
+
+export default function SecuenciasLogicas({ alVolver, nivelActual = 1, semillaNivel = 1, esRetoDiario = false, onCompletarNivel, onPerder, onSiguienteNivel }) {
+  const dificultad = dificultadDeNivel(nivelActual, esRetoDiario);
+  const [intento, setIntento] = useState(0);
+  const reto = useMemo(
+    () =>
+      intento === 0 && !esRetoDiario
+        ? secuenciaDeNivel(nivelActual)
+        : generarSecuencia(semillaDeIntento(semillaNivel, intento), dificultad),
+    [nivelActual, semillaNivel, esRetoDiario, intento, dificultad]
+  );
   const [valorUsuario, setValorUsuario] = useState('');
   const [mostrarPista, setMostrarPista] = useState(false);
   const [estado, setEstado] = useState('jugando'); // 'jugando' | 'acertado' | 'fallado'
-  const [racha, setRacha] = useState(0);
 
-  const nuevoReto = useCallback((nivel = dificultad) => {
-    setReto(generarSecuencia(nivel));
+  const reintentar = () => {
+    setIntento(intento + 1);
     setValorUsuario('');
     setMostrarPista(false);
     setEstado('jugando');
-  }, [dificultad]);
-
-  useEffect(() => {
-    nuevoReto(dificultad);
-  }, [dificultad, nuevoReto]);
+  };
 
   const comprobar = (e) => {
     e.preventDefault();
@@ -173,14 +208,12 @@ export default function SecuenciasLogicas({ alVolver, onCompletarNivel }) {
 
     if (num === reto.respuesta) {
       setEstado('acertado');
-      setRacha(r => r + 1);
-      const mapaNivel = { medio: 1, dificil: 2, experto: 3 };
       if (typeof onCompletarNivel === 'function') {
-        onCompletarNivel(mapaNivel[dificultad] || 2);
+        onCompletarNivel();
       }
     } else {
       setEstado('fallado');
-      setRacha(0);
+      onPerder?.();
     }
   };
 
@@ -196,49 +229,14 @@ export default function SecuenciasLogicas({ alVolver, onCompletarNivel }) {
         </button>
         <div className="text-center">
           <h2 className="font-bold text-lg text-slate-800">Secuencias Lógicas</h2>
-          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-800">
-            Razonamiento Abstracto
-          </span>
+          <EtiquetaNivel nivel={nivelActual} dificultad={dificultad} esRetoDiario={esRetoDiario} />
         </div>
-        <button
-          onClick={() => nuevoReto(dificultad)}
-          className="flex items-center gap-1 text-slate-600 hover:text-slate-900 text-sm font-medium cursor-pointer"
-        >
-          <RotateCcw className="w-4 h-4" /> Nueva
-        </button>
-      </div>
-
-      {/* Selector de dificultad y racha */}
-      <div className="w-full flex items-center justify-between gap-2 mb-6">
-        <div className="flex gap-1 bg-slate-200/80 p-1 rounded-xl">
-          {[
-            { id: 'medio', label: 'Medio' },
-            { id: 'dificil', label: 'Difícil' },
-            { id: 'experto', label: 'Experto' }
-          ].map(nivel => (
-            <button
-              key={nivel.id}
-              onClick={() => setDificultad(nivel.id)}
-              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                dificultad === nivel.id
-                  ? 'bg-white text-violet-700 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {nivel.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-1.5 bg-white border border-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700">
-          <Flame className={`w-4 h-4 ${racha > 0 ? 'text-orange-500 fill-orange-500' : 'text-slate-300'}`} />
-          Racha: {racha}
-        </div>
+        <span className="w-16" aria-hidden="true" />
       </div>
 
       {/* Serie numérica */}
       <div className="w-full bg-white border border-slate-200 rounded-2xl p-6 mb-5 shadow-2xs text-center">
-        <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">
+        <p className="text-xs font-bold text-slate-400 mb-4">
           Deduce el patrón y completa el 6.º término
         </p>
 
@@ -274,7 +272,8 @@ export default function SecuenciasLogicas({ alVolver, onCompletarNivel }) {
             value={valorUsuario}
             onChange={(e) => setValorUsuario(e.target.value)}
             placeholder="Escribe el número..."
-            className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-bold text-base focus:outline-none focus:border-violet-500"
+            className="flex-1 min-w-0 px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-bold text-base focus:outline-none focus:border-violet-500"
+            inputMode="numeric"
             autoFocus
           />
           <button
@@ -295,18 +294,13 @@ export default function SecuenciasLogicas({ alVolver, onCompletarNivel }) {
           <div className="flex items-center justify-center gap-2 font-extrabold text-lg text-slate-900 mb-1">
             <Trophy className={`w-5 h-5 ${estado === 'acertado' ? 'text-amber-500' : 'text-rose-500'}`} />
             {estado === 'acertado'
-              ? `¡Correcto! El número es ${reto.respuesta}`
+              ? `Correcto, el número es ${reto.respuesta}`
               : `No era ese. El término correcto era ${reto.respuesta}`}
           </div>
           <p className="text-xs sm:text-sm text-slate-700 mb-4">
             <strong>Regla:</strong> {reto.regla}
           </p>
-          <button
-            onClick={() => nuevoReto(dificultad)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-violet-600 text-white font-semibold rounded-xl text-sm transition-colors cursor-pointer"
-          >
-            <Sparkles className="w-4 h-4" /> Siguiente secuencia
-          </button>
+          {estado === 'acertado' ? <BotonSiguiente onClick={onSiguienteNivel} esRetoDiario={esRetoDiario} /> : <BotonReintentar onClick={reintentar} texto="Probar otra secuencia" />}
         </div>
       )}
 

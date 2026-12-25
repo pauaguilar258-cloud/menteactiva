@@ -1,27 +1,29 @@
-import { useState, useEffect, useCallback } from 'react';
-import { ArrowLeft, RotateCcw, Undo2, Eye, Sparkles, Trophy } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, RotateCcw, Undo2, Eye, Trophy } from 'lucide-react';
+import { EtiquetaNivel, BotonSiguiente } from './comunes';
+import { crearAzar, dificultadDeNivel, mezclar } from '../utils/azar';
 
 const NUMEROS_GRANDES = [25, 50, 75, 100];
 const NUMEROS_PEQUENOS = [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10];
 
 // Genera una partida garantizando que existe al menos una solución exacta
-function generarReto(dificultad) {
-  const cantGrandes = dificultad === 'normal' ? 1 : dificultad === 'dificil' ? 2 : 3;
-  const grandesMezclados = [...NUMEROS_GRANDES].sort(() => Math.random() - 0.5);
-  const pequenosMezclados = [...NUMEROS_PEQUENOS].sort(() => Math.random() - 0.5);
+function generarReto(azar, dificultad) {
+  const cantGrandes = dificultad === 'medio' ? 1 : dificultad === 'dificil' ? 2 : 3;
+  const grandesMezclados = mezclar(NUMEROS_GRANDES, azar);
+  const pequenosMezclados = mezclar(NUMEROS_PEQUENOS, azar);
 
-  const fichasIniciales = [
+  const fichasIniciales = mezclar([
     ...grandesMezclados.slice(0, cantGrandes),
     ...pequenosMezclados.slice(0, 6 - cantGrandes)
-  ].sort(() => Math.random() - 0.5);
+  ], azar);
 
   // Simulamos operaciones aleatorias válidas para obtener un objetivo 100% alcanzable
   let pool = fichasIniciales.map((v, i) => ({ valor: v, expr: `${v}`, id: i }));
   const pasosSolucion = [];
-  const pasosObjetivo = dificultad === 'normal' ? 3 : dificultad === 'dificil' ? 4 : 5;
+  const pasosObjetivo = dificultad === 'medio' ? 3 : dificultad === 'dificil' ? 4 : 5;
 
   for (let paso = 0; paso < pasosObjetivo && pool.length > 1; paso++) {
-    pool.sort(() => Math.random() - 0.5);
+    pool = mezclar(pool, azar);
     const a = pool[0];
     const b = pool[1];
     const resto = pool.slice(2);
@@ -42,19 +44,19 @@ function generarReto(dificultad) {
       opciones.push({ op: '÷', res: b.valor / a.valor, texto: `${b.valor} ÷ ${a.valor} = ${b.valor / a.valor}` });
     }
 
-    const elegida = opciones[Math.floor(Math.random() * opciones.length)];
+    const elegida = opciones[Math.floor(azar() * opciones.length)];
     pasosSolucion.push(elegida.texto);
-    pool = [...resto, { valor: elegida.res, id: Date.now() + paso }];
+    pool = [...resto, { valor: elegida.res, id: 10 + paso }];
   }
 
   const objetivoFinal = pool[0].valor;
 
   // Si el objetivo salió demasiado trivial (menor de 100 en difícil/experto), regenerar
-  if (dificultad !== 'normal' && (objetivoFinal < 120 || fichasIniciales.includes(objetivoFinal))) {
-    return generarReto(dificultad);
+  if (dificultad !== 'medio' && (objetivoFinal < 120 || fichasIniciales.includes(objetivoFinal))) {
+    return generarReto(azar, dificultad);
   }
-  if (dificultad === 'normal' && (objetivoFinal < 30 || fichasIniciales.includes(objetivoFinal))) {
-    return generarReto(dificultad);
+  if (dificultad === 'medio' && (objetivoFinal < 30 || fichasIniciales.includes(objetivoFinal))) {
+    return generarReto(azar, dificultad);
   }
 
   return {
@@ -64,9 +66,9 @@ function generarReto(dificultad) {
   };
 }
 
-export default function CalculoExpres({ alVolver, onCompletarNivel }) {
-  const [dificultad, setDificultad] = useState('dificil');
-  const [reto, setReto] = useState(() => generarReto('dificil'));
+export default function CalculoExpres({ alVolver, nivelActual = 1, semillaNivel = 1, esRetoDiario = false, onCompletarNivel, onSiguienteNivel }) {
+  const dificultad = dificultadDeNivel(nivelActual, esRetoDiario);
+  const [reto] = useState(() => generarReto(crearAzar(semillaNivel), dificultad));
   const [fichas, setFichas] = useState(reto.fichas);
   const [historial, setHistorial] = useState([]);
   const [primerId, setPrimerId] = useState(null);
@@ -75,21 +77,14 @@ export default function CalculoExpres({ alVolver, onCompletarNivel }) {
   const [ganado, setGanado] = useState(false);
   const [mostrarSolucion, setMostrarSolucion] = useState(false);
 
-  const iniciarNuevo = useCallback((nivel = dificultad) => {
-    const nuevo = generarReto(nivel);
-    setReto(nuevo);
-    setFichas(nuevo.fichas);
+  const reiniciar = () => {
+    setFichas(reto.fichas);
     setHistorial([]);
     setPrimerId(null);
     setOperador(null);
     setMensaje('');
     setGanado(false);
-    setMostrarSolucion(false);
-  }, [dificultad]);
-
-  useEffect(() => {
-    iniciarNuevo(dificultad);
-  }, [dificultad, iniciarNuevo]);
+  };
 
   const mostrarAviso = (texto) => {
     setMensaje(texto);
@@ -153,9 +148,8 @@ export default function CalculoExpres({ alVolver, onCompletarNivel }) {
 
     if (resultado === reto.objetivo) {
       setGanado(true);
-      const mapaNivel = { normal: 1, dificil: 2, experto: 3 };
       if (typeof onCompletarNivel === 'function') {
-        onCompletarNivel(mapaNivel[dificultad] || 1);
+        onCompletarNivel();
       }
     }
   };
@@ -181,48 +175,25 @@ export default function CalculoExpres({ alVolver, onCompletarNivel }) {
         </button>
         <div className="text-center">
           <h2 className="font-bold text-lg text-slate-800">Cálculo Exprés</h2>
-          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700">
-            Cifras y Lógica Numérica
-          </span>
+          <EtiquetaNivel nivel={nivelActual} dificultad={dificultad} esRetoDiario={esRetoDiario} />
         </div>
         <button
-          onClick={() => iniciarNuevo(dificultad)}
+          onClick={() => reiniciar()}
           className="flex items-center gap-1 text-slate-600 hover:text-slate-900 text-sm font-medium cursor-pointer"
         >
-          <RotateCcw className="w-4 h-4" /> Nuevo
+          <RotateCcw className="w-4 h-4" /> Reiniciar
         </button>
       </div>
 
-      {/* Selector de dificultad */}
-      <div className="flex gap-1.5 bg-slate-200/80 p-1 rounded-xl mb-5">
-        {[
-          { id: 'normal', label: 'Normal' },
-          { id: 'dificil', label: 'Difícil' },
-          { id: 'experto', label: 'Experto' }
-        ].map(nivel => (
-          <button
-            key={nivel.id}
-            onClick={() => setDificultad(nivel.id)}
-            className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-              dificultad === nivel.id
-                ? 'bg-white text-sky-700 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            {nivel.label}
-          </button>
-        ))}
-      </div>
-
       {/* Número Objetivo */}
-      <div className="w-full bg-slate-900 text-white rounded-2xl p-5 mb-5 text-center shadow-md">
-        <span className="text-xs uppercase tracking-widest text-slate-400 font-semibold">
-          Número Objetivo
+      <div className="w-full bg-white border border-slate-200 text-slate-800 rounded-2xl p-5 mb-5 text-center shadow-xs">
+        <span className="text-xs text-slate-400 font-semibold">
+          Número objetivo
         </span>
-        <div className="text-5xl font-black tracking-tight text-sky-400 mt-1">
+        <div className="text-5xl font-black tracking-tight text-sky-600 mt-1">
           {reto.objetivo}
         </div>
-        <p className="text-xs text-slate-300 mt-2">
+        <p className="text-sm text-slate-600 mt-2">
           Combina las fichas usando +, −, ×, ÷ (cada ficha solo puede usarse una vez).
         </p>
       </div>
@@ -242,9 +213,9 @@ export default function CalculoExpres({ alVolver, onCompletarNivel }) {
             <button
               key={ficha.id}
               onClick={() => seleccionarFicha(ficha)}
-              className={`min-w-16 h-16 px-3 rounded-2xl font-extrabold text-xl transition-all cursor-pointer border-2 ${
+              className={`min-w-16 h-16 px-3 rounded-2xl font-extrabold text-xl transition-colors cursor-pointer border-2 ${
                 seleccionada
-                  ? 'bg-sky-600 text-white border-sky-600 scale-105 shadow-md'
+                  ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
                   : ficha.esResultado
                     ? 'bg-amber-50 text-amber-900 border-amber-300 hover:border-amber-500'
                     : 'bg-white text-slate-800 border-slate-300 hover:border-sky-400 shadow-xs'
@@ -258,7 +229,7 @@ export default function CalculoExpres({ alVolver, onCompletarNivel }) {
 
       {/* Barra de operadores */}
       {!ganado && (
-        <div className="flex items-center gap-2.5 mb-6">
+        <div className="flex flex-wrap justify-center items-center gap-2.5 mb-6">
           {['+', '-', '×', '÷'].map((op) => (
             <button
               key={op}
@@ -269,9 +240,9 @@ export default function CalculoExpres({ alVolver, onCompletarNivel }) {
                 }
                 setOperador(op);
               }}
-              className={`w-13 h-13 rounded-xl font-black text-2xl transition-all cursor-pointer border-2 ${
+              className={`w-13 h-13 rounded-xl font-black text-2xl transition-colors cursor-pointer border-2 ${
                 operador === op
-                  ? 'bg-indigo-600 text-white border-indigo-600 scale-105'
+                  ? 'bg-indigo-600 text-white border-indigo-600'
                   : 'bg-white hover:bg-slate-100 text-slate-800 border-slate-300'
               }`}
             >
@@ -293,7 +264,7 @@ export default function CalculoExpres({ alVolver, onCompletarNivel }) {
       {/* Historial de operaciones realizadas */}
       {historial.length > 0 && (
         <div className="w-full bg-white border border-slate-200 rounded-xl p-4 mb-5">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+          <h3 className="text-xs font-bold text-slate-400 mb-2">
             Tus operaciones
           </h3>
           <div className="flex flex-col gap-1.5">
@@ -311,17 +282,12 @@ export default function CalculoExpres({ alVolver, onCompletarNivel }) {
         <div className="w-full p-5 rounded-2xl bg-emerald-50 border border-emerald-200 text-center mb-5">
           <div className="flex items-center justify-center gap-2 font-extrabold text-xl text-emerald-900 mb-1">
             <Trophy className="w-6 h-6 text-amber-500" />
-            ¡Cifra exacta conseguida!
+            Cifra exacta conseguida
           </div>
           <p className="text-sm text-emerald-800 mb-4">
             Has alcanzado el <strong>{reto.objetivo}</strong> en {historial.length} {historial.length === 1 ? 'paso' : 'pasos'}.
           </p>
-          <button
-            onClick={() => iniciarNuevo(dificultad)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-sm cursor-pointer"
-          >
-            <Sparkles className="w-4 h-4" /> Siguiente reto numérico
-          </button>
+          <BotonSiguiente onClick={onSiguienteNivel} esRetoDiario={esRetoDiario} />
         </div>
       )}
 

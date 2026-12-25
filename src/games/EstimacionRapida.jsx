@@ -1,107 +1,47 @@
-import { useState, useEffect, useCallback } from 'react';
-import { ArrowLeft, RotateCcw, Flame, Trophy, Sparkles, Scale } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { ArrowLeft, RotateCcw, Flame, Trophy, Scale } from 'lucide-react';
+import { EtiquetaNivel, BotonSiguiente, BotonReintentar } from './comunes';
+import { MAGNITUDES } from '../data/magnitudes';
+import { dificultadDeNivel } from '../utils/azar';
+import { generarEstimaciones } from '../utils/generadores';
 
-const DUELOS_ESTIMACION = [
-  {
-    id: 1,
-    pregunta: '¿Qué estructura es más alta?',
-    unidad: 'metros',
-    opcionA: { nombre: 'Torre Eiffel', valor: 330, detalle: 'Con su antena en París.' },
-    opcionB: { nombre: 'Gran Pirámide de Guiza', valor: 138, detalle: 'Altura actual aproximada tras siglos de erosión.' }
-  },
-  {
-    id: 2,
-    pregunta: '¿Qué planeta tarda más años terrestres en dar una vuelta completa al Sol?',
-    unidad: 'años terrestres',
-    opcionA: { nombre: 'Saturno', valor: 29.5, detalle: 'Órbita media de unos 29,5 años.' },
-    opcionB: { nombre: 'Urano', valor: 84, detalle: 'Completa una órbita cada 84 años terrestres.' }
-  },
-  {
-    id: 3,
-    pregunta: '¿Qué océano tiene mayor superficie media?',
-    unidad: 'millones de km²',
-    opcionA: { nombre: 'Océano Índico', valor: 70.6, detalle: 'Aproximadamente 70,6 millones de km².' },
-    opcionB: { nombre: 'Océano Atlántico', valor: 106.5, detalle: 'Aproximadamente 106,5 millones de km².' }
-  },
-  {
-    id: 4,
-    pregunta: '¿Qué acontecimiento ocurrió más lejos en el pasado?',
-    unidad: 'año (negativo = a. C.)',
-    opcionA: { nombre: 'Invención de la escritura cuneiforme', valor: -3200, detalle: 'Hacia el 3200 a. C. en Mesopotamia.' },
-    opcionB: { nombre: 'Construcción de Stonehenge (fase principal)', valor: -2500, detalle: 'En torno al 2500 a. C. en el sur de Inglaterra.' },
-    menorEsMasAntiguo: true
-  },
-  {
-    id: 5,
-    pregunta: '¿Qué montaña tiene mayor altitud sobre el nivel del mar?',
-    unidad: 'metros',
-    opcionA: { nombre: 'Mont Blanc', valor: 4806, detalle: 'Cima más alta de los Alpes.' },
-    opcionB: { nombre: 'Kilimanjaro', valor: 5895, detalle: 'Pico Uhuru en Tanzania, el más alto de África.' }
-  },
-  {
-    id: 6,
-    pregunta: '¿Qué distancia es mayor?',
-    unidad: 'kilómetros',
-    opcionA: { nombre: 'Circunferencia ecuatorial de la Tierra', valor: 40075, detalle: 'Unos 40.075 km alrededor del ecuador.' },
-    opcionB: { nombre: 'Distancia media de la Tierra a la Luna', valor: 384400, detalle: 'Unos 384.400 km de distancia media.' }
-  },
-  {
-    id: 7,
-    pregunta: '¿Qué obra literaria es anterior?',
-    unidad: 'año de publicación',
-    opcionA: { nombre: 'Don Quijote de la Mancha (1.ª parte)', valor: 1605, detalle: 'Publicada en 1605 por Miguel de Cervantes.' },
-    opcionB: { nombre: 'La Celestina (edición impresa conocida más antigua)', valor: 1499, detalle: 'Impresa en Burgos en 1499.' },
-    menorEsMasAntiguo: true
-  },
-  {
-    id: 8,
-    pregunta: '¿Qué animal terrestre alcanza mayor peso adulto?',
-    unidad: 'toneladas',
-    opcionA: { nombre: 'Elefante africano de sabana', valor: 6, detalle: 'Los machos adultos suelen rondar las 5–7 toneladas.' },
-    opcionB: { nombre: 'Rinoceronte blanco', valor: 2.3, detalle: 'Suele situarse entre 1,8 y 2,5 toneladas.' }
-  }
-];
+const ACIERTOS_MINIMOS = 5;
 
 function formatearValor(valor, unidad) {
-  if (unidad === 'año (negativo = a. C.)') {
-    return valor < 0 ? `${Math.abs(valor)} a. C.` : `${valor} d. C.`;
+  if (unidad === 'año') {
+    return valor < 0 ? `${Math.abs(valor)} a. C.` : `Año ${valor}`;
   }
   return `${valor.toLocaleString('es-ES')} ${unidad}`;
 }
 
-export default function EstimacionRapida({ alVolver, onCompletarNivel }) {
-  const [orden, setOrden] = useState([]);
+export default function EstimacionRapida({ alVolver, nivelActual = 1, semillaNivel = 1, esRetoDiario = false, onCompletarNivel, onPerder, onSiguienteNivel }) {
+  const dificultad = dificultadDeNivel(nivelActual, esRetoDiario);
+  const [orden] = useState(() => generarEstimaciones(MAGNITUDES, semillaNivel, dificultad));
   const [indiceRonda, setIndiceRonda] = useState(0);
   const [eleccion, setEleccion] = useState(null); // 'A' | 'B' | null
   const [racha, setRacha] = useState(0);
+  const [aciertos, setAciertos] = useState(0);
   const [mejorRacha, setMejorRacha] = useState(0);
   const [rondaRegistrada, setRondaRegistrada] = useState(false);
 
-  const iniciarPartida = useCallback(() => {
-    const barajado = [...DUELOS_ESTIMACION].sort(() => Math.random() - 0.5);
-    setOrden(barajado);
+  const iniciarPartida = () => {
     setIndiceRonda(0);
     setEleccion(null);
     setRacha(0);
+    setAciertos(0);
     setRondaRegistrada(false);
-  }, []);
+  };
 
-  useEffect(() => {
-    iniciarPartida();
-  }, [iniciarPartida]);
-
-  const terminado = orden.length > 0 && indiceRonda >= orden.length;
+  const terminado = indiceRonda >= orden.length;
+  const superado = aciertos >= ACIERTOS_MINIMOS;
 
   useEffect(() => {
     if (terminado && !rondaRegistrada) {
       setRondaRegistrada(true);
-      if (typeof onCompletarNivel === 'function') {
-        onCompletarNivel();
-      }
+      if (superado) onCompletarNivel?.();
+      else onPerder?.();
     }
-  }, [terminado, rondaRegistrada, onCompletarNivel]);
-
-  if (orden.length === 0) return null;
+  }, [terminado, superado, rondaRegistrada, onCompletarNivel, onPerder]);
 
   const duelo = orden[indiceRonda % orden.length];
 
@@ -118,6 +58,7 @@ export default function EstimacionRapida({ alVolver, onCompletarNivel }) {
     if (eleccion !== null || terminado) return;
     setEleccion(lado);
     if (lado === ganadora) {
+      setAciertos((n) => n + 1);
       setRacha(prev => {
         const nueva = prev + 1;
         setMejorRacha(m => Math.max(m, nueva));
@@ -145,9 +86,7 @@ export default function EstimacionRapida({ alVolver, onCompletarNivel }) {
         </button>
         <div className="text-center">
           <h2 className="font-bold text-lg text-slate-800">Estimación Rápida</h2>
-          <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-lime-100 text-lime-900">
-            Sentido Cuantitativo
-          </span>
+          <EtiquetaNivel nivel={nivelActual} dificultad={dificultad} esRetoDiario={esRetoDiario} />
         </div>
         <button
           onClick={iniciarPartida}
@@ -175,22 +114,17 @@ export default function EstimacionRapida({ alVolver, onCompletarNivel }) {
       {terminado ? (
         <div className="w-full p-6 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
           <div className="flex items-center justify-center gap-2 font-extrabold text-xl text-emerald-950 mb-2">
-            <Trophy className="w-6 h-6 text-amber-500" /> ¡Ronda de estimaciones completada!
+            <Trophy className="w-6 h-6 text-amber-500" /> {superado ? 'Ronda superada' : 'Casi lo tienes'}
           </div>
           <p className="text-sm text-emerald-900 mb-5">
-            Tu mejor racha en esta sesión ha sido de <strong>{mejorRacha}</strong> aciertos seguidos.
+            Has acertado <strong>{aciertos}</strong> de {orden.length}. Hacen falta {ACIERTOS_MINIMOS} para superar el nivel.
           </p>
-          <button
-            onClick={iniciarPartida}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-lime-600 hover:bg-lime-700 text-white font-semibold rounded-xl text-sm cursor-pointer"
-          >
-            <Sparkles className="w-4 h-4" /> Jugar de nuevo
-          </button>
+          {superado ? <BotonSiguiente onClick={onSiguienteNivel} esRetoDiario={esRetoDiario} /> : <BotonReintentar onClick={iniciarPartida} texto="Intentarlo otra vez" />}
         </div>
       ) : (
         <>
           <div className="w-full text-center mb-5">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-lime-700 mb-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-lime-700 mb-1">
               <Scale className="w-4 h-4" /> Compara sin calculadora
             </div>
             <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900">
@@ -223,12 +157,12 @@ export default function EstimacionRapida({ alVolver, onCompletarNivel }) {
                   key={clave}
                   onClick={() => elegirOpcion(clave)}
                   disabled={revelada}
-                  className={`p-5 rounded-2xl border-2 text-left transition-all flex flex-col justify-between min-h-36 ${estiloTarjeta} ${
+                  className={`p-5 rounded-2xl border-2 text-left transition-colors flex flex-col justify-between min-h-36 ${estiloTarjeta} ${
                     revelada ? 'cursor-default' : 'cursor-pointer'
                   }`}
                 >
                   <div>
-                    <span className="text-[11px] font-black uppercase tracking-wider text-slate-400">
+                    <span className="text-xs font-black text-slate-400">
                       Opción {clave}
                     </span>
                     <h4 className="text-lg font-extrabold text-slate-900 mt-1 leading-snug">
@@ -241,7 +175,6 @@ export default function EstimacionRapida({ alVolver, onCompletarNivel }) {
                       <div className="text-base font-black text-slate-900">
                         {formatearValor(data.valor, duelo.unidad)}
                       </div>
-                      <p className="text-xs text-slate-600 mt-0.5">{data.detalle}</p>
                     </div>
                   )}
                 </button>
@@ -253,7 +186,7 @@ export default function EstimacionRapida({ alVolver, onCompletarNivel }) {
             <div className="w-full flex flex-col items-center">
               <p className="text-sm font-bold text-slate-800 mb-3">
                 {eleccion === ganadora
-                  ? '¡Buen cálculo mental! Has acertado.'
+                  ? 'Buen cálculo, has acertado.'
                   : `La opción correcta era la ${ganadora} (${duelo[ganadora === 'A' ? 'opcionA' : 'opcionB'].nombre}).`}
               </p>
               <button
