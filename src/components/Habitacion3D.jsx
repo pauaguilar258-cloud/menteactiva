@@ -1,22 +1,27 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { Lock } from 'lucide-react';
-import { habitacion } from '../data/casa';
+import { habitacion, plantaDe } from '../data/casa';
 import { seCuelga, tipoDe } from '../data/muebles';
 import { salaDe } from '../utils/casa';
 import { prefiereQuietud } from '../utils/movimiento';
 import {
-  BORDE, ESCALA, ajustarALaSala, juntarAlVecino, limitar, medidasDe, mundoAPct, otroEje, pctAMundo
+  ESCALA, aLoAnchoDe, ajustarALaSala, juntarAlVecino, limitar, medidasDe, mundoAPct, pctAMundo
 } from './colocacion3D';
 import { crearMueble3D, liberarMueble3D } from './muebles3D';
 import {
-  ALTO_PARED, centroDe, crearLuces, crearParcela, crearSala, crearSolar, liberarSala, liberarTexturas, salaEn
+  ALTO_ARCO, ALTO_PARED, centroDe, crearLuces, crearParcela, crearSala, crearSolar, liberarSala, liberarTexturas, salaEn
 } from './salas3D';
 
-export const VISTA_CASA = { azimuth: Math.PI / 4, polar: 0.86, distance: 54, x: 1, z: 1, lente: 18 };
-export const vistaDeSala = (id, azimuth = VISTA_CASA.azimuth) => ({ azimuth, polar: 0.95, distance: 16, lente: 34, ...centroDe(id) });
-export const DISTANCIA_SALA = { min: 7, max: 26 };
-const DISTANCIA_CASA = { min: 40, max: 64 };
+export const VISTA_CASA = { azimuth: Math.PI / 4, polar: 0.86, distance: 50, x: -1.2, z: 0.4, lente: 18 };
+// Cuanto más grande es la habitación, desde más lejos se mira
+const distanciaDeSala = (id) => {
+  const { ancho, fondo } = plantaDe(id);
+  return Math.max(10.5, 16 * Math.max((ancho + fondo) / 21.2, Math.max(ancho, fondo) / 13));
+};
+export const vistaDeSala = (id, azimuth = VISTA_CASA.azimuth) => ({ azimuth, polar: 0.95, distance: distanciaDeSala(id), lente: 34, ...centroDe(id) });
+export const distanciasDeSala = (id) => ({ min: 6, max: distanciaDeSala(id) * 1.5 });
+const DISTANCIA_CASA = { min: 36, max: 60 };
 
 // Lo que hay que pasarse del tope para cambiar entre la casa y una habitación
 const TIRON = 2;
@@ -25,7 +30,9 @@ const ALTURA_COLGADO = 1.2;
 const ALTURA_MIN = 0.2;
 const MARGEN_TECHO = 0.12;
 // Al ver la casa entera las paredes se quedan más bajas, para que no tapen la habitación de detrás
-const PARED_DE_LEJOS = 0.72;
+const PARED_DE_LEJOS = { interior: 0.4, exterior: 0.82 };
+// Lo colgado se ve desde que la pared llega a esta altura, y del todo un poco más arriba
+const COLGADO_ASOMA = { desde: 1.9, hasta: 2.8 };
 const POLAR = { min: 0.35, max: 1.42 };
 const UMBRAL_ARRASTRE_PX = 5;
 const MS_POR_FOTOGRAMA = 33;
@@ -162,9 +169,9 @@ export default function Habitacion3D({
       paredes.forEach((pared) => {
         planoPared.normal.set(pared.eje === 'x' ? 1 : 0, 0, pared.eje === 'z' ? 1 : 0);
         planoPared.constant = -(pared.en + centro[pared.eje]);
-        if (!pared.subida || !pared.colgable || !rayo.ray.intersectPlane(planoPared, golpe)) return;
-        const ancho = otroEje(pared.eje);
-        const fuera = Math.max(0, Math.abs(golpe[ancho] - centro[ancho]) - BORDE);
+        if (!pared.subida || pared.valla || !rayo.ray.intersectPlane(planoPared, golpe)) return;
+        const d = aLoAnchoDe(pared, { x: golpe.x - centro.x, z: golpe.z - centro.z });
+        const fuera = Math.max(0, pared.desde - d, d - pared.hasta);
         if (!mejor || fuera < mejor.fuera) mejor = { x: golpe.x, y: golpe.y, z: golpe.z, pared, fuera };
       });
       return mejor;
@@ -174,7 +181,7 @@ export default function Habitacion3D({
 
     // Al acercarse mucho a la casa se entra en una habitación, y al alejarse de ella se vuelve a ver entera
     const cambiarDistancia = (distancia, clientX, clientY) => {
-      const { min, max } = motor.foco ? DISTANCIA_SALA : DISTANCIA_CASA;
+      const { min, max } = motor.foco ? distanciasDeSala(motor.foco) : DISTANCIA_CASA;
       motor.objetivo.distance = limitar(distancia, motor.foco ? min : min - TIRON, motor.foco ? max + TIRON : max);
       motor.repintar();
       if (motor.foco && distancia >= max + TIRON) avisosRef.current.onEnfocar?.(null);
@@ -277,12 +284,12 @@ export default function Habitacion3D({
       const debajo = colgado ? null : salaEn(x, z);
       const sala = motor.salas.get(debajo)?.abierta ? debajo : mueble.userData.sala;
       const { centro } = motor.salas.get(sala);
-      let local = ajustarALaSala(tipo, x - centro.x, z - centro.z, rot, { pared: apoyo.pared });
+      let local = ajustarALaSala(sala, tipo, x - centro.x, z - centro.z, rot, { pared: apoyo.pared });
       if (!colgado) {
         const vecinos = [...modelos]
           .filter(([otro, m]) => otro !== id && m.userData.sala === sala && !seCuelga(otro))
           .map(([otro, { userData: { sitio } }]) => ({ ...sitio, tipo: tipoDe(otro), x: sitio.x - centro.x, z: sitio.z - centro.z }));
-        local = ajustarALaSala(tipo, ...juntarAlVecino(tipo, local, vecinos), rot);
+        local = ajustarALaSala(sala, tipo, ...juntarAlVecino(sala, tipo, local, vecinos), rot);
       }
       const alt = colgado ? limitar(apoyo.y + gesto.dy, ALTURA_MIN, mueble.userData.altMax) : 0;
       Object.assign(mueble.userData, {
@@ -370,21 +377,29 @@ export default function Habitacion3D({
     };
 
     // Las paredes que quedan por delante se bajan: las de cada habitación hacia la cámara y, al mirar una
-    // habitación de cerca, todas las de las habitaciones que hay antes de llegar a ella
+    // habitación de cerca, todas las que hay antes de llegar a ella
     const moverParedes = (dt) => {
       let quedaPorMover = false;
-      const mirada = motor.foco && motor.salas.get(motor.foco)?.centro;
+      const mirada = motor.foco && plantaDe(motor.foco);
       const { azimuth } = motor.vista;
       motor.salas.forEach(({ paredes, centro }, id) => {
-        const delante = mirada && id !== motor.foco
-          && (centro.x - mirada.x) * Math.sin(azimuth) + (centro.z - mirada.z) * Math.cos(azimuth) > 1;
+        const tapa = ({ eje, en, desde, hasta, sentido }) => {
+          if (!mirada || id === motor.foco) return false;
+          const medio = ((desde + hasta) / 2) * sentido;
+          const x = centro.x + (eje === 'x' ? en : medio);
+          const z = centro.z + (eje === 'z' ? en : medio);
+          return (x - limitar(x, mirada.x0, mirada.x1)) * Math.sin(azimuth) + (z - limitar(z, mirada.z0, mirada.z1)) * Math.cos(azimuth) > 0.05;
+        };
         paredes.forEach((pared) => {
-          const { eje, en, corte, remate, alto, bajo, colgable } = pared;
-          pared.subida = !delante && Math.sign(en) * (camara.position[eje] - centro[eje]) < Math.abs(en);
-          const entera = id === motor.foco || !colgable ? alto : alto * PARED_DE_LEJOS;
+          const { eje, en, corte, remate, dintel, alto, bajo, valla, interior } = pared;
+          pared.subida = !tapa(pared) && Math.sign(en) * (camara.position[eje] - centro[eje]) < Math.abs(en);
+          const entera = id === motor.foco || valla ? alto : alto * PARED_DE_LEJOS[interior ? 'interior' : 'exterior'];
           const altura = pared.subida ? entera : bajo;
           corte.constant = motor.recienAbierta ? altura : acercar(corte.constant, altura, RITMO.pared, dt);
-          if (remate) remate.position.y = corte.constant + 0.05;
+          if (remate) {
+            remate.position.y = corte.constant + 0.05;
+            dintel.visible = corte.constant > ALTO_ARCO;
+          }
           quedaPorMover ||= corte.constant !== altura;
         });
       });
@@ -407,8 +422,8 @@ export default function Habitacion3D({
 
         modelo.userData.tamano = acercar(modelo.userData.tamano, seVa ? 0 : 1, RITMO.tamano, dt);
         // Lo colgado se encoge y crece a la vez que baja y sube su pared
-        const muro = pared && motor.salas.get(sala).paredes.find((p) => p.rot === pared.rot);
-        const asomada = muro ? limitar((muro.corte.constant - muro.bajo) / (muro.alto * PARED_DE_LEJOS - muro.bajo), 0, 1) : 1;
+        const muro = pared && motor.salas.get(sala).paredes.find((p) => p.rot === pared.rot && !p.valla);
+        const asomada = muro ? limitar((muro.corte.constant - COLGADO_ASOMA.desde) / (COLGADO_ASOMA.hasta - COLGADO_ASOMA.desde), 0, 1) : 1;
         const tamano = modelo.userData.tamano * asomada;
         const seVeia = modelo.visible;
         modelo.visible = tamano > 0.02;
@@ -476,11 +491,29 @@ export default function Habitacion3D({
     const colocarRotulos = () => {
       if (motor.foco) return false;
       const { clientWidth: w, clientHeight: h } = contenedor;
-      Object.entries(rotulosRef.current).forEach(([id, rotulo]) => {
-        if (!rotulo) return;
+      const puestos = Object.entries(rotulosRef.current).filter(([, rotulo]) => rotulo).map(([id, rotulo]) => {
         const centro = centroDe(id);
         golpe.set(centro.x, 0.4, centro.z).project(camara);
-        rotulo.style.transform = `translate(${((golpe.x + 1) / 2) * w}px, ${((1 - golpe.y) / 2) * h}px) translate(-50%, -50%)`;
+        return {
+          rotulo, x: ((golpe.x + 1) / 2) * w, y: ((1 - golpe.y) / 2) * h,
+          ancho: rotulo.offsetWidth / 2 + 1, alto: rotulo.offsetHeight / 2 + 1
+        };
+      });
+      // En pantallas pequeñas se tocan: se apartan lo justo, por donde menos haya que moverlos
+      for (let vuelta = 0; vuelta < 12; vuelta += 1) {
+        puestos.forEach((a, i) => puestos.slice(i + 1).forEach((b) => {
+          const dx = a.ancho + b.ancho - Math.abs(a.x - b.x);
+          const dy = a.alto + b.alto - Math.abs(a.y - b.y);
+          if (dx <= 0 || dy <= 0) return;
+          const eje = dx < dy ? 'x' : 'y';
+          const empuje = (Math.min(dx, dy) / 2) * (a[eje] < b[eje] ? 1 : -1);
+          a[eje] -= empuje;
+          b[eje] += empuje;
+        }));
+      }
+      puestos.forEach(({ rotulo, x, y, ancho, alto }) => {
+        const dentroX = limitar(x, ancho + 2, w - ancho - 2);
+        rotulo.style.transform = `translate(${dentroX - ancho + 1}px, ${y - alto + 1}px)`;
       });
       return false;
     };
@@ -590,7 +623,7 @@ export default function Habitacion3D({
       const sala = salaDe(sitio);
       const { centro, paredes } = motor.salas.get(sala);
       const { x, z } = pctAMundo(sitio.x, sitio.y);
-      const local = ajustarALaSala(tipoDe(id), x, z, Number(sitio.rot) || 0, { colgables: paredes.filter((p) => p.colgable) });
+      const local = ajustarALaSala(sala, tipoDe(id), x, z, Number(sitio.rot) || 0, { colgables: paredes.filter((p) => !p.valla) });
       const y = seCuelga(id) ? limitar(Number(sitio.alt ?? ALTURA_COLGADO), ALTURA_MIN, modelo.userData.altMax) : 0;
       Object.assign(modelo.userData, {
         sala,

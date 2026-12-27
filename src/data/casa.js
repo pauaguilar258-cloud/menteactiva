@@ -1,54 +1,104 @@
 // Habitaciones de la casa. Las que tienen precio se desbloquean con granitos.
-// `plano` es su columna y su fila en la casa. `huecos` son las ventanas y puertas de cada pared: fondo, izquierda,
-// derecha y frente, con su sitio a lo ancho. Una puerta entre dos habitaciones está en las dos: en la pared de
-// enfrente su sitio cambia de signo.
+// `planta` es su sitio en el plano de la casa, en metros: esquina del fondo a la izquierda, ancho y fondo, con las
+// paredes incluidas. `ventanas` son las de cada pared (fondo, izquierda, derecha y frente), con su sitio a lo ancho.
+// El salón mide lo de siempre para que lo ya colocado siga en su sitio.
 export const HABITACIONES = [
-  { id: 'salon', nombre: 'Salón', articulo: 'el', precio: 0, zona: 'salon', suelo: 'suelo-roble', pared: 'pared-ramitas', plano: [0, 0], huecos: [['ventana', 2.9], ['ventana', -2.6], ['puerta', 0], ['puerta', 2.4]] },
-  {
-    id: 'cocina', nombre: 'Cocina', articulo: 'la', precio: 0, zona: 'cocina', suelo: 'suelo-damero', pared: 'pared-azulejo-verde',
-    plano: [2, 0], huecos: [['ventana', -2.9], ['puerta', -2.4], ['puerta', 2.4], ['puerta', -2.6]]
-  },
-  {
-    id: 'comedor', nombre: 'Comedor', articulo: 'el', precio: 0, zona: 'comedor', suelo: 'suelo-espiga', pared: 'pared-rayas',
-    plano: [1, 0], huecos: [['ventana', 0], ['puerta', 0], ['puerta', 2.4], ['puerta', 2.6]]
-  },
-  {
-    id: 'bano', nombre: 'Baño', articulo: 'el', precio: 0, zona: 'bano', suelo: 'suelo-baldosa', pared: 'pared-azulejo-blanco',
-    plano: [0, 1], huecos: [['puerta', -2.4], ['ventana', 2.4], null, ['puerta', 2.6]]
-  },
-  {
-    id: 'dormitorio', nombre: 'Dormitorio', articulo: 'el', precio: 0, zona: 'dormitorio', suelo: 'suelo-moqueta', pared: 'pared-rosa',
-    plano: [1, 1], huecos: [['puerta', -2.6], null, ['puerta', 2.4], ['cristalera', 0]]
-  },
-  {
-    id: 'lavadero', nombre: 'Lavadero', articulo: 'el', precio: 140, zona: 'lavadero', suelo: 'suelo-hidraulico', pared: 'pared-azul',
-    plano: [3, 0], huecos: [['ventana', 2.6], ['puerta', -2.4], ['ventana', 0], null]
-  },
-  {
-    id: 'estudio', nombre: 'Estudio', articulo: 'el', precio: 180, zona: 'estudio', suelo: 'suelo-roble', pared: 'pared-salvia',
-    plano: [2, 1], huecos: [['puerta', 2.6], ['puerta', -2.4], ['puerta', -2.4], ['cristalera', 2.6]]
-  },
+  { id: 'salon', nombre: 'Salón', articulo: 'el', precio: 0, zona: 'salon', suelo: 'suelo-roble', pared: 'pared-ramitas', planta: [-20, -16.2, 10.6, 10.6], ventanas: [[2.9], [-2.6]] },
+  { id: 'cocina', nombre: 'Cocina', articulo: 'la', precio: 0, zona: 'cocina', suelo: 'suelo-damero', pared: 'pared-azulejo-verde', planta: [-1.4, -12.8, 8.4, 7.2], ventanas: [[0]] },
+  { id: 'comedor', nombre: 'Comedor', articulo: 'el', precio: 0, zona: 'comedor', suelo: 'suelo-espiga', pared: 'pared-rayas', planta: [-9.4, -14.2, 8, 8.6], ventanas: [[0]] },
+  { id: 'pasillo', nombre: 'Pasillo', articulo: 'el', precio: 0, zona: 'decoracion', suelo: 'suelo-roble', pared: 'pared-crema', planta: [-13.5, -5.6, 16.5, 3.2] },
+  { id: 'bano', nombre: 'Baño', articulo: 'el', precio: 0, zona: 'bano', suelo: 'suelo-baldosa', pared: 'pared-azulejo-blanco', planta: [-13.5, -2.4, 7.1, 6.2], ventanas: [[], [0]] },
+  { id: 'dormitorio', nombre: 'Dormitorio', articulo: 'el', precio: 0, zona: 'dormitorio', suelo: 'suelo-moqueta', pared: 'pared-rosa', planta: [-6.4, -2.4, 9.4, 8.4] },
+  { id: 'lavadero', nombre: 'Lavadero', articulo: 'el', precio: 140, zona: 'lavadero', suelo: 'suelo-hidraulico', pared: 'pared-azul', planta: [7, -11.2, 5.4, 5.6], ventanas: [[0]] },
+  { id: 'estudio', nombre: 'Estudio', articulo: 'el', precio: 180, zona: 'estudio', suelo: 'suelo-roble', pared: 'pared-salvia', planta: [3, -5.6, 7.8, 6.6] },
   {
     id: 'terraza', nombre: 'Terraza', articulo: 'la', precio: 200, zona: 'exterior', exterior: true, suelo: 'suelo-tarima', pared: 'valla-barandilla',
-    plano: [1, 2], huecos: [['cristalera', 0], null, null, null]
+    planta: [-6.4, 6, 9.4, 6.4], fachada: [-6.4, 3]
   },
-  {
-    id: 'biblioteca', nombre: 'Biblioteca', articulo: 'la', precio: 220, zona: 'biblioteca', suelo: 'suelo-nogal', pared: 'pared-madera',
-    plano: [3, 1], huecos: [null, ['puerta', 2.4], ['ventana', 0], ['puerta', -2.6]]
-  },
-  {
-    id: 'gimnasio', nombre: 'Gimnasio', articulo: 'el', precio: 260, zona: 'gimnasio', suelo: 'suelo-goma', pared: 'pared-crema',
-    plano: [3, 2], huecos: [['puerta', 2.6], null, ['ventana', 0], ['ventana', 2.4]]
-  },
-  {
-    id: 'juegos', nombre: 'Sala de juegos', articulo: 'la', precio: 300, zona: 'juegos', suelo: 'suelo-moqueta-azul', pared: 'pared-estrellas',
-    plano: [0, 2], huecos: [['puerta', -2.6], ['ventana', 2.6], null, ['ventana', 0]]
-  },
+  { id: 'biblioteca', nombre: 'Biblioteca', articulo: 'la', precio: 220, zona: 'biblioteca', suelo: 'suelo-nogal', pared: 'pared-madera', planta: [3, 1, 7.8, 7.4], ventanas: [[], [], [2]] },
+  { id: 'gimnasio', nombre: 'Gimnasio', articulo: 'el', precio: 260, zona: 'gimnasio', suelo: 'suelo-goma', pared: 'pared-crema', planta: [3, 8.4, 9.4, 7.8], ventanas: [[], [], [0]] },
+  { id: 'juegos', nombre: 'Sala de juegos', articulo: 'la', precio: 300, zona: 'juegos', suelo: 'suelo-moqueta-azul', pared: 'pared-estrellas', planta: [10.8, -5.6, 9.2, 8.8], ventanas: [[3], [], [0]] },
   {
     id: 'jardin', nombre: 'Jardín', articulo: 'el', precio: 320, zona: 'exterior', exterior: true, suelo: 'suelo-cesped', pared: 'valla-blanca',
-    plano: [2, 2], huecos: [['cristalera', -2.6], null, null, null]
+    planta: [-20, 3.8, 13.6, 12.4], fachada: [-13.5, -6.4]
   }
 ];
+
+// Por dónde se pasa de una habitación a otra: el tipo de paso, las dos habitaciones y su sitio a lo largo de la
+// pared que comparten
+const PASOS = [
+  ['arco', 'salon', 'comedor', -9.6],
+  ['arco', 'comedor', 'cocina', -9],
+  ['puerta', 'salon', 'pasillo', -11.4],
+  ['puerta', 'comedor', 'pasillo', -5.4],
+  ['puerta', 'pasillo', 'bano', -10],
+  ['puerta', 'pasillo', 'dormitorio', -1.8],
+  ['puerta', 'pasillo', 'estudio', -4],
+  ['puerta', 'cocina', 'lavadero', -8.4],
+  ['puerta', 'estudio', 'biblioteca', 6.2],
+  ['puerta', 'estudio', 'juegos', -2.2],
+  ['cristalera', 'dormitorio', 'terraza', -1.7],
+  ['puerta', 'terraza', 'gimnasio', 10.4],
+  ['cancela', 'jardin', 'terraza', 9.4]
+];
+
+const GROSOR = 0.3;
+// Las cuatro paredes: hacia dónde miran, a qué lado están y si su ancho crece o mengua con la x o la z
+const LADOS = [
+  { eje: 'z', lado: -1, rot: 0, sentido: 1 },
+  { eje: 'x', lado: -1, rot: Math.PI / 2, sentido: -1 },
+  { eje: 'x', lado: 1, rot: -Math.PI / 2, sentido: 1 },
+  { eje: 'z', lado: 1, rot: Math.PI, sentido: -1 }
+];
+
+export function plantaDe(id) {
+  const [x0, z0, ancho, fondo] = habitacion(id).planta;
+  return { x0, z0, x1: x0 + ancho, z1: z0 + fondo, x: x0 + ancho / 2, z: z0 + fondo / 2, ancho, fondo };
+}
+
+const cerca = (a, b) => Math.abs(a - b) < 0.01;
+
+// Las paredes de una habitación, con medidas desde su centro. `desde` y `hasta` son su ancho mirándola de frente,
+// y ahí van también sus huecos: [tipo, sitio]
+function crearParedes({ id, ventanas = [], exterior, fachada }) {
+  const p = plantaDe(id);
+  return LADOS.flatMap(({ eje, lado, rot, sentido }, i) => {
+    const largo = eje === 'z' ? p.ancho : p.fondo;
+    const otro = eje === 'z' ? 'x' : 'z';
+    const borde = p[`${eje}${lado < 0 ? 0 : 1}`];
+    const aLoAncho = (v) => (v - p[otro]) * sentido;
+    const enfrente = (idOtra) => cerca(plantaDe(idOtra)[`${eje}${lado < 0 ? 1 : 0}`], borde);
+    const huecos = [
+      ...(ventanas[i] ?? []).map((d) => ['ventana', d]),
+      ...PASOS.flatMap(([tipo, a, b, sitio]) => {
+        const idOtra = a === id ? b : b === id && a;
+        return idOtra && enfrente(idOtra) ? [[tipo, aLoAncho(sitio)]] : [];
+      })
+    ];
+    if (id === 'pasillo' && i === 1) huecos.push(['entrada', 0]);
+    // La que da a otra habitación se deja más baja al ver la casa entera, para no tapar lo que hay detrás
+    const interior = HABITACIONES.some((h) => {
+      const q = plantaDe(h.id);
+      return h.id !== id && enfrente(h.id) && q[`${otro}0`] < p[`${otro}1`] - 0.01 && q[`${otro}1`] > p[`${otro}0`] + 0.01;
+    });
+    const pared = { eje, en: lado * ((eje === 'z' ? p.fondo : p.ancho) / 2 - GROSOR), rot, sentido, interior };
+    const medio = largo / 2;
+    if (!exterior) return [{ ...pared, desde: -medio + GROSOR, hasta: medio - GROSOR, huecos, valla: false }];
+    if (i > 0) return [{ ...pared, desde: -medio, hasta: medio, huecos, valla: true }];
+    // Al fondo está la casa, y donde no llega sigue la valla
+    const [a, b] = fachada.map(aLoAncho);
+    return [
+      { ...pared, desde: a, hasta: b, huecos, valla: false },
+      ...[[-medio, a], [b, medio]].filter(([c, d]) => d - c > 0.1).map(([desde, hasta]) => ({ ...pared, desde, hasta, huecos: [], valla: true }))
+    ];
+  });
+}
+
+const paredes = new Map();
+export function paredesDe(id) {
+  if (!paredes.has(id)) paredes.set(id, crearParedes(habitacion(id)));
+  return paredes.get(id);
+}
 
 export const habitacion = (id) => HABITACIONES.find((h) => h.id === id) || HABITACIONES[0];
 

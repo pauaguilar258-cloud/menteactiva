@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CIELOS, momentoDelDia } from '../utils/momento';
-import { HABITACIONES, habitacion } from '../data/casa';
+import { HABITACIONES, habitacion, paredesDe, plantaDe } from '../data/casa';
 import { DIBUJOS, dibujarEstilo } from './dibujosCasa';
 import { fusionar } from './muebles3D';
 import { lienzo } from './piezas3D';
@@ -9,30 +9,24 @@ export const ALTO_PARED = 3.7;
 const ALTO_PARED_BAJA = 0.14;
 const ALTO_VALLA = 1.15;
 const ALTO_VALLA_BAJA = -0.02;
+// Por encima de esta altura la pared pasa sobre los arcos
+export const ALTO_ARCO = 2.95;
 // Las paredes reciben la luz de lado y salían más oscuras que su muestra
 const LUZ_DE_PARED = 1.16;
 const LAMPARAS = 4;
-const PARCELA = { ancho: 54, fondo: 43, esquina: 5 };
-const ANCHO = 10.6;
+const PARCELA = { ancho: 47, fondo: 39.5, esquina: 5 };
+const ARCO = { medio: 1.55, alto: ALTO_ARCO };
+const MEDIO_PASO = 1;
 
-// Las cuatro paredes: qué eje dejan fijo, dónde están y hacia dónde miran
-export const PAREDES = [
-  { eje: 'z', en: -5, rot: 0 },
-  { eje: 'x', en: -5, rot: Math.PI / 2 },
-  { eje: 'x', en: 5, rot: -Math.PI / 2 },
-  { eje: 'z', en: 5, rot: Math.PI }
-];
-
-// Dónde está cada habitación. Entre dos vecinas caben la pared de una y la de la otra
 export function centroDe(id) {
-  const [columna, fila] = habitacion(id).plano;
-  return { x: (columna - 1.5) * ANCHO, z: (fila - 1) * ANCHO };
+  const { x, z } = plantaDe(id);
+  return { x, z };
 }
 
 export function salaEn(x, z) {
   return HABITACIONES.find(({ id }) => {
-    const centro = centroDe(id);
-    return Math.abs(x - centro.x) <= ANCHO / 2 && Math.abs(z - centro.z) <= ANCHO / 2;
+    const { x0, x1, z0, z1 } = plantaDe(id);
+    return x >= x0 && x <= x1 && z >= z0 && z <= z1;
   })?.id;
 }
 
@@ -142,7 +136,7 @@ function crearVentana(materiales) {
   return g;
 }
 
-function crearPuerta(materiales) {
+function crearPuerta(materiales, hoja = materiales.puerta, panel = materiales.panel) {
   const g = new THREE.Group();
   const poner = (w, h, d, material, x, y, z) => {
     const malla = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
@@ -150,13 +144,13 @@ function crearPuerta(materiales) {
     malla.receiveShadow = true;
     g.add(malla);
   };
-  poner(1.5, 2.85, 0.08, materiales.puerta, 0, 1.425, 0.04);
+  poner(1.5, 2.85, 0.08, hoja, 0, 1.425, 0.04);
   poner(0.14, 2.95, 0.14, materiales.madera, -0.8, 1.475, 0.07);
   poner(0.14, 2.95, 0.14, materiales.madera, 0.8, 1.475, 0.07);
   poner(1.84, 0.16, 0.16, materiales.madera, 0, 2.98, 0.08);
   [-0.33, 0.33].forEach((x) => {
-    poner(0.5, 1.05, 0.03, materiales.panel, x, 2.1, 0.09);
-    poner(0.5, 0.95, 0.03, materiales.panel, x, 0.85, 0.09);
+    poner(0.5, 1.05, 0.03, panel, x, 2.1, 0.09);
+    poner(0.5, 0.95, 0.03, panel, x, 0.85, 0.09);
   });
   const pomo = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), materiales.pomo);
   pomo.position.set(0.63, 1.42, 0.14);
@@ -186,46 +180,99 @@ function crearCristalera(materiales) {
   return g;
 }
 
+// Paso abierto de una habitación a otra, con su marco. Cada una pone su mitad
+function crearArco(materiales) {
+  const g = new THREE.Group();
+  const poner = (w, h, x, y) => {
+    const malla = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.36), materiales.madera);
+    malla.position.set(x, y, -0.13);
+    g.add(malla);
+  };
+  const { medio, alto } = ARCO;
+  [-medio, medio].forEach((x) => poner(0.14, alto, x, alto / 2));
+  poner(medio * 2 + 0.14, 0.14, 0, alto);
+  return g;
+}
+
 const HUECOS = {
   ventana: (materiales) => [crearVentana(materiales), 2.2],
   puerta: (materiales) => [crearPuerta(materiales), 0],
+  entrada: (materiales) => [crearPuerta(materiales, materiales.puertaCalle, materiales.panelCalle), 0],
+  arco: (materiales) => [crearArco(materiales), 0],
   cristalera: (materiales) => [crearCristalera(materiales), 0]
 };
 
-// Una pared de 10 m mirando hacia +z, con su papel, su zócalo y su ventana o puerta.
+// Los trozos de pared que quedan al quitar los arcos, entre dos alturas: [desde, hasta, abajo, arriba]
+function trozos(desde, hasta, abajo, arriba, arcos) {
+  const cortes = arcos.map(([, d]) => [d - ARCO.medio, d + ARCO.medio]).sort((a, b) => a[0] - b[0]);
+  const llenos = [];
+  let x = desde;
+  cortes.forEach(([a, b]) => {
+    llenos.push([x, a, abajo, arriba]);
+    if (arriba > ARCO.alto) llenos.push([a, b, Math.max(abajo, ARCO.alto), arriba]);
+    x = b;
+  });
+  return [...llenos, [x, hasta, abajo, arriba]].filter(([a, b]) => b - a > 0.01);
+}
+
+// Una pared mirando hacia +z, con su papel, su zócalo, sus ventanas y sus puertas.
 // Se puede cortar a cualquier altura, para bajarla cuando queda entre la cámara y la sala.
-function crearPared(materiales, estilo, hueco) {
+function crearPared(materiales, estilo, { desde, hasta, huecos }, esquinas) {
   const pared = new THREE.Group();
+  const arcos = huecos.filter(([tipo]) => tipo === 'arco');
   const poner = (geometria, material, x, y, z) => {
     const malla = new THREE.Mesh(geometria, material);
     malla.position.set(x, y, z);
-    malla.receiveShadow = true;
     pared.add(malla);
   };
-  poner(new THREE.BoxGeometry(ANCHO, ALTO_PARED + 0.35, 0.3), materiales.muro, 0, ALTO_PARED / 2 - 0.175, -0.155);
-  poner(ajustarDibujo(new THREE.PlaneGeometry(10, ALTO_PARED), 10, ALTO_PARED, estilo), materiales.papel, 0, ALTO_PARED / 2, 0);
+  const tira = (material, a, b, abajo, arriba, grueso, z) =>
+    trozos(a, b, abajo, arriba, arcos).forEach(([x0, x1, y0, y1]) =>
+      poner(new THREE.BoxGeometry(x1 - x0, y1 - y0, grueso), material, (x0 + x1) / 2, (y0 + y1) / 2, z));
+
+  tira(materiales.muro, desde - esquinas, hasta + esquinas, -0.35, ALTO_PARED, 0.3, -0.155);
+  trozos(desde, hasta, 0, ALTO_PARED, arcos).forEach(([x0, x1, y0, y1]) => {
+    const papel = new THREE.PlaneGeometry(x1 - x0, y1 - y0);
+    const [mx, my] = DIBUJOS[estilo].medida;
+    const { position, uv } = papel.attributes;
+    // El dibujo sigue de un trozo a otro
+    for (let i = 0; i < uv.count; i += 1) uv.setXY(i, (position.getX(i) + (x0 + x1) / 2 - desde) / mx, (position.getY(i) + (y0 + y1) / 2) / my);
+    poner(papel, materiales.papel, (x0 + x1) / 2, (y0 + y1) / 2, 0);
+  });
   if (DIBUJOS[estilo].friso) {
-    poner(new THREE.BoxGeometry(10, 0.95, 0.03), materiales.friso, 0, 0.475, 0.005);
-    for (let i = 0; i < 20; i += 1) {
-      poner(new THREE.BoxGeometry(0.025, 0.72, 0.012), materiales.junta, -4.75 + i * 0.5, 0.53, 0.02);
+    tira(materiales.friso, desde, hasta, 0, 0.95, 0.03, 0.005);
+    for (let x = desde + 0.25; x < hasta; x += 0.5) {
+      if (arcos.every(([, d]) => Math.abs(x - d) > ARCO.medio)) poner(new THREE.BoxGeometry(0.025, 0.72, 0.012), materiales.junta, x, 0.53, 0.02);
     }
-    poner(new THREE.BoxGeometry(10, 0.07, 0.08), materiales.moldura, 0, 0.97, 0.03);
+    tira(materiales.moldura, desde, hasta, 0.935, 1.005, 0.08, 0.03);
   }
-  poner(new THREE.BoxGeometry(10, 0.16, 0.06), materiales.moldura, 0, 0.08, 0.02);
-  if (hueco) {
-    const [tipo, x] = hueco;
+  tira(materiales.moldura, desde, hasta, 0, 0.16, 0.06, 0.02);
+  huecos.forEach(([tipo, x]) => {
     const [malla, y] = HUECOS[tipo](materiales);
     malla.position.set(x, y, 0);
     pared.add(malla);
-  }
+  });
   fusionar(pared);
   pared.children.forEach((malla) => {
     malla.receiveShadow = true;
   });
-  const remate = new THREE.Mesh(new THREE.BoxGeometry(ANCHO, 0.1, 0.32), materiales.remate);
-  remate.position.z = -0.15;
+
+  // Si la pared se baja, el remate se abre donde hay un arco
+  const remate = new THREE.Group();
+  const listones = [
+    trozos(desde - esquinas, hasta + esquinas, 0, 0.1, arcos),
+    arcos.map(([, d]) => [d - ARCO.medio, d + ARCO.medio])
+  ].map((partes) => {
+    const g = new THREE.Group();
+    partes.forEach(([x0, x1]) => {
+      const liston = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, 0.1, 0.32), materiales.remate);
+      liston.position.set((x0 + x1) / 2, 0, -0.15);
+      g.add(liston);
+    });
+    remate.add(g);
+    return g;
+  });
   pared.add(remate);
-  return { pared, remate };
+  return { pared, remate, dintel: listones[1] };
 }
 
 // Muchas piezas iguales de una vez, cada una en [x, y, z, giro en z, tamaño]
@@ -244,53 +291,81 @@ function repetir(geometria, material, sitios) {
   return malla;
 }
 
-const fila = (n, crear) => Array.from({ length: n }, (_, i) => crear(-5.1 + (10.2 * i) / (n - 1), i));
+// `n` sitios repartidos de punta a punta de un tramo centrado en 0
+const fila = (n, largo, crear) => Array.from({ length: n }, (_, i) => crear(-largo / 2 + (largo * i) / Math.max(1, n - 1), i));
+const cuantos = (largo, cada) => Math.max(2, Math.round(largo / cada) + 1);
 
+// Cada valla se hace del largo que se le pida
 const VALLAS = {
-  'valla-blanca': (m) => {
+  'valla-blanca': (m, l) => {
     const blanco = m('#fffdf6');
     const tabla = new THREE.Shape([[-0.075, 0], [0.075, 0], [0.075, 0.95], [0, 1.06], [-0.075, 0.95]].map(([x, y]) => new THREE.Vector2(x, y)));
     return [
-      repetir(new THREE.ExtrudeGeometry(tabla, { depth: 0.03, bevelEnabled: false }), blanco, fila(40, (x) => [x, 0, -0.03])),
-      repetir(new THREE.BoxGeometry(10.4, 0.09, 0.04), blanco, [[0, 0.32, -0.06], [0, 0.76, -0.06]])
+      repetir(new THREE.ExtrudeGeometry(tabla, { depth: 0.03, bevelEnabled: false }), blanco, fila(cuantos(l, 0.26), l - 0.2, (x) => [x, 0, -0.03])),
+      repetir(new THREE.BoxGeometry(l, 0.09, 0.04), blanco, [[0, 0.32, -0.06], [0, 0.76, -0.06]])
     ];
   },
-  'valla-barandilla': (m) => [
-    repetir(new THREE.CylinderGeometry(0.014, 0.014, 0.95, 8), m('#5a4a3f', { roughness: 0.5 }), fila(72, (x) => [x, 0.53, -0.06])),
-    repetir(new THREE.BoxGeometry(10.5, 0.04, 0.05), m('#5a4a3f', { roughness: 0.5 }), [[0, 0.09, -0.06]]),
-    repetir(new THREE.BoxGeometry(0.08, 1, 0.08), m('#5a4a3f', { roughness: 0.5 }), fila(5, (x) => [x, 0.5, -0.06])),
-    repetir(new THREE.BoxGeometry(10.6, 0.07, 0.15), m('#a8744a'), [[0, 1.03, -0.06]])
+  'valla-barandilla': (m, l) => {
+    const hierro = m('#5a4a3f', { roughness: 0.5 });
+    return [
+      repetir(new THREE.CylinderGeometry(0.014, 0.014, 0.95, 8), hierro, fila(cuantos(l, 0.145), l - 0.1, (x) => [x, 0.53, -0.06])),
+      repetir(new THREE.BoxGeometry(l, 0.04, 0.05), hierro, [[0, 0.09, -0.06]]),
+      repetir(new THREE.BoxGeometry(0.08, 1, 0.08), hierro, fila(cuantos(l, 2.5), l - 0.1, (x) => [x, 0.5, -0.06])),
+      repetir(new THREE.BoxGeometry(l, 0.07, 0.15), m('#a8744a'), [[0, 1.03, -0.06]])
+    ];
+  },
+  'valla-listones': (m, l) => [
+    repetir(new THREE.BoxGeometry(l, 0.14, 0.035), m('#bf8a5c'), [0, 1, 2, 3, 4, 5].map((i) => [0, 0.14 + i * 0.175, -0.04])),
+    repetir(new THREE.BoxGeometry(0.11, 1.12, 0.09), m('#8a5a35'), fila(cuantos(l, 2), l - 0.12, (x) => [x, 0.56, -0.1]))
   ],
-  'valla-listones': (m) => [
-    repetir(new THREE.BoxGeometry(10.5, 0.14, 0.035), m('#bf8a5c'), [0, 1, 2, 3, 4, 5].map((i) => [0, 0.14 + i * 0.175, -0.04])),
-    repetir(new THREE.BoxGeometry(0.11, 1.12, 0.09), m('#8a5a35'), fila(6, (x) => [x, 0.56, -0.1]))
-  ],
-  'valla-seto': (m) => {
-    const bolas = (desde) => Array.from({ length: 62 }, (_, i) => {
-      const n = i * 2 + desde;
-      return [-5.05 + ((n * 0.618) % 1) * 10.1, 0.2 + ((n * 0.371) % 1) * 0.62, -0.12 + ((n * 0.83) % 1) * 0.12, n, 0.85 + (n % 4) * 0.1];
+  'valla-seto': (m, l) => {
+    const n = Math.ceil(l * 6);
+    const bolas = (desde) => Array.from({ length: n }, (_, i) => {
+      const k = i * 2 + desde;
+      return [(((k * 0.618) % 1) - 0.5) * (l - 0.3), 0.2 + ((k * 0.371) % 1) * 0.62, -0.12 + ((k * 0.83) % 1) * 0.12, k, 0.85 + (k % 4) * 0.1];
     });
     return [
-      repetir(new THREE.BoxGeometry(10.5, 0.85, 0.22), m('#4c7a4d'), [[0, 0.42, -0.14]]),
+      repetir(new THREE.BoxGeometry(l - 0.1, 0.85, 0.22), m('#4c7a4d'), [[0, 0.42, -0.14]]),
       repetir(new THREE.IcosahedronGeometry(0.25, 2), m('#5f8f5b'), bolas(0)),
       repetir(new THREE.IcosahedronGeometry(0.25, 2), m('#7aa36a'), bolas(1))
     ];
   },
-  'valla-piedra': (m) => {
-    const muro = repetir(
-      ajustarDibujo(new THREE.BoxGeometry(10.6, 0.9, 0.28), 10.6, 0.9, 'valla-piedra'),
+  'valla-piedra': (m, l) => [
+    repetir(
+      ajustarDibujo(new THREE.BoxGeometry(l, 0.9, 0.28), l, 0.9, 'valla-piedra'),
       m('#ffffff', { map: texturaDeEstilo('valla-piedra') }),
       [[0, 0.45, -0.14]]
-    );
-    return [muro, repetir(new THREE.BoxGeometry(10.7, 0.09, 0.38), m('#cfc5b4'), [[0, 0.94, -0.14]])];
-  }
+    ),
+    repetir(new THREE.BoxGeometry(l + 0.06, 0.09, 0.38), m('#cfc5b4'), [[0, 0.94, -0.14]])
+  ]
 };
 
+// La valla de un lado, abierta donde hay que pasar
+function crearValla(m, estilo, { desde, hasta, huecos }) {
+  const valla = new THREE.Group();
+  let x = desde;
+  [...huecos.map(([, d]) => d).sort((a, b) => a - b), null].forEach((d) => {
+    const fin = d === null ? hasta : d - MEDIO_PASO;
+    if (fin - x > 0.3) {
+      const tramo = new THREE.Group();
+      tramo.add(...VALLAS[estilo](m, fin - x));
+      tramo.position.x = (x + fin) / 2;
+      // La sombra no sabe si la valla está bajada
+      tramo.children.forEach((malla) => {
+        malla.castShadow = false;
+      });
+      valla.add(tramo);
+    }
+    x = d + MEDIO_PASO;
+  });
+  return valla;
+}
+
 // Matas repartidas por el césped, sin tapar los muebles
-function crearMatas() {
+function crearMatas(ancho, fondo) {
   const mata = new THREE.ConeGeometry(0.018, 0.13, 4);
-  const sitios = Array.from({ length: 260 }, (_, i) => [
-    ((i * 0.618034) % 1) * 9.8 - 4.9, 0.055, ((i * 0.754877) % 1) * 9.8 - 4.9, ((i * 0.37) % 1) * 0.5 - 0.25, 0.7 + ((i * 0.53) % 1) * 0.7
+  const sitios = Array.from({ length: Math.round(ancho * fondo * 2.4) }, (_, i) => [
+    (((i * 0.618034) % 1) - 0.5) * (ancho - 0.8), 0.055, (((i * 0.754877) % 1) - 0.5) * (fondo - 0.8), ((i * 0.37) % 1) * 0.5 - 0.25, 0.7 + ((i * 0.53) % 1) * 0.7
   ]);
   const malla = repetir(mata, new THREE.MeshStandardMaterial({ color: '#7f9f62', roughness: 1 }), sitios);
   malla.castShadow = false;
@@ -301,17 +376,33 @@ function crearMatas() {
 export function crearSolar(idSala) {
   const sala = new THREE.Group();
   const m = (color) => new THREE.MeshStandardMaterial({ color, roughness: 1 });
-  const losa = new THREE.Mesh(new THREE.BoxGeometry(ANCHO, 0.3, ANCHO), m('#bccb9d'));
+  const { x, z, ancho, fondo } = plantaDe(idSala);
+  const losa = new THREE.Mesh(new THREE.BoxGeometry(ancho, 0.3, fondo), m('#bccb9d'));
   losa.position.y = -0.2;
   losa.receiveShadow = true;
   const marca = 0.6;
-  const rayas = fila(9, (x) => x).flatMap((x) => [[x * 0.85, -4.6], [x * 0.85, 4.6]]);
-  const a = repetir(new THREE.BoxGeometry(marca, 0.03, 0.14), m('#f4ecd4'), rayas.map(([x, z]) => [x, -0.04, z]));
-  const b = repetir(new THREE.BoxGeometry(0.14, 0.03, marca), m('#f4ecd4'), rayas.map(([x, z]) => [z, -0.04, x]));
+  const rayas = (largo, lejos) => fila(cuantos(largo, 1.2), largo - 1.4, (v) => v).flatMap((v) => [[v, -lejos], [v, lejos]]);
+  const a = repetir(new THREE.BoxGeometry(marca, 0.03, 0.14), m('#f4ecd4'), rayas(ancho, fondo / 2 - 0.45).map(([v, w]) => [v, -0.04, w]));
+  const b = repetir(new THREE.BoxGeometry(0.14, 0.03, marca), m('#f4ecd4'), rayas(fondo, ancho / 2 - 0.45).map(([v, w]) => [w, -0.04, v]));
   sala.add(losa, a, b);
-  const { x, z } = centroDe(idSala);
   sala.position.set(x, 0, z);
   return { sala, paredes: [] };
+}
+
+// El camino de losas que llega a la puerta de la calle, con su felpudo y dos macetas
+function crearCamino() {
+  const { x0, z } = plantaDe('pasillo');
+  const m = (color) => new THREE.MeshStandardMaterial({ color, roughness: 1 });
+  const g = new THREE.Group();
+  const losas = Array.from({ length: 6 }, (_, i) => [x0 - 1.9 - i * 1.45, -0.33, z + Math.sin(i * 1.1) * 0.3 * Math.min(1, i / 2), 0, 1]);
+  g.add(
+    repetir(new THREE.CylinderGeometry(0.62, 0.62, 0.08, 9), m('#ddd3bf'), losas),
+    repetir(new THREE.BoxGeometry(1.1, 0.2, 2.6), m('#cfc5b4'), [[x0 - 0.55, -0.28, z]]),
+    repetir(new THREE.BoxGeometry(0.7, 0.04, 1.4), m('#a8744a'), [[x0 - 0.6, -0.16, z]]),
+    repetir(new THREE.CylinderGeometry(0.3, 0.22, 0.5, 18), m('#c07a56'), [[x0 - 0.6, 0.0, z - 1.8], [x0 - 0.6, 0.0, z + 1.8]]),
+    repetir(new THREE.IcosahedronGeometry(0.45, 2), m('#7aa36a'), [[x0 - 0.6, 0.6, z - 1.8], [x0 - 0.6, 0.6, z + 1.8]])
+  );
+  return g;
 }
 
 // La parcela en la que está la casa
@@ -332,11 +423,15 @@ export function crearParcela() {
   cesped.rotation.x = -Math.PI / 2;
   cesped.position.y = -1.25;
   cesped.receiveShadow = true;
-  return cesped;
+  const parcela = new THREE.Group();
+  parcela.add(cesped, crearCamino());
+  return parcela;
 }
 
 export function crearSala({ sala: idSala, suelo, pared: estilo, esVela }) {
-  const { exterior, huecos } = habitacion(idSala);
+  const { exterior } = habitacion(idSala);
+  const { x, z, ancho, fondo } = plantaDe(idSala);
+  const orilla = exterior ? 0 : 0.6;
   const sala = new THREE.Group();
   const m = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...extra });
   const cielo = compartida(`cielo-${esVela}`, () => texturaCielo(esVela));
@@ -356,6 +451,8 @@ export function crearSala({ sala: idSala, suelo, pared: estilo, esVela }) {
       madera: c('#9a653a'),
       puerta: c('#b98254'),
       panel: c('#a87247'),
+      puertaCalle: c('#6f8f72'),
+      panelCalle: c('#5f7d63'),
       pomo: c('#d9ab52', { roughness: 0.4, metalness: 0.4 }),
       cortina: c('#dc9f7e', { side: THREE.DoubleSide, roughness: 1 }),
       escalon: c('#b6ab98'),
@@ -365,39 +462,29 @@ export function crearSala({ sala: idSala, suelo, pared: estilo, esVela }) {
     };
   };
 
-  const base = new THREE.Mesh(new THREE.BoxGeometry(ANCHO, 0.35, ANCHO), m(suelo === 'suelo-cesped' ? '#7a5a3c' : '#8a5a35'));
+  const base = new THREE.Mesh(new THREE.BoxGeometry(ancho, 0.35, fondo), m(suelo === 'suelo-cesped' ? '#7a5a3c' : '#8a5a35'));
   base.position.y = -0.18;
   const tarima = new THREE.Mesh(
-    ajustarDibujo(new THREE.PlaneGeometry(exterior ? ANCHO : 10, exterior ? ANCHO : 10), 10, 10, suelo),
+    ajustarDibujo(new THREE.PlaneGeometry(ancho - orilla, fondo - orilla), ancho - orilla, fondo - orilla, suelo),
     m('#ffffff', { map: texturaDeEstilo(suelo), roughness: DIBUJOS[suelo].aspereza ?? 0.7 })
   );
   tarima.rotation.x = -Math.PI / 2;
   tarima.receiveShadow = true;
   sala.add(base, tarima);
-  if (suelo === 'suelo-cesped') sala.add(crearMatas());
+  if (suelo === 'suelo-cesped') sala.add(crearMatas(ancho, fondo));
 
-  const paredes = PAREDES.map((datos, i) => {
-    const valla = exterior && i > 0;
+  const paredes = paredesDe(idSala).map((datos) => {
+    const { valla } = datos;
     const alto = valla ? ALTO_VALLA : ALTO_PARED;
     const corte = new THREE.Plane(new THREE.Vector3(0, -1, 0), alto);
-    let pared;
-    let remate = null;
-    if (valla) {
-      pared = new THREE.Group();
-      pared.add(...VALLAS[estilo]((color, extra) => m(color, { clippingPlanes: [corte], ...extra })));
-      // La sombra no sabe si la valla está bajada
-      pared.children.forEach((malla) => {
-        malla.castShadow = false;
-      });
-    } else {
-      ({ pared, remate } = crearPared(crearMateriales(corte), papel, huecos[i]));
-    }
-    pared.position[datos.eje] = datos.en;
-    pared.rotation.y = datos.rot;
-    sala.add(pared);
-    return { ...datos, alto, bajo: valla ? ALTO_VALLA_BAJA : ALTO_PARED_BAJA, corte, remate, subida: true, colgable: !valla };
+    const partes = valla
+      ? { pared: crearValla((color, extra) => m(color, { clippingPlanes: [corte], ...extra }), estilo, datos) }
+      : crearPared(crearMateriales(corte), papel, datos, exterior ? 0 : 0.3);
+    partes.pared.position[datos.eje] = datos.en;
+    partes.pared.rotation.y = datos.rot;
+    sala.add(partes.pared);
+    return { ...datos, alto, bajo: valla ? ALTO_VALLA_BAJA : ALTO_PARED_BAJA, corte, remate: partes.remate, dintel: partes.dintel, subida: true };
   });
-  const { x, z } = centroDe(idSala);
   sala.position.set(x, 0, z);
   return { sala, paredes };
 }
@@ -427,7 +514,7 @@ export function crearLuces(esVela) {
     const lejos = cerca ? 1 : 3.4;
     sol.position.set(x + 5.5 * lejos, 10 * lejos, z + 7.5 * lejos);
     sol.target.position.set(x, 0, z);
-    const lado = cerca ? 9 : 28;
+    const lado = cerca ? 11 : 28;
     Object.assign(sol.shadow.camera, { left: -lado, right: lado, top: lado, bottom: -lado, near: 1, far: cerca ? 30 : 90 });
     sol.shadow.camera.updateProjectionMatrix();
     calor.position.set(x + 0.5, 3.4, z + 0.5);

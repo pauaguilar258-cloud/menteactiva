@@ -6,7 +6,7 @@ import { HABITACIONES, PAREDES_CASA, SUELOS, habitacion, llamada } from '../data
 import { muebleDe, seCuelga } from '../data/muebles';
 import { claseDeEstilo, esDeSerie, estaAbierta, estiloDe, estiloPorId, salaDe, sirveEn, tieneEstilo } from '../utils/casa';
 import { CIELOS, momentoDelDia } from '../utils/momento';
-import Habitacion3D, { DISTANCIA_SALA, VISTA_CASA, vistaDeSala } from './Habitacion3D';
+import Habitacion3D, { VISTA_CASA, distanciasDeSala, vistaDeSala } from './Habitacion3D';
 import LimiteErrores from './LimiteErrores';
 import MuebleArte, { GranoCafeIcon } from './MuebleArte';
 import MuestraEstilo from './MuestraEstilo';
@@ -222,7 +222,7 @@ export default function MiCasa({ estado, acciones, sala, alCambiarSala, elegido,
   };
 
   const acercarCamara = (cambio) => {
-    const { min, max } = DISTANCIA_SALA;
+    const { min, max } = distanciasDeSala(sala);
     setCamaraVista((prev) => ({ ...prev, distance: Math.max(min, Math.min(max, prev.distance + cambio)) }));
   };
 
