@@ -362,7 +362,7 @@ export default function CodigoCooperativo({
     }
   };
 
-  const registrarSecretoJ2EnSala = async (e) => {
+  const registrarSecretoEnSala = async (e) => {
     e.preventDefault();
     if (!salaData) return;
     const digits = validarCodigo4(miSecretoOnlineInput);
@@ -376,8 +376,10 @@ export default function CodigoCooperativo({
       const { data, error } = await supabase
         .from('salas_cooperativas')
         .update({
-          nombre_j2: miNombreOnline.trim() || salaData.nombre_j2 || 'Jugador 2',
-          secreto_j2: digits.join(''),
+          // En la revancha los dos eligen número nuevo, también quien creó la sala
+          ...(rolOnline === 1
+            ? { secreto_j1: digits.join('') }
+            : { nombre_j2: miNombreOnline.trim() || salaData.nombre_j2 || 'Jugador 2', secreto_j2: digits.join('') }),
           fase: 'jugando'
         })
         .eq('codigo_sala', salaData.codigo_sala)
@@ -1082,8 +1084,8 @@ export default function CodigoCooperativo({
               </div>
 
               {!onlineEnJuego ? (
-                rolOnline === 2 && !onlineListoJ2 ? (
-                  <form onSubmit={registrarSecretoJ2EnSala} className="bg-papel border border-linea rounded-3xl p-5 space-y-4">
+                !(rolOnline === 1 ? onlineListoJ1 : onlineListoJ2) ? (
+                  <form onSubmit={registrarSecretoEnSala} className="bg-papel border border-linea rounded-3xl p-5 space-y-4">
                     <h3 className="text-base font-bold text-tinta">
                       Elige tu código secreto de 4 cifras (1 al 9) para empezar
                     </h3>
