@@ -16,7 +16,7 @@ import {
 export const VISTA_CASA = { azimuth: Math.PI / 4, polar: 0.86, distance: 54, x: 1, z: 1, lente: 18 };
 export const vistaDeSala = (id, azimuth = VISTA_CASA.azimuth) => ({ azimuth, polar: 0.95, distance: 16, lente: 34, ...centroDe(id) });
 export const DISTANCIA_SALA = { min: 7, max: 26 };
-const DISTANCIA_CASA = { min: 36, max: 62 };
+const DISTANCIA_CASA = { min: 40, max: 64 };
 
 // Lo que hay que pasarse del tope para cambiar entre la casa y una habitación
 const TIRON = 2;
