@@ -102,6 +102,7 @@ export default function Habitacion3D({
       recienAbierta: true,
       vista: { ...VISTA_CASA },
       objetivo: { ...VISTA_CASA },
+      contadas: new WeakSet(),
       arrastrando: null,
       repintar(conSombras = false) {
         sucio = true;
@@ -186,6 +187,12 @@ export default function Habitacion3D({
       return true;
     };
 
+    const contarVista = () => {
+      const vista = { ...motor.objetivo };
+      motor.contadas.add(vista);
+      avisosRef.current.onActualizarCamara?.(vista);
+    };
+
     const distanciaEntreDedos = () => {
       const [a, b] = [...dedos.values()];
       return Math.hypot(a.x - b.x, a.y - b.y);
@@ -206,7 +213,8 @@ export default function Habitacion3D({
       const debajo = motor.foco && muebleBajoElDedo();
       // Solo se cogen los muebles de la habitación en la que se está
       const mueble = debajo?.userData.sala === motor.foco ? debajo : null;
-      gesto = { tipo: mueble ? 'mueble' : 'camara', x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, movido: false };
+      const rotulo = e.target.closest('[data-sala]')?.dataset.sala;
+      gesto = { tipo: mueble ? 'mueble' : 'camara', rotulo, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, movido: false };
       if (mueble) {
         const id = mueble.userData.muebleId;
         const apoyo = puntoDeApoyo(id, motor.foco);
@@ -297,10 +305,10 @@ export default function Habitacion3D({
       if (gesto.tipo === 'mueble') terminarMueble();
       else if (gesto.tipo === 'camara' && !gesto.movido) {
         apuntar(e.clientX, e.clientY);
-        const sala = salaBajoElDedo();
+        const sala = gesto.rotulo ?? salaBajoElDedo();
         if (sala && sala !== motor.foco) avisosRef.current.onEnfocar?.(sala);
         else avisosRef.current.onSeleccionarMueble?.(null);
-      } else avisosRef.current.onActualizarCamara?.({ ...motor.objetivo });
+      } else contarVista();
       gesto = null;
     };
 
@@ -308,14 +316,18 @@ export default function Habitacion3D({
       e.preventDefault();
       const paso = motor.foco ? 0.008 : 0.02;
       const cambia = cambiarDistancia(motor.objetivo.distance + e.deltaY * paso, e.clientX, e.clientY);
-      if (!cambia) avisosRef.current.onActualizarCamara?.({ ...motor.objetivo });
+      if (!cambia) contarVista();
     };
 
-    dom.addEventListener('pointerdown', alBajar);
-    dom.addEventListener('pointermove', alMover);
-    dom.addEventListener('pointerup', alSoltar);
-    dom.addEventListener('pointercancel', alSoltar);
-    dom.addEventListener('wheel', alGirarRueda, { passive: false });
+    // Se escucha en el marco, para que los gestos funcionen también si empiezan sobre un rótulo
+    const marco = contenedor.parentElement;
+    const escucha = new AbortController();
+    const { signal } = escucha;
+    marco.addEventListener('pointerdown', alBajar, { signal });
+    marco.addEventListener('pointermove', alMover, { signal });
+    marco.addEventListener('pointerup', alSoltar, { signal });
+    marco.addEventListener('pointercancel', alSoltar, { signal });
+    marco.addEventListener('wheel', alGirarRueda, { passive: false, signal });
 
     const medidor = new ResizeObserver(() => {
       const { clientWidth: w, clientHeight: h } = contenedor;
@@ -500,6 +512,7 @@ export default function Habitacion3D({
       liberarTexturas();
       anillo.geometry.dispose();
       anillo.material.dispose();
+      escucha.abort();
       renderer.dispose();
       renderer.forceContextLoss();
       motorRef.current = null;
@@ -557,6 +570,8 @@ export default function Habitacion3D({
 
   useEffect(() => {
     const motor = motorRef.current;
+    // Lo que ha contado la propia escena ya está puesto, y puede llegar con retraso
+    if (motor.contadas.has(camaraVista)) return;
     // Al centrar se vuelve por el camino corto, sin deshacer todas las vueltas dadas
     const vueltas = Math.round((motor.vista.azimuth - camaraVista.azimuth) / (Math.PI * 2));
     const yaEsta = camaraVista.azimuth === motor.objetivo.azimuth;
@@ -617,7 +632,7 @@ export default function Habitacion3D({
   }, [colocados, muebleSeleccionadoId, habitaciones, foco, esVela]);
 
   return (
-    <div className="relative w-full h-full overflow-hidden">
+    <div className="relative w-full h-full overflow-hidden touch-none">
       <div ref={contenedorRef} className="relative w-full h-full touch-none cursor-grab active:cursor-grabbing" />
       <div
         role="group"
@@ -632,7 +647,9 @@ export default function Habitacion3D({
               rotulosRef.current[id] = nodo;
             }}
             type="button"
-            onClick={() => onEnfocar(id)}
+            data-sala={id}
+            // Los toques los atiende el marco, que distingue tocar de arrastrar; aquí solo llega el teclado
+            onClick={(e) => e.detail === 0 && onEnfocar(id)}
             className={`absolute left-0 top-0 inline-flex flex-col sm:flex-row items-center sm:gap-1.5 rounded-full px-2 sm:px-3 py-1 sm:min-h-8 text-[11px] sm:text-sm leading-tight font-semibold whitespace-nowrap cursor-pointer border border-linea ${
               abierta ? 'bg-papel/90 text-tinta' : 'bg-papel2/90 text-tinta2'
             } ${foco ? '' : 'pointer-events-auto'}`}
