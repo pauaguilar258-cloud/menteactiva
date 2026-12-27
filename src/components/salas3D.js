@@ -1,16 +1,18 @@
 import * as THREE from 'three';
 import { CIELOS, momentoDelDia } from '../utils/momento';
-import { habitacion } from '../data/casa';
+import { HABITACIONES, habitacion } from '../data/casa';
 import { DIBUJOS, dibujarEstilo } from './dibujosCasa';
+import { fusionar } from './muebles3D';
 import { lienzo } from './piezas3D';
 
 export const ALTO_PARED = 3.7;
-const ALTO_PARED_BAJA = 0.3;
+const ALTO_PARED_BAJA = 0.14;
 const ALTO_VALLA = 1.15;
 const ALTO_VALLA_BAJA = -0.02;
 // Las paredes reciben la luz de lado y salían más oscuras que su muestra
 const LUZ_DE_PARED = 1.16;
 const LAMPARAS = 4;
+const PARCELA = { ancho: 54, fondo: 43, esquina: 5 };
 const ANCHO = 10.6;
 
 // Las cuatro paredes: qué eje dejan fijo, dónde están y hacia dónde miran
@@ -21,7 +23,34 @@ export const PAREDES = [
   { eje: 'z', en: 5, rot: Math.PI }
 ];
 
-function texturaDeEstilo(id) {
+// Dónde está cada habitación. Entre dos vecinas caben la pared de una y la de la otra
+export function centroDe(id) {
+  const [columna, fila] = habitacion(id).plano;
+  return { x: (columna - 1.5) * ANCHO, z: (fila - 1) * ANCHO };
+}
+
+export function salaEn(x, z) {
+  return HABITACIONES.find(({ id }) => {
+    const centro = centroDe(id);
+    return Math.abs(x - centro.x) <= ANCHO / 2 && Math.abs(z - centro.z) <= ANCHO / 2;
+  })?.id;
+}
+
+// Los dibujos se comparten entre todas las habitaciones que los usan
+const texturas = new Map();
+function compartida(clave, crear) {
+  if (!texturas.has(clave)) texturas.set(clave, crear());
+  return texturas.get(clave);
+}
+
+export function liberarTexturas() {
+  texturas.forEach((t) => t.dispose());
+  texturas.clear();
+}
+
+const texturaDeEstilo = (id) => compartida(id, () => crearTexturaDeEstilo(id));
+
+function crearTexturaDeEstilo(id) {
   const { medida } = DIBUJOS[id];
   const ancho = medida[0] >= 10 ? 1024 : 512;
   const textura = new THREE.CanvasTexture(dibujarEstilo(id, ancho, Math.round((ancho * medida[1]) / medida[0])));
@@ -189,8 +218,12 @@ function crearPared(materiales, estilo, hueco) {
     malla.position.set(x, y, 0);
     pared.add(malla);
   }
-  const remate = new THREE.Mesh(new THREE.BoxGeometry(ANCHO, 0.1, 0.38), materiales.remate);
-  remate.position.z = -0.13;
+  fusionar(pared);
+  pared.children.forEach((malla) => {
+    malla.receiveShadow = true;
+  });
+  const remate = new THREE.Mesh(new THREE.BoxGeometry(ANCHO, 0.1, 0.32), materiales.remate);
+  remate.position.z = -0.15;
   pared.add(remate);
   return { pared, remate };
 }
@@ -264,11 +297,49 @@ function crearMatas() {
   return malla;
 }
 
+// El hueco de una habitación sin abrir: su sitio en la casa, todavía sin suelo ni paredes
+export function crearSolar(idSala) {
+  const sala = new THREE.Group();
+  const m = (color) => new THREE.MeshStandardMaterial({ color, roughness: 1 });
+  const losa = new THREE.Mesh(new THREE.BoxGeometry(ANCHO, 0.3, ANCHO), m('#bccb9d'));
+  losa.position.y = -0.2;
+  losa.receiveShadow = true;
+  const marca = 0.6;
+  const rayas = fila(9, (x) => x).flatMap((x) => [[x * 0.85, -4.6], [x * 0.85, 4.6]]);
+  const a = repetir(new THREE.BoxGeometry(marca, 0.03, 0.14), m('#f4ecd4'), rayas.map(([x, z]) => [x, -0.04, z]));
+  const b = repetir(new THREE.BoxGeometry(0.14, 0.03, marca), m('#f4ecd4'), rayas.map(([x, z]) => [z, -0.04, x]));
+  sala.add(losa, a, b);
+  const { x, z } = centroDe(idSala);
+  sala.position.set(x, 0, z);
+  return { sala, paredes: [] };
+}
+
+// La parcela en la que está la casa
+export function crearParcela() {
+  const { ancho, fondo, esquina } = PARCELA;
+  const forma = new THREE.Shape();
+  const x = ancho / 2;
+  const y = fondo / 2;
+  forma.moveTo(-x + esquina, -y);
+  forma.lineTo(x - esquina, -y).quadraticCurveTo(x, -y, x, -y + esquina);
+  forma.lineTo(x, y - esquina).quadraticCurveTo(x, y, x - esquina, y);
+  forma.lineTo(-x + esquina, y).quadraticCurveTo(-x, y, -x, y - esquina);
+  forma.lineTo(-x, -y + esquina).quadraticCurveTo(-x, -y, -x + esquina, -y);
+  const cesped = new THREE.Mesh(new THREE.ExtrudeGeometry(forma, { depth: 0.9, bevelEnabled: false, curveSegments: 10 }), [
+    new THREE.MeshStandardMaterial({ color: '#a9c08a', roughness: 1 }),
+    new THREE.MeshStandardMaterial({ color: '#b08f66', roughness: 1 })
+  ]);
+  cesped.rotation.x = -Math.PI / 2;
+  cesped.position.y = -1.25;
+  cesped.receiveShadow = true;
+  return cesped;
+}
+
 export function crearSala({ sala: idSala, suelo, pared: estilo, esVela }) {
   const { exterior, huecos } = habitacion(idSala);
   const sala = new THREE.Group();
   const m = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...extra });
-  const cielo = texturaCielo(esVela);
+  const cielo = compartida(`cielo-${esVela}`, () => texturaCielo(esVela));
   // Fuera, la única pared es la fachada de la casa; el resto son vallas
   const papel = exterior ? 'pared-crema' : estilo;
   const dibujoPapel = texturaDeEstilo(papel);
@@ -314,28 +385,27 @@ export function crearSala({ sala: idSala, suelo, pared: estilo, esVela }) {
     if (valla) {
       pared = new THREE.Group();
       pared.add(...VALLAS[estilo]((color, extra) => m(color, { clippingPlanes: [corte], ...extra })));
+      // La sombra no sabe si la valla está bajada
+      pared.children.forEach((malla) => {
+        malla.castShadow = false;
+      });
     } else {
       ({ pared, remate } = crearPared(crearMateriales(corte), papel, huecos[i]));
     }
     pared.position[datos.eje] = datos.en;
     pared.rotation.y = datos.rot;
-    // Al sol le quedan por delante estas dos: si dieran sombra, caería sobre el suelo
-    if (datos.en > 0) {
-      pared.traverse((o) => {
-        o.castShadow = false;
-      });
-    }
     sala.add(pared);
     return { ...datos, alto, bajo: valla ? ALTO_VALLA_BAJA : ALTO_PARED_BAJA, corte, remate, subida: true, colgable: !valla };
   });
+  const { x, z } = centroDe(idSala);
+  sala.position.set(x, 0, z);
   return { sala, paredes };
 }
 
 export function liberarSala(sala) {
   sala.traverse((o) => {
     o.geometry?.dispose();
-    o.material?.map?.dispose();
-    o.material?.dispose();
+    [o.material].flat().forEach((m) => m?.dispose());
     if (o.isInstancedMesh) o.dispose();
   });
 }
@@ -343,17 +413,26 @@ export function liberarSala(sala) {
 export function crearLuces(esVela) {
   const cielo = new THREE.HemisphereLight(esVela ? '#8f8aa3' : '#fff7ea', esVela ? '#6a4630' : '#d9b48a', esVela ? 1.0 : 1.9);
   const sol = new THREE.DirectionalLight(esVela ? '#b9b8dc' : '#ffeccb', esVela ? 0.7 : 2.0);
-  sol.position.set(5.5, 10, 7.5);
   sol.castShadow = true;
   sol.shadow.mapSize.set(2048, 2048);
-  Object.assign(sol.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 30 });
   sol.shadow.bias = -0.0004;
   sol.shadow.normalBias = 0.03;
   sol.shadow.radius = 5;
   // De noche queda una luz cálida general para que se vea todo aunque no haya lámparas
   const calor = new THREE.PointLight('#ffbe7a', esVela ? 14 : 0, 14, 1.5);
-  calor.position.set(0.5, 3.4, 0.5);
   // Siempre las mismas: si el número cambiara con cada lámpara, habría que recompilar todos los materiales
   const lamparas = Array.from({ length: LAMPARAS }, () => new THREE.PointLight('#ffc983', 0, 4, 1.6));
-  return { luces: [cielo, sol, calor, ...lamparas], lamparas };
+  // El sol y la luz cálida acompañan a lo que se mira: así las sombras de una habitación salen nítidas
+  const alumbrar = (x, z, cerca) => {
+    const lejos = cerca ? 1 : 3.4;
+    sol.position.set(x + 5.5 * lejos, 10 * lejos, z + 7.5 * lejos);
+    sol.target.position.set(x, 0, z);
+    const lado = cerca ? 9 : 28;
+    Object.assign(sol.shadow.camera, { left: -lado, right: lado, top: lado, bottom: -lado, near: 1, far: cerca ? 30 : 90 });
+    sol.shadow.camera.updateProjectionMatrix();
+    calor.position.set(x + 0.5, 3.4, z + 0.5);
+    calor.visible = cerca && esVela;
+    cielo.intensity = esVela ? (cerca ? 1 : 2.5) : 1.9;
+  };
+  return { luces: [cielo, sol, sol.target, calor, ...lamparas], lamparas, alumbrar };
 }

@@ -42,7 +42,8 @@ export function idParaOtro(estado, tipo) {
 }
 
 // Habitación a la que va lo que se compra; null si no hay ninguna abierta donde pegue
-export function salaPara(estado, mueble, actual) {
+export function salaPara(estado, mueble, vista) {
+  const actual = vista ?? 'salon';
   if (mueble.zona === 'exterior') {
     if (habitacion(actual).exterior && estaAbierta(estado, actual)) return actual;
     return ['jardin', 'terraza'].find((sala) => estaAbierta(estado, sala)) ?? null;

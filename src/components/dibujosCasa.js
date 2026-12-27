@@ -188,7 +188,7 @@ export const DIBUJOS = {
     pintar: (c, w, h, azar) => {
       cuadricula(3, uno(['#f0ebe2', '#ece6db', '#f3eee6']), '#cfc6b8', 3)(c, w, h, azar);
       for (let i = 0; i < 20; i += 1) {
-        c.strokeStyle = i % 3 ? 'rgba(150,140,128,.24)' : 'rgba(190,150,95,.28)';
+        c.strokeStyle = i % 3 ? 'rgba(150,140,128,.13)' : 'rgba(190,150,95,.16)';
         c.lineWidth = 1 + azar() * 3;
         let x = azar() * w;
         let y = azar() * h;

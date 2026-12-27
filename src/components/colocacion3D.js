@@ -165,15 +165,15 @@ function huecoEnLaPared(tipo, sala, puestos) {
 }
 
 function huecoEnElSuelo(tipo, sala, puestos) {
-  const { huecos, exterior } = habitacion(sala);
+  const { huecos } = habitacion(sala);
   const esAlfombra = medidasDe(tipo).y1 < ALTO_ALFOMBRA;
   const estorban = puestos
     .filter((p) => !seCuelga(p.tipo) && medidasDe(p.tipo).y1 < ALTO_ALFOMBRA === esAlfombra)
     .map((p) => ({ ...ocupa(p), mesa: MESAS_DE[tipo]?.includes(p.tipo) }));
-  const puerta = exterior && huecos[0];
+  const tapaPuerta = (i, d) => huecos[i] && huecos[i][0] !== 'ventana' && Math.abs(d - huecos[i][1]) < 1.8;
   const contraLaPared = [
-    ...DEL_CENTRO_A_LOS_LADOS.filter((d) => !puerta || Math.abs(d - puerta[1]) > 1.8).map((d) => ({ x: d, z: -9, rot: 0 })),
-    ...DEL_CENTRO_A_LOS_LADOS.map((d) => ({ x: -9, z: d, rot: Math.PI / 2 }))
+    ...DEL_CENTRO_A_LOS_LADOS.filter((d) => !tapaPuerta(0, d)).map((d) => ({ x: d, z: -9, rot: 0 })),
+    ...DEL_CENTRO_A_LOS_LADOS.filter((d) => !tapaPuerta(1, -d)).map((d) => ({ x: -9, z: d, rot: Math.PI / 2 }))
   ];
   const enMedio = DEL_CENTRO_A_LOS_LADOS.flatMap((z) => DEL_CENTRO_A_LOS_LADOS.map((x) => ({ x, z, rot: 0 })))
     .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));

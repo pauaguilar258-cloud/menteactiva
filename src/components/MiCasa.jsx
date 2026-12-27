@@ -1,31 +1,15 @@
 import { useMemo, useState } from 'react';
 import {
-  Bath, BedDouble, CookingPot, Dumbbell, Gamepad2, Laptop, Library, LocateFixed, Lock, LockOpen, PackageMinus,
-  PackagePlus, RotateCcw, RotateCw, Sofa, Store, Trees, Umbrella, Utensils, WashingMachine, ZoomIn, ZoomOut
+  House, LocateFixed, LockOpen, PackageMinus, PackagePlus, RotateCcw, RotateCw, Store, ZoomIn, ZoomOut
 } from 'lucide-react';
 import { HABITACIONES, PAREDES_CASA, SUELOS, habitacion, llamada } from '../data/casa';
 import { muebleDe, seCuelga } from '../data/muebles';
-import { claseDeEstilo, esDeSerie, estaAbierta, estiloDe, estiloPorId, objetosDe, salaDe, sirveEn, tieneEstilo } from '../utils/casa';
+import { claseDeEstilo, esDeSerie, estaAbierta, estiloDe, estiloPorId, salaDe, sirveEn, tieneEstilo } from '../utils/casa';
 import { CIELOS, momentoDelDia } from '../utils/momento';
-import Habitacion3D, { VISTA_INICIAL } from './Habitacion3D';
+import Habitacion3D, { DISTANCIA_SALA, VISTA_CASA, vistaDeSala } from './Habitacion3D';
 import LimiteErrores from './LimiteErrores';
 import MuebleArte, { GranoCafeIcon } from './MuebleArte';
 import MuestraEstilo from './MuestraEstilo';
-
-const ICONOS = {
-  salon: Sofa,
-  cocina: CookingPot,
-  comedor: Utensils,
-  bano: Bath,
-  dormitorio: BedDouble,
-  lavadero: WashingMachine,
-  estudio: Laptop,
-  terraza: Umbrella,
-  biblioteca: Library,
-  gimnasio: Dumbbell,
-  juegos: Gamepad2,
-  jardin: Trees
-};
 
 function Boton({ icono: Icono, etiqueta, principal = false, children, ...resto }) {
   return (
@@ -39,46 +23,6 @@ function Boton({ icono: Icono, etiqueta, principal = false, children, ...resto }
     >
       {Icono && <Icono className="w-4 h-4" />} {children}
     </button>
-  );
-}
-
-function Plano({ estado, sala, alCambiarSala }) {
-  return (
-    <div
-      role="group"
-      aria-label="Habitaciones"
-      className="flex sm:grid sm:grid-cols-6 gap-2 overflow-x-auto -mx-3 px-3 sm:mx-0 sm:px-0 pb-1 [scrollbar-width:none]"
-    >
-      {HABITACIONES.map(({ id, nombre, precio }) => {
-        const Icono = ICONOS[id];
-        const abierta = estaAbierta(estado, id);
-        const activa = id === sala;
-        return (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={activa}
-            onClick={(e) => {
-              e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-              alCambiarSala(id);
-            }}
-            className={`shrink-0 w-26 sm:w-auto h-18 px-2 rounded-2xl border flex flex-col items-center justify-center gap-1 text-sm cursor-pointer transition-colors ${
-              activa ? 'border-acento bg-acento text-[#F7F0E2] font-bold' : 'border-linea bg-papel text-tinta font-semibold hover:bg-papel3'
-            }`}
-          >
-            <span className="flex items-center gap-1.5">
-              <Icono className="w-5 h-5" />
-              {!abierta && (
-                <span className={`inline-flex items-center gap-0.5 text-xs ${activa ? '' : 'text-tinta2'}`}>
-                  <Lock className="w-3 h-3" /> {precio}
-                </span>
-              )}
-            </span>
-            <span className="whitespace-nowrap">{nombre}</span>
-          </button>
-        );
-      })}
-    </div>
   );
 }
 
@@ -120,9 +64,10 @@ function FilaEstilos({ titulo, lista, enUso, estado, sala, alElegir }) {
   );
 }
 
+// Con una habitación delante se reparte entre lo de aquí y lo de las demás; con la casa entera, todo lo puesto va junto
 function Objetos({ estado, sala, elegido, acciones, alElegir }) {
-  const [grupo, setGrupo] = useState('aqui');
-  const { zona } = habitacion(sala);
+  const [elegidoGrupo, setGrupo] = useState('aqui');
+  const grupo = !sala && elegidoGrupo === 'aqui' ? 'otras' : elegidoGrupo;
   const suyos = estado.comprados.filter(muebleDe);
   const donde = (id) => {
     const sitio = estado.colocados[id];
@@ -132,13 +77,15 @@ function Objetos({ estado, sala, elegido, acciones, alElegir }) {
   const grupos = [
     ['aqui', 'Aquí'],
     ['guardados', 'Guardados'],
-    ['otras', 'En otras habitaciones']
-  ].map(([id, titulo]) => ({ id, titulo, ids: suyos.filter((mueble) => donde(mueble) === id) }));
+    ['otras', sala ? 'En otras habitaciones' : 'En la casa']
+  ].filter(([id]) => sala || id !== 'aqui').sort(([a]) => (sala || a !== 'otras' ? 0 : -1)).map(([id, titulo]) => ({ id, titulo, ids: suyos.filter((mueble) => donde(mueble) === id) }));
+  // Lo que ya está donde toca se puede guardar; lo demás, traer
+  const puesto = grupo === 'aqui' || (grupo === 'otras' && !sala);
   const { ids } = grupos.find((g) => g.id === grupo);
   const vacio = {
-    aqui: `No hay nada en ${llamada(habitacion(sala))} todavía`,
+    aqui: sala && `No hay nada en ${llamada(habitacion(sala))} todavía`,
     guardados: 'No tienes nada guardado',
-    otras: 'No hay nada en las demás habitaciones'
+    otras: sala ? 'No hay nada en las demás habitaciones' : 'La casa está vacía. Los muebles se compran en la tienda con granitos'
   }[grupo];
 
   return (
@@ -174,7 +121,7 @@ function Objetos({ estado, sala, elegido, acciones, alElegir }) {
       {ids.length === 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-3 py-2">
           <p className="text-sm text-tinta2">{vacio}</p>
-          <Boton icono={Store} onClick={() => acciones.irALaTienda(zona)}>
+          <Boton icono={Store} onClick={() => acciones.irALaTienda(sala ? habitacion(sala).zona : 'todo')}>
             Ver muebles en la tienda
           </Boton>
         </div>
@@ -189,7 +136,7 @@ function Objetos({ estado, sala, elegido, acciones, alElegir }) {
             >
               <button
                 type="button"
-                disabled={grupo !== 'aqui'}
+                disabled={grupo === 'guardados'}
                 onClick={() => alElegir(id)}
                 className="flex-1 flex flex-col items-center enabled:cursor-pointer"
               >
@@ -201,12 +148,12 @@ function Objetos({ estado, sala, elegido, acciones, alElegir }) {
               </button>
               <button
                 type="button"
-                onClick={() => (grupo === 'aqui' ? acciones.guardar([id]) : acciones.ponerAqui(id))}
+                onClick={() => (puesto ? acciones.guardar([id]) : acciones.poner(id))}
                 className={`w-full inline-flex items-center justify-center gap-1.5 rounded-xl min-h-11 text-sm font-semibold cursor-pointer transition-colors ${
-                  grupo === 'aqui' ? 'border border-linea text-tinta hover:bg-papel3' : 'bg-acento hover:bg-acento-oscuro text-[#F7F0E2]'
+                  puesto ? 'border border-linea text-tinta hover:bg-papel3' : 'bg-acento hover:bg-acento-oscuro text-[#F7F0E2]'
                 }`}
               >
-                {{ aqui: 'Guardar', guardados: 'Poner aquí', otras: 'Traer aquí' }[grupo]}
+                {puesto ? 'Guardar' : { guardados: sala ? 'Poner aquí' : 'Poner en la casa', otras: 'Traer aquí' }[grupo]}
               </button>
             </div>
           ))}
@@ -216,32 +163,52 @@ function Objetos({ estado, sala, elegido, acciones, alElegir }) {
   );
 }
 
-function fondoDe(exterior, esVela) {
-  if (exterior) {
-    const { cielo, monte } = CIELOS[esVela ? 'noche' : momentoDelDia()];
-    return `linear-gradient(${cielo} 0%, ${cielo} 35%, ${monte} 100%)`;
-  }
-  return esVela
-    ? 'radial-gradient(circle at 50% 45%, #4a3527 0%, #1d140e 100%)'
-    : 'radial-gradient(circle at 50% 45%, #fbf3e2 0%, #dcc9a6 100%)';
+function fondoDe(esVela) {
+  if (esVela) return 'radial-gradient(circle at 50% 45%, #3a3f52 0%, #1b1d2a 100%)';
+  const { cielo } = CIELOS[momentoDelDia()];
+  return `linear-gradient(${cielo} 0%, #f6ecd8 100%)`;
 }
 
 export default function MiCasa({ estado, acciones, sala, alCambiarSala, elegido, alElegir, esVela }) {
-  const [camaraVista, setCamaraVista] = useState(VISTA_INICIAL);
+  const [camaraVista, setCamaraVista] = useState(() => (sala ? vistaDeSala(sala) : VISTA_CASA));
   const [prueba, setPrueba] = useState(null);
 
-  const { precio, exterior, zona } = habitacion(sala);
-  const abierta = estaAbierta(estado, sala);
+  const { precio = 0, exterior, zona = 'todo' } = sala ? habitacion(sala) : {};
+  const abierta = Boolean(sala) && estaAbierta(estado, sala);
   const faltan = precio - estado.granos;
-  const puesto = estiloDe(estado, sala);
-  const visto = { ...puesto, ...(prueba && { [claseDeEstilo(prueba)]: prueba }) };
-  const colocados = useMemo(() => objetosDe(estado, sala), [estado, sala]);
-  const vacia = Object.keys(colocados).length === 0;
+  const visto = sala && { ...estiloDe(estado, sala), ...(prueba && { [claseDeEstilo(prueba)]: prueba }) };
+  const habitaciones = useMemo(
+    () =>
+      HABITACIONES.map(({ id }) => ({
+        id,
+        abierta: estaAbierta(estado, id),
+        ...estiloDe(estado, id),
+        ...(prueba && id === sala && { [claseDeEstilo(prueba)]: prueba })
+      })),
+    [estado, prueba, sala]
+  );
+  const vacia = sala && !Object.values(estado.colocados).some((sitio) => salaDe(sitio) === sala);
   const estiloPrueba = prueba && estiloPorId(prueba);
 
-  const cambiarSala = (id) => {
+  // Se va hasta la habitación, o se vuelve a ver la casa entera, sin perder el giro que llevaba
+  const enfocar = (id) => {
     setPrueba(null);
+    setCamaraVista(({ azimuth }) => (id ? vistaDeSala(id, azimuth) : { ...VISTA_CASA, azimuth }));
     alCambiarSala(id);
+  };
+
+  const elegir = (id) => {
+    if (id && salaDe(estado.colocados[id]) !== sala) enfocar(salaDe(estado.colocados[id]));
+    alElegir(id);
+  };
+
+  // Si se arrastra un mueble a otra habitación, se va con él
+  const mover = (id, sitio) => {
+    acciones.mover(id, sitio);
+    if (sitio.sala !== sala) {
+      enfocar(sitio.sala);
+      alElegir(id);
+    }
   };
 
   // Lo que ya se tiene se pone al momento; lo demás se ve puesto antes de comprarlo
@@ -255,10 +222,18 @@ export default function MiCasa({ estado, acciones, sala, alCambiarSala, elegido,
   };
 
   const acercarCamara = (cambio) => {
-    setCamaraVista((prev) => ({ ...prev, distance: Math.max(7, Math.min(26, prev.distance + cambio)) }));
+    const { min, max } = DISTANCIA_SALA;
+    setCamaraVista((prev) => ({ ...prev, distance: Math.max(min, Math.min(max, prev.distance + cambio)) }));
   };
 
   const pintarBarra = () => {
+    if (!sala) {
+      return (
+        <p className="text-sm text-tinta2">
+          Toca una habitación para acercarte y amueblarla. Arrastra para girar la casa.
+        </p>
+      );
+    }
     if (!abierta) {
       return (
         <>
@@ -294,7 +269,7 @@ export default function MiCasa({ estado, acciones, sala, alCambiarSala, elegido,
         </>
       );
     }
-    if (elegido && colocados[elegido]) {
+    if (elegido) {
       return (
         <>
           <p className="font-bold text-tinta">{muebleDe(elegido).nombre}</p>
@@ -328,56 +303,63 @@ export default function MiCasa({ estado, acciones, sala, alCambiarSala, elegido,
     }
     return (
       <p className="text-sm text-tinta2">
-        Arrastra un objeto para moverlo. Arrastra fuera de los objetos para girar la habitación y pellizca para acercarte.
+        Arrastra un objeto para moverlo, también a otra habitación. Arrastra fuera de los objetos para girar la casa.
       </p>
     );
   };
 
   return (
     <div className="space-y-5">
-      <Plano estado={estado} sala={sala} alCambiarSala={cambiarSala} />
-
       <div className="rounded-3xl border border-linea overflow-hidden bg-papel">
         <div
-          className="relative w-full aspect-square max-h-[min(68vh,640px)] min-h-80 select-none"
-          style={{ background: fondoDe(exterior, esVela) }}
+          className="relative w-full aspect-square max-h-[min(72vh,720px)] min-h-80 select-none"
+          style={{ background: fondoDe(esVela) }}
         >
           <LimiteErrores
-            titulo="La habitación no se ha podido dibujar"
+            titulo="La casa no se ha podido dibujar"
             texto="Este navegador no ha podido abrir la vista en 3D. Tus objetos y granitos siguen guardados."
           >
             <Habitacion3D
-              sala={sala}
-              suelo={visto.suelo}
-              pared={visto.pared}
-              colocados={colocados}
+              habitaciones={habitaciones}
+              foco={sala}
+              colocados={estado.colocados}
               muebleSeleccionadoId={elegido}
               esVela={esVela}
               camaraVista={camaraVista}
+              onEnfocar={enfocar}
               onSeleccionarMueble={alElegir}
-              onMoverMueble={acciones.mover}
+              onMoverMueble={mover}
               onActualizarCamara={setCamaraVista}
             />
           </LimiteErrores>
 
-          <div className="absolute top-3 right-3 flex flex-col rounded-2xl border border-linea bg-papel overflow-hidden">
-            {[
-              ['Acercar', ZoomIn, () => acercarCamara(-2)],
-              ['Alejar', ZoomOut, () => acercarCamara(2)],
-              ['Centrar la habitación', LocateFixed, () => setCamaraVista({ ...VISTA_INICIAL })]
-            ].map(([etiqueta, Icono, accion]) => (
-              <button
-                key={etiqueta}
-                type="button"
-                onClick={accion}
-                aria-label={etiqueta}
-                title={etiqueta}
-                className="w-11 h-11 grid place-items-center text-tinta hover:bg-papel3 cursor-pointer"
-              >
-                <Icono className="w-5 h-5" />
-              </button>
-            ))}
-          </div>
+          {sala && (
+            <>
+              <div className="aparecer absolute top-3 left-3">
+                <Boton icono={House} onClick={() => enfocar(null)}>
+                  Ver toda la casa
+                </Boton>
+              </div>
+              <div className="aparecer absolute top-3 right-3 flex flex-col rounded-2xl border border-linea bg-papel overflow-hidden">
+                {[
+                  ['Acercar', ZoomIn, () => acercarCamara(-2)],
+                  ['Alejar', ZoomOut, () => acercarCamara(2)],
+                  ['Centrar la habitación', LocateFixed, () => setCamaraVista(vistaDeSala(sala))]
+                ].map(([etiqueta, Icono, accion]) => (
+                  <button
+                    key={etiqueta}
+                    type="button"
+                    onClick={accion}
+                    aria-label={etiqueta}
+                    title={etiqueta}
+                    className="w-11 h-11 grid place-items-center text-tinta hover:bg-papel3 cursor-pointer"
+                  >
+                    <Icono className="w-5 h-5" />
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
         <div className="border-t border-linea px-4 py-3 min-h-17">
@@ -385,13 +367,13 @@ export default function MiCasa({ estado, acciones, sala, alCambiarSala, elegido,
             key={`${sala}-${abierta}-${prueba || elegido || ''}`}
             className="aparecer flex flex-wrap items-center justify-between gap-x-4 gap-y-2 min-h-11"
           >
+            {sala && !elegido && !prueba && <p className="font-bold text-tinta">{habitacion(sala).nombre}</p>}
             {pintarBarra()}
           </div>
         </div>
       </div>
 
       {abierta && (
-        <>
           <section className="border border-linea rounded-3xl p-4 sm:p-5 bg-papel space-y-4">
             <h3 className="text-lg font-bold text-tinta">{exterior ? 'Suelo y vallas' : 'Suelo y paredes'}</h3>
             {[
@@ -410,10 +392,9 @@ export default function MiCasa({ estado, acciones, sala, alCambiarSala, elegido,
               />
             ))}
           </section>
-
-          <Objetos estado={estado} sala={sala} elegido={elegido} acciones={acciones} alElegir={alElegir} />
-        </>
       )}
+
+      {(!sala || abierta) && <Objetos estado={estado} sala={sala} elegido={elegido} acciones={acciones} alElegir={elegir} />}
     </div>
   );
 }

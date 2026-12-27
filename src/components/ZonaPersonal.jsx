@@ -11,7 +11,7 @@ import Tienda from './Tienda';
 const USUARIO_PRUEBA_GRANOS = 'Paupito_';
 
 // La casa y la tienda son dos pantallas: esto recuerda por dónde se iba al pasar de una a otra
-const recuerdo = { sala: 'salon', zona: 'todo', elegido: null };
+const recuerdo = { sala: null, zona: 'todo', elegido: null };
 
 export default function ZonaPersonal({
   usuario = 'Invitado',
@@ -42,9 +42,11 @@ export default function ZonaPersonal({
   };
 
   const acciones = {
-    ponerAqui(id) {
-      actualizar({ colocados: colocar(id, sala) });
-      setElegido(id);
+    poner(id) {
+      const destino = sala ?? salaPara(estado, muebleDe(id), null) ?? 'salon';
+      actualizar({ colocados: colocar(id, destino) });
+      if (sala) setElegido(id);
+      else alAvisar(`${muebleDe(id).nombre}: ya está en ${llamada(habitacion(destino))}`);
     },
     guardar(ids) {
       const colocados = { ...estado.colocados };

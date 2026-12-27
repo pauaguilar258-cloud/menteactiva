@@ -1,52 +1,52 @@
 // Habitaciones de la casa. Las que tienen precio se desbloquean con granitos.
-// `huecos` son las ventanas y puertas de cada pared: fondo, izquierda, derecha y frente, con su sitio a lo ancho.
-const VENTANAS = [['ventana', 2.9], ['ventana', -2.6], ['ventana', 0], ['puerta', 2.4]];
-
+// `plano` es su columna y su fila en la casa. `huecos` son las ventanas y puertas de cada pared: fondo, izquierda,
+// derecha y frente, con su sitio a lo ancho. Una puerta entre dos habitaciones está en las dos: en la pared de
+// enfrente su sitio cambia de signo.
 export const HABITACIONES = [
-  { id: 'salon', nombre: 'Salón', articulo: 'el', precio: 0, zona: 'salon', suelo: 'suelo-roble', pared: 'pared-ramitas', huecos: VENTANAS },
+  { id: 'salon', nombre: 'Salón', articulo: 'el', precio: 0, zona: 'salon', suelo: 'suelo-roble', pared: 'pared-ramitas', plano: [0, 0], huecos: [['ventana', 2.9], ['ventana', -2.6], ['puerta', 0], ['puerta', 2.4]] },
   {
     id: 'cocina', nombre: 'Cocina', articulo: 'la', precio: 0, zona: 'cocina', suelo: 'suelo-damero', pared: 'pared-azulejo-verde',
-    huecos: [null, ['ventana', 1.6], ['ventana', -1.8], ['puerta', -2.6]]
+    plano: [2, 0], huecos: [['ventana', -2.9], ['puerta', -2.4], ['puerta', 2.4], ['puerta', -2.6]]
   },
   {
     id: 'comedor', nombre: 'Comedor', articulo: 'el', precio: 0, zona: 'comedor', suelo: 'suelo-espiga', pared: 'pared-rayas',
-    huecos: [['ventana', -2.4], ['ventana', 0], null, ['puerta', 0]]
+    plano: [1, 0], huecos: [['ventana', 0], ['puerta', 0], ['puerta', 2.4], ['puerta', 2.6]]
   },
   {
     id: 'bano', nombre: 'Baño', articulo: 'el', precio: 0, zona: 'bano', suelo: 'suelo-baldosa', pared: 'pared-azulejo-blanco',
-    huecos: [null, ['ventana', 2.4], null, ['puerta', 2.8]]
+    plano: [0, 1], huecos: [['puerta', -2.4], ['ventana', 2.4], null, ['puerta', 2.6]]
   },
   {
     id: 'dormitorio', nombre: 'Dormitorio', articulo: 'el', precio: 0, zona: 'dormitorio', suelo: 'suelo-moqueta', pared: 'pared-rosa',
-    huecos: [null, ['ventana', 0], ['ventana', 1.8], ['puerta', -2.6]]
+    plano: [1, 1], huecos: [['puerta', -2.6], null, ['puerta', 2.4], ['cristalera', 0]]
   },
   {
     id: 'lavadero', nombre: 'Lavadero', articulo: 'el', precio: 140, zona: 'lavadero', suelo: 'suelo-hidraulico', pared: 'pared-azul',
-    huecos: [['ventana', 2.6], null, null, ['puerta', 0]]
+    plano: [3, 0], huecos: [['ventana', 2.6], ['puerta', -2.4], ['ventana', 0], null]
   },
   {
     id: 'estudio', nombre: 'Estudio', articulo: 'el', precio: 180, zona: 'estudio', suelo: 'suelo-roble', pared: 'pared-salvia',
-    huecos: [['ventana', 0], ['ventana', -2.6], null, ['puerta', 2.6]]
+    plano: [2, 1], huecos: [['puerta', 2.6], ['puerta', -2.4], ['puerta', -2.4], ['cristalera', 2.6]]
   },
   {
     id: 'terraza', nombre: 'Terraza', articulo: 'la', precio: 200, zona: 'exterior', exterior: true, suelo: 'suelo-tarima', pared: 'valla-barandilla',
-    huecos: [['cristalera', 0], null, null, null]
+    plano: [1, 2], huecos: [['cristalera', 0], null, null, null]
   },
   {
     id: 'biblioteca', nombre: 'Biblioteca', articulo: 'la', precio: 220, zona: 'biblioteca', suelo: 'suelo-nogal', pared: 'pared-madera',
-    huecos: [null, ['ventana', 0], null, ['puerta', 0]]
+    plano: [3, 1], huecos: [null, ['puerta', 2.4], ['ventana', 0], ['puerta', -2.6]]
   },
   {
     id: 'gimnasio', nombre: 'Gimnasio', articulo: 'el', precio: 260, zona: 'gimnasio', suelo: 'suelo-goma', pared: 'pared-crema',
-    huecos: [null, ['ventana', -2.4], ['ventana', 2.4], ['puerta', -2.6]]
+    plano: [3, 2], huecos: [['puerta', 2.6], null, ['ventana', 0], ['ventana', 2.4]]
   },
   {
     id: 'juegos', nombre: 'Sala de juegos', articulo: 'la', precio: 300, zona: 'juegos', suelo: 'suelo-moqueta-azul', pared: 'pared-estrellas',
-    huecos: [null, ['ventana', 2.6], null, ['puerta', 2.6]]
+    plano: [0, 2], huecos: [['puerta', -2.6], ['ventana', 2.6], null, ['ventana', 0]]
   },
   {
     id: 'jardin', nombre: 'Jardín', articulo: 'el', precio: 320, zona: 'exterior', exterior: true, suelo: 'suelo-cesped', pared: 'valla-blanca',
-    huecos: [['cristalera', -2.6], null, null, null]
+    plano: [2, 2], huecos: [['cristalera', -2.6], null, null, null]
   }
 ];
 

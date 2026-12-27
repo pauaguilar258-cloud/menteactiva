@@ -787,7 +787,7 @@ const LUCES = {
 };
 
 // Une las piezas quietas que comparten material: de decenas de mallas quedan unas pocas.
-function fusionar(grupo) {
+export function fusionar(grupo) {
   grupo.updateMatrixWorld(true);
   const porMaterial = new Map();
   const quietas = [];
