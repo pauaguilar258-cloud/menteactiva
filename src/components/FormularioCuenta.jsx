@@ -12,7 +12,7 @@ const MODOS = {
   entrar: {
     pestana: 'Ya tengo cuenta',
     boton: 'Entrar',
-    texto: 'Recupera tus niveles, tu racha y tu sala en cualquier dispositivo.',
+    texto: 'Recupera tus niveles, tu racha y tu casa en cualquier dispositivo.',
     enviar: iniciarSesionConPassword
   }
 };

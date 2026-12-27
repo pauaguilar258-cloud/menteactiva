@@ -37,7 +37,7 @@ export default function Estadisticas({
           <h2 className="text-2xl font-bold">{resumen.sesionIniciada ? resumen.usuario : 'Tu cuenta'}</h2>
           <p className="text-tinta2">
             {resumen.sesionIniciada
-              ? 'Tu progreso y tu sala se guardan en la nube'
+              ? 'Tu progreso y tu casa se guardan en la nube'
               : 'Ahora mismo juegas como invitado, solo en este dispositivo'}
           </p>
         </div>

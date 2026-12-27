@@ -1,12 +1,12 @@
 import * as THREE from 'three';
-import { CATALOGO_MUEBLES } from '../utils/tiendaHabitacion';
+import { CATALOGO_MUEBLES } from '../data/muebles';
 import { crearMueble3D, liberarMueble3D } from './muebles3D';
 
 const LADO = 360;
 
 // Hace las fotos de public/muebles/<id>.webp a partir de los modelos 3D. La web no lo usa: si cambias un
 // modelo o añades un objeto, ejecútalo desde la consola con `npm run dev` y guarda ahí el resultado.
-export function fotografiar() {
+export function fotografiar(ids = CATALOGO_MUEBLES.map((m) => m.id)) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setSize(LADO, LADO, false);
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -20,7 +20,7 @@ export function fotografiar() {
   const direccion = new THREE.Vector3(0.62, 0.52, 1).normalize();
 
   const fotos = {};
-  for (const { id } of CATALOGO_MUEBLES) {
+  for (const id of ids) {
     const modelo = crearMueble3D(id);
     escena.add(modelo);
     const esfera = new THREE.Box3().setFromObject(modelo).getBoundingSphere(new THREE.Sphere());

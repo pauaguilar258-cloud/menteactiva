@@ -1,7 +1,7 @@
 import { Suspense, lazy, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   CircleUserRound, Coffee, LayoutGrid, Lightbulb, CalendarDays,
-  Moon, NotebookPen, Settings2, Sofa, Store, Sun, Trophy, X
+  Moon, NotebookPen, Settings2, House, Store, Sun, Trophy, X
 } from 'lucide-react';
 import { JUEGOS, obtenerPista } from './data/juegos';
 import Portada from './components/Portada';
@@ -72,7 +72,7 @@ const AMBIENTES = [
 
 const SECCIONES = [
   { pantalla: 'inicio', etiqueta: 'Juegos', icono: LayoutGrid },
-  { pantalla: 'sala', etiqueta: 'Mi sala', icono: Sofa },
+  { pantalla: 'sala', etiqueta: 'Mi casa', icono: House },
   { pantalla: 'tienda', etiqueta: 'Tienda', icono: Store },
   { pantalla: 'ranking', etiqueta: 'Ranking', icono: Trophy },
   { pantalla: 'perfil', etiqueta: 'Perfil', icono: CircleUserRound }
@@ -443,6 +443,7 @@ export default function App() {
             setEstadoHabitacion={cambiarSala}
             ambienteId={ambienteId}
             pestana={vista.pantalla === 'tienda' ? 'tienda' : 'habitacion'}
+            alAvisar={(texto) => setAviso({ texto })}
             setPestana={(p) => navegar({ pantalla: p === 'tienda' ? 'tienda' : 'sala' })}
           />
         );
@@ -586,7 +587,7 @@ export default function App() {
           <LimiteErrores
             key={`${vista.pantalla}-${vista.lanzamiento || ''}`}
             {...(vista.pantalla === 'sala' && {
-              titulo: 'La sala no se ha podido dibujar',
+              titulo: 'La casa no se ha podido dibujar',
               texto: 'Este navegador no ha podido abrir la vista en 3D. Tus objetos y granitos siguen guardados.'
             })}
           >

@@ -1,224 +1,22 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import {
+  TAU, C, mat, tela, brillante, metal, luz, matPintado, pieza, caja, cilindro, bola, torno, tubo, aro, patas, mesita, maceta, hojaMonstera, filaDeLibros, estanteria, animada, vapor, taza, pantallaDeLampara, cojin
+} from './piezas3D';
+import cocina from './muebles/cocina';
+import comedor from './muebles/comedor';
+import bano from './muebles/bano';
+import dormitorio from './muebles/dormitorio';
+import salon from './muebles/salon';
+import estudio from './muebles/estudio';
+import biblioteca from './muebles/biblioteca';
+import gimnasio from './muebles/gimnasio';
+import juegos from './muebles/juegos';
+import lavadero from './muebles/lavadero';
+import exterior from './muebles/exterior';
+import decoracion from './muebles/decoracion';
 
-const TAU = Math.PI * 2;
-
-const C = {
-  madera: '#a06a3c',
-  maderaOscura: '#6f4425',
-  maderaClara: '#d3a673',
-  crema: '#f6ead3',
-  lino: '#e7d6b8',
-  terracota: '#c4694a',
-  terracotaClara: '#dc9170',
-  salvia: '#93a883',
-  salviaOscura: '#7a906c',
-  hoja: '#5f8f5b',
-  hojaOscura: '#467348',
-  mostaza: '#e0ac4b',
-  azul: '#7ea3b0',
-  ciruela: '#94697b',
-  metal: '#4a423d',
-  dorado: '#d9ab52',
-  tierra: '#4b3324',
-  carbon: '#2a201b'
-};
-const LIBROS = [C.terracota, C.salvia, C.azul, C.mostaza, C.ciruela, C.crema, C.hojaOscura];
-
-// ---------- Materiales y texturas, compartidos entre objetos ----------
-const materiales = new Map();
-
-function mat(color, extra = {}) {
-  const clave = color + JSON.stringify(extra);
-  if (!materiales.has(clave)) {
-    materiales.set(clave, new THREE.MeshStandardMaterial({ color, roughness: 0.82, ...extra }));
-  }
-  return materiales.get(clave);
-}
-
-const tela = (color) => mat(color, { roughness: 1 });
-const brillante = (color) => mat(color, { roughness: 0.35 });
-const metal = (color) => mat(color, { roughness: 0.38, metalness: 0.45 });
-const luz = (color = '#ffe3a6', fuerza = 0.9) =>
-  mat(color, { emissive: '#ffbe62', emissiveIntensity: fuerza, side: THREE.DoubleSide });
-
-export function lienzo(ancho, alto, pintar) {
-  const canvas = document.createElement('canvas');
-  canvas.width = ancho;
-  canvas.height = alto;
-  pintar(canvas.getContext('2d'), ancho, alto);
-  const textura = new THREE.CanvasTexture(canvas);
-  textura.colorSpace = THREE.SRGBColorSpace;
-  textura.anisotropy = 4;
-  return textura;
-}
-
-function matPintado(clave, ancho, alto, pintar, extra = {}) {
-  if (!materiales.has(clave)) {
-    materiales.set(
-      clave,
-      new THREE.MeshStandardMaterial({ map: lienzo(ancho, alto, pintar), roughness: 0.95, ...extra })
-    );
-  }
-  return materiales.get(clave);
-}
-
-// ---------- Piezas: la posición es siempre el centro ----------
-function pieza(geometria, material, [x, y, z] = [0, 0, 0], [rx, ry, rz] = [0, 0, 0]) {
-  const malla = new THREE.Mesh(geometria, material);
-  malla.position.set(x, y, z);
-  malla.rotation.set(rx, ry, rz);
-  return malla;
-}
-
-const caja = (w, h, d, material, pos, rot, radio = 0.03) =>
-  pieza(new RoundedBoxGeometry(w, h, d, 3, Math.min(radio, w / 2.01, h / 2.01, d / 2.01)), material, pos, rot);
-
-const cilindro = (arriba, abajo, alto, material, pos, rot, lados = 28) =>
-  pieza(new THREE.CylinderGeometry(arriba, abajo, alto, lados), material, pos, rot);
-
-function bola(radio, material, pos, escala = [1, 1, 1], detalle = 24) {
-  const malla = pieza(new THREE.SphereGeometry(radio, detalle, Math.round(detalle * 0.7)), material, pos);
-  malla.scale.set(...escala);
-  return malla;
-}
-
-const torno = (perfil, material, pos, lados = 32) =>
-  pieza(new THREE.LatheGeometry(perfil.map(([r, y]) => new THREE.Vector2(r, y)), lados), material, pos);
-
-const tubo = (puntos, radio, material, pos) =>
-  pieza(
-    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos.map((p) => new THREE.Vector3(...p))), 24, radio, 8),
-    material,
-    pos
-  );
-
-const aro = (radio, grosor, material, pos, rot) =>
-  pieza(new THREE.TorusGeometry(radio, grosor, 10, 36), material, pos, rot);
-
-// Patas torneadas en las cuatro esquinas, algo abiertas hacia fuera
-function patas(ancho, fondo, alto, material, grosor = 0.035) {
-  return [-1, 1].flatMap((sx) =>
-    [-1, 1].map((sz) =>
-      cilindro(grosor, grosor * 0.65, alto, material, [(sx * ancho) / 2, alto / 2, (sz * fondo) / 2], [
-        -sz * 0.07,
-        0,
-        sx * 0.07
-      ])
-    )
-  );
-}
-
-function mesita(ancho, alto, fondo, material = mat(C.maderaClara)) {
-  return [
-    caja(ancho, 0.06, fondo, material, [0, alto - 0.03, 0]),
-    caja(ancho * 0.88, 0.13, fondo * 0.84, mat(C.madera), [0, alto - 0.12, 0]),
-    bola(0.02, metal(C.dorado), [0, alto - 0.12, fondo * 0.43]),
-    caja(ancho * 0.82, 0.03, fondo * 0.74, material, [0, 0.14, 0]),
-    ...patas(ancho * 0.84, fondo * 0.78, alto - 0.06, mat(C.madera))
-  ];
-}
-
-function maceta(radio, alto) {
-  return [
-    torno(
-      [[0, 0], [radio * 0.7, 0], [radio * 0.92, alto * 0.78], [radio * 1.04, alto * 0.8], [radio * 1.06, alto], [radio * 0.9, alto], [radio * 0.88, alto * 0.88], [0, alto * 0.88]],
-      mat(C.terracota)
-    ),
-    cilindro(radio * 0.87, radio * 0.87, 0.02, mat(C.tierra), [0, alto * 0.89, 0])
-  ];
-}
-
-// Hoja de monstera: un corazón con cortes, curvado hacia abajo
-function hojaMonstera(tamano) {
-  const forma = new THREE.Shape();
-  const PASOS = 72;
-  for (let i = 0; i <= PASOS; i += 1) {
-    const a = (i / PASOS) * TAU;
-    const corazon = 0.72 + 0.28 * Math.cos(a) - 0.3 * Math.exp(-((a - Math.PI) ** 2) * 9);
-    const lateral = Math.abs(Math.sin(a));
-    const corte = lateral > 0.35 && Math.cos(a * 11) > 0.72 ? 0.62 : 1;
-    const x = Math.sin(a) * corazon * corte * 0.82;
-    const y = Math.cos(a) * corazon + 0.55;
-    if (i === 0) forma.moveTo(x, y);
-    else forma.lineTo(x, y);
-  }
-  const geometria = new THREE.ShapeGeometry(forma, 1);
-  const pos = geometria.attributes.position;
-  for (let i = 0; i < pos.count; i += 1) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    pos.setXYZ(i, x * tamano, y * tamano, (-0.16 * y * y - 0.22 * x * x) * tamano);
-  }
-  geometria.computeVertexNormals();
-  return geometria;
-}
-
-function filaDeLibros(ancho, base, z, semilla, tumbado = false) {
-  const piezas = [];
-  let x = -ancho / 2;
-  for (let i = 0; x < ancho / 2 - 0.05; i += 1) {
-    const n = (semilla * 7 + i * 5) % 11;
-    const grosor = 0.05 + (n % 4) * 0.012;
-    const alto = 0.23 + (n % 5) * 0.018;
-    if (x + grosor > ancho / 2) break;
-    piezas.push(
-      caja(grosor - 0.006, alto, 0.2, tela(LIBROS[(semilla + i * 3) % LIBROS.length]), [x + grosor / 2, base + alto / 2, z], undefined, 0.01)
-    );
-    x += grosor;
-    if (tumbado && i === 5) break;
-  }
-  return piezas;
-}
-
-function estanteria(ancho, alto, fondo, baldas, material, trasera) {
-  const g = 0.05;
-  return [
-    caja(g, alto, fondo, material, [-ancho / 2 + g / 2, alto / 2, 0], undefined, 0.015),
-    caja(g, alto, fondo, material, [ancho / 2 - g / 2, alto / 2, 0], undefined, 0.015),
-    caja(ancho - g, alto - 0.04, 0.03, trasera, [0, alto / 2, -fondo / 2 + 0.02], undefined, 0.01),
-    caja(ancho + 0.05, 0.05, fondo + 0.04, material, [0, alto, 0], undefined, 0.02),
-    ...baldas.map((y) => caja(ancho - g, 0.04, fondo - 0.02, material, [0, y, 0], undefined, 0.012))
-  ];
-}
-
-function animada(malla, mover) {
-  malla.userData.animar = mover;
-  return malla;
-}
-
-function vapor(x, y, z) {
-  return [0, 1].map((i) =>
-    animada(
-      bola(0.035, mat('#fffaf0', { transparent: true, opacity: 0.35, depthWrite: false }), [x, y, z], [1, 1.5, 1], 10),
-      (m, t) => {
-        const f = (t * 0.35 + i * 0.5) % 1;
-        m.position.set(x + Math.sin(f * 7 + i * 2) * 0.025, y + f * 0.26, z);
-        m.scale.setScalar(0.25 + Math.sin(f * Math.PI) * 0.8);
-      }
-    )
-  );
-}
-
-function taza(x, y, z) {
-  return [
-    torno([[0, 0], [0.055, 0], [0.075, 0.03], [0.08, 0.11], [0.07, 0.11], [0.062, 0.03], [0, 0.03]], brillante(C.crema), [x, y, z], 20),
-    cilindro(0.071, 0.071, 0.005, mat('#6b4128'), [x, y + 0.092, z]),
-    aro(0.032, 0.009, brillante(C.crema), [x + 0.09, y + 0.06, z])
-  ];
-}
-
-const pantallaDeLampara = (arriba, abajo, alto, pos) => [
-  pieza(new THREE.CylinderGeometry(arriba, abajo, alto, 32, 1, true), luz(), pos),
-  aro(abajo, 0.008, tela(C.lino), [pos[0], pos[1] - alto / 2, pos[2]], [Math.PI / 2, 0, 0]),
-  aro(arriba, 0.008, tela(C.lino), [pos[0], pos[1] + alto / 2, pos[2]], [Math.PI / 2, 0, 0])
-];
-
-const cojin = (w, h, d, color, pos, rot) => caja(w, h, d, tela(color), pos, rot, Math.min(w, h, d) * 0.48);
-
-// ---------- Catálogo ----------
-const MODELOS = {
+const BASICOS = {
   'alfombra-tejida': () => {
     const dibujo = matPintado('alfombra', 512, 352, (c, w, h) => {
       c.fillStyle = C.terracota;
@@ -944,13 +742,48 @@ const MODELOS = {
   }
 };
 
+const MODELOS = {
+  ...BASICOS,
+  ...cocina,
+  ...comedor,
+  ...bano,
+  ...dormitorio,
+  ...salon,
+  ...estudio,
+  ...biblioteca,
+  ...gimnasio,
+  ...juegos,
+  ...lavadero,
+  ...exterior,
+  ...decoracion
+};
+
 // Luz real que desprende cada objeto: altura, color, fuerza y alcance.
 const LUCES = {
   'lampara-pie': [1.42, 0, '#ffc983', 6, 5],
   'lampara-mesa': [0.5, 0, '#ffc983', 3, 3.5],
   'mesita-noche': [0.8, 0, '#ffc983', 2.5, 3],
   'chimenea-lena': [0.4, 0.55, '#ff9a4a', 5, 4.5],
-  'guirnalda-luces': [0, 0.3, '#ffcf8a', 2, 3]
+  'guirnalda-luces': [0, 0.3, '#ffcf8a', 2, 3],
+  aparador: [1.05, 0, '#ffc983', 2.5, 3],
+  'lampara-arco': [1.3, 0, '#ffc983', 5, 5],
+  'mesita-redonda': [0.78, 0, '#ffc983', 2.5, 3],
+  tocador: [1.05, 0.1, '#ffe0b0', 2, 2.5],
+  'lampara-luna': [0.3, 0, '#ffe3b0', 3, 3.5],
+  'arbol-navidad': [0.9, 0.5, '#ffcf8a', 3, 3.5],
+  recibidor: [1, 0, '#ffc983', 2.5, 3],
+  escritorio: [1.05, 0.1, '#ffd79a', 2.5, 3],
+  'lampara-setas': [0.35, 0.1, '#ffb46a', 3, 3],
+  'mesa-lectura': [1.05, 0, '#ffc983', 3, 3.5],
+  'lampara-lectura': [1.15, 0.2, '#ffc983', 4, 4],
+  farol: [1.42, 0, '#ffcf8a', 5, 5],
+  'postes-luces': [1.4, 0, '#ffcf8a', 5, 5],
+  barbacoa: [0.95, 0, '#ff9a4a', 2, 2.5],
+  velas: [0.45, 0, '#ffb25a', 2, 2.5],
+  'lampara-lava': [0.45, 0, '#ff9a5a', 2, 2.5],
+  aplique: [0.1, 0.3, '#ffc983', 3, 3.5],
+  farolillos: [-0.1, 0.35, '#ffbe7a', 2.5, 3],
+  'neon-corazon': [0, 0.3, '#ff8f7a', 2.5, 3]
 };
 
 // Une las piezas quietas que comparten material: de decenas de mallas quedan unas pocas.
@@ -979,7 +812,7 @@ function fusionar(grupo) {
   });
 }
 
-export function crearMueble3D(id, { conLuz = false } = {}) {
+export function crearMueble3D(id) {
   const grupo = new THREE.Group();
   const piezas = MODELOS[id]?.() || [caja(0.6, 0.45, 0.4, mat(C.maderaClara), [0, 0.225, 0])];
   grupo.add(...piezas);
@@ -997,13 +830,9 @@ export function crearMueble3D(id, { conLuz = false } = {}) {
   grupo.userData.animar = animadas.length > 0 ? (t) => animadas.forEach((o) => o.userData.animar(o, t)) : null;
   grupo.userData.animar?.(0);
 
-  if (conLuz && LUCES[id]) {
+  if (LUCES[id]) {
     const [y, z, color, fuerza, alcance] = LUCES[id];
-    const punto = new THREE.PointLight(color, fuerza, alcance, 1.6);
-    punto.position.set(0, y, z);
-    grupo.add(punto);
-    grupo.userData.luz = punto;
-    grupo.userData.fuerzaLuz = fuerza;
+    grupo.userData.foco = { sitio: new THREE.Vector3(0, y, z), color, fuerza, alcance };
   }
   return grupo;
 }
