@@ -720,7 +720,7 @@ export default function CodigoCooperativo({
               </div>
 
               {errorSetup && (
-                <p className="text-xs font-bold text-[#8C2D19]">{errorSetup}</p>
+                <p className="text-xs font-bold text-rose-700">{errorSetup}</p>
               )}
 
               <button
@@ -832,7 +832,7 @@ export default function CodigoCooperativo({
                   </div>
 
                   {errorIntento && (
-                    <p className="text-xs font-bold text-[#8C2D19]">{errorIntento}</p>
+                    <p className="text-xs font-bold text-rose-700">{errorIntento}</p>
                   )}
                 </form>
               )}
@@ -978,7 +978,7 @@ export default function CodigoCooperativo({
               </div>
 
               {errorOnline && (
-                <p className="text-xs font-bold text-[#8C2D19]">{errorOnline}</p>
+                <p className="text-xs font-bold text-rose-700">{errorOnline}</p>
               )}
             </div>
           ) : (
@@ -1110,10 +1110,10 @@ export default function CodigoCooperativo({
                   </form>
                 ) : (
                   <div className="bg-[#F2E3C4] border border-[#D4B379] rounded-3xl p-5 text-center space-y-1">
-                    <p className="text-sm font-bold text-tinta">
+                    <p className="text-sm font-bold text-[#2C1D14]">
                       Esperando a que el otro jugador entre a la sala y elija su número secreto...
                     </p>
-                    <p className="text-xs text-tinta2">
+                    <p className="text-sm text-[#5C4030]">
                       Comparte el código <strong>{salaData.codigo_sala}</strong> con tu compañero.
                     </p>
                   </div>
@@ -1189,7 +1189,7 @@ export default function CodigoCooperativo({
               )}
 
               {errorOnline && (
-                <p className="text-xs font-bold text-[#8C2D19]">{errorOnline}</p>
+                <p className="text-xs font-bold text-rose-700">{errorOnline}</p>
               )}
 
               <div className="bg-papel border border-linea rounded-3xl p-5">
