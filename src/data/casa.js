@@ -10,6 +10,7 @@ export const HABITACIONES = [
   { id: 'bano', nombre: 'Baño', articulo: 'el', precio: 0, zona: 'bano', suelo: 'suelo-baldosa', pared: 'pared-azulejo-blanco', planta: [-13.5, -2.4, 7.1, 6.2], ventanas: [[], [0]] },
   { id: 'dormitorio', nombre: 'Dormitorio', articulo: 'el', precio: 0, zona: 'dormitorio', suelo: 'suelo-moqueta', pared: 'pared-rosa', planta: [-6.4, -2.4, 9.4, 8.4] },
   { id: 'lavadero', nombre: 'Lavadero', articulo: 'el', precio: 140, zona: 'lavadero', suelo: 'suelo-hidraulico', pared: 'pared-azul', planta: [7, -11.2, 5.4, 5.6], ventanas: [[0]] },
+  { id: 'musica', nombre: 'Sala de música', articulo: 'la', precio: 280, zona: 'musica', suelo: 'suelo-nogal', pared: 'pared-pentagrama', planta: [12.4, -13.4, 7, 7.8], ventanas: [[-1.6], [], [0.6]] },
   { id: 'estudio', nombre: 'Estudio', articulo: 'el', precio: 180, zona: 'estudio', suelo: 'suelo-roble', pared: 'pared-salvia', planta: [3, -5.6, 7.8, 6.6] },
   {
     id: 'terraza', nombre: 'Terraza', articulo: 'la', precio: 200, zona: 'exterior', exterior: true, suelo: 'suelo-tarima', pared: 'valla-barandilla',
@@ -17,7 +18,7 @@ export const HABITACIONES = [
   },
   { id: 'biblioteca', nombre: 'Biblioteca', articulo: 'la', precio: 220, zona: 'biblioteca', suelo: 'suelo-nogal', pared: 'pared-madera', planta: [3, 1, 7.8, 7.4], ventanas: [[], [], [2]] },
   { id: 'gimnasio', nombre: 'Gimnasio', articulo: 'el', precio: 260, zona: 'gimnasio', suelo: 'suelo-goma', pared: 'pared-crema', planta: [3, 8.4, 9.4, 7.8], ventanas: [[], [], [0]] },
-  { id: 'juegos', nombre: 'Sala de juegos', articulo: 'la', precio: 300, zona: 'juegos', suelo: 'suelo-moqueta-azul', pared: 'pared-estrellas', planta: [10.8, -5.6, 9.2, 8.8], ventanas: [[3], [], [0]] },
+  { id: 'juegos', nombre: 'Sala de juegos', articulo: 'la', precio: 300, zona: 'juegos', suelo: 'suelo-moqueta-azul', pared: 'pared-estrellas', planta: [10.8, -5.6, 9.2, 8.8], ventanas: [[], [], [0]] },
   {
     id: 'jardin', nombre: 'Jardín', articulo: 'el', precio: 320, zona: 'exterior', exterior: true, suelo: 'suelo-cesped', pared: 'valla-blanca',
     planta: [-20, 3.8, 13.6, 12.4], fachada: [-13.5, -6.4]
@@ -37,6 +38,7 @@ const PASOS = [
   ['puerta', 'cocina', 'lavadero', -8.4],
   ['puerta', 'estudio', 'biblioteca', 6.2],
   ['puerta', 'estudio', 'juegos', -2.2],
+  ['puerta', 'musica', 'juegos', 17.2],
   ['cristalera', 'dormitorio', 'terraza', -1.7],
   ['puerta', 'terraza', 'gimnasio', 10.4],
   ['cancela', 'jardin', 'terraza', 9.4]
@@ -117,7 +119,8 @@ export const ZONAS = [
   { id: 'exterior', nombre: 'Terraza y jardín' },
   { id: 'biblioteca', nombre: 'Biblioteca' },
   { id: 'gimnasio', nombre: 'Gimnasio' },
-  { id: 'juegos', nombre: 'Juegos' }
+  { id: 'juegos', nombre: 'Juegos' },
+  { id: 'musica', nombre: 'Música' }
 ];
 
 // Los dibujos están en src/components/dibujosCasa.js con el mismo id.
@@ -134,6 +137,8 @@ export const SUELOS = [
   { id: 'suelo-moqueta', nombre: 'Moqueta crema', precio: 40 },
   { id: 'suelo-moqueta-azul', nombre: 'Moqueta azul', precio: 40 },
   { id: 'suelo-goma', nombre: 'Goma de gimnasio', precio: 40 },
+  { id: 'suelo-tablero', nombre: 'Tarima rosa', precio: 45 },
+  { id: 'suelo-moqueta-vino', nombre: 'Moqueta granate', precio: 40 },
   { id: 'suelo-cemento', nombre: 'Cemento pulido', precio: 40 },
   { id: 'suelo-tarima', nombre: 'Tarima exterior', precio: 45, exterior: true },
   { id: 'suelo-cesped', nombre: 'Césped', precio: 45, exterior: true },
@@ -156,6 +161,10 @@ export const PAREDES_CASA = [
   { id: 'pared-estrellas', nombre: 'Noche estrellada', precio: 60 },
   { id: 'pared-azulejo-blanco', nombre: 'Azulejo blanco', precio: 50 },
   { id: 'pared-azulejo-verde', nombre: 'Azulejo verde', precio: 50 },
+  { id: 'pared-pentagrama', nombre: 'Pentagrama', precio: 55 },
+  { id: 'pared-acustica', nombre: 'Paneles acústicos', precio: 60 },
+  { id: 'pared-cuadros', nombre: 'Cuadritos', precio: 45 },
+  { id: 'pared-nubes', nombre: 'Nubes', precio: 55 },
   { id: 'pared-ladrillo', nombre: 'Ladrillo visto', precio: 65 },
   { id: 'pared-madera', nombre: 'Paneles de madera', precio: 70 },
   { id: 'valla-blanca', nombre: 'Valla blanca', precio: 45, exterior: true },

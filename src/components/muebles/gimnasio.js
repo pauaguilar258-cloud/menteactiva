@@ -12,6 +12,45 @@ const mancuerna = (x, y, z, color, r = 0.06) => [
 ];
 
 export default {
+  remo: () => [
+    caja(0.09, 0.07, 1.7, acero(), [0, 0.2, 0.1], undefined, 0.02),
+    caja(0.5, 0.05, 0.08, oscuro(), [0, 0.03, 0.9], undefined, 0.02),
+    caja(0.07, 0.2, 0.07, oscuro(), [0, 0.11, 0.88], undefined, 0.016),
+    caja(0.5, 0.05, 0.08, oscuro(), [0, 0.03, -0.72], undefined, 0.02),
+    caja(0.07, 0.2, 0.07, oscuro(), [0, 0.11, -0.7], undefined, 0.016),
+    cilindro(0.26, 0.26, 0.16, brillante(C.azul), [0, 0.36, -0.78], [0, 0, Math.PI / 2], 36),
+    ...enLados((l) => [
+      cilindro(0.18, 0.18, 0.01, oscuro(), [l * 0.083, 0.36, -0.78], [0, 0, Math.PI / 2], 30),
+      caja(0.12, 0.28, 0.03, oscuro(), [l * 0.13, 0.28, -0.42], [-0.7, 0, 0], 0.012)
+    ]),
+    caja(0.04, 0.5, 0.05, oscuro(), [0, 0.72, -0.72], [0.2, 0, 0], 0.014),
+    caja(0.24, 0.17, 0.03, oscuro(), [0, 0.98, -0.66], [-0.2, 0, 0], 0.014),
+    caja(0.18, 0.11, 0.006, luz('#a9d6c6', 0.35), [0, 0.985, -0.643], [-0.2, 0, 0], 0.002),
+    (() => {
+      const carro = new THREE.Group();
+      carro.add(cojin(0.32, 0.08, 0.26, C.carbon, [0, 0.31, 0]), caja(0.14, 0.05, 0.18, oscuro(), [0, 0.255, 0], undefined, 0.012));
+      return animada(carro, (m, t) => {
+        m.position.z = 0.3 + Math.sin(t * 1.5) * 0.25;
+      });
+    })(),
+    cilindro(0.015, 0.015, 0.44, mat(C.madera), [0, 0.45, -0.46], [0, 0, Math.PI / 2], 12)
+  ],
+
+  'cuerda-comba': () => [
+    caja(0.34, 0.07, 0.05, mat(C.maderaClara), [0, 0.3, 0.025], undefined, 0.014),
+    ...enLados((l) => cilindro(0.012, 0.012, 0.08, metal(C.dorado), [l * 0.09, 0.3, 0.08], [Math.PI / 2, 0, 0], 10)),
+    ...[0.24, 0.31, 0.38].map((h, i) => tubo([[-0.1, 0.31, 0.09], [-0.15 - i * 0.012, 0.1, 0.085 + i * 0.006], [0, 0.28 - h * 1.4, 0.09], [0.15 + i * 0.012, 0.1, 0.085 + i * 0.006], [0.1, 0.31, 0.09]], 0.009, tela(C.terracota))),
+    ...enLados((l) => cilindro(0.018, 0.022, 0.16, mat(C.madera), [l * 0.2, 0.06, 0.1], [0, 0, l * 0.16], 14))
+  ],
+
+  'steps-aerobic': () => [
+    ...veces(3, (i) => caja(0.94 - i * 0.02, 0.075, 0.4 - i * 0.02, mat([C.ciruela, '#a87d8f', C.ciruela][i], { roughness: 0.7 }), [0, 0.04 + i * 0.08, 0], undefined, 0.02)),
+    ...veces(7, (i) => caja(0.06, 0.006, 0.3, mat('#57504b', { roughness: 1 }), [-0.36 + i * 0.12, 0.24, 0], undefined, 0.002)),
+    cilindro(0.045, 0.045, 0.2, mat(C.azul, { roughness: 0.35 }), [0.56, 0.1, 0.12], undefined, 18),
+    cilindro(0.024, 0.024, 0.04, mat(C.crema), [0.56, 0.22, 0.12], undefined, 14),
+    cojin(0.3, 0.05, 0.2, C.crema, [-0.18, 0.265, 0.02])
+  ],
+
   'cinta-correr': () => [
     caja(0.66, 0.12, 1.5, oscuro(), [0, 0.1, 0], undefined, 0.03),
     caja(0.48, 0.02, 1.4, mat('#26221f', { roughness: 1 }), [0, 0.165, 0], undefined, 0.006),

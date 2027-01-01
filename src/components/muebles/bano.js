@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
-  C, acero, agua, animada, aro, bola, brillante, caja, cilindro, cojin, cristal, enLados, mat, metal, muebleBajo, patas, pieza, tela, torno, tubo,
-  vapor, veces, TAU
+  C, acero, agua, animada, aro, bola, brillante, caja, cilindro, cojin, cristal, enLados, mat, metal, muebleBajo, patas, pieza, tela,
+  torno, tubo, vapor, veces, TAU
 } from '../piezas3D';
 
 const loza = () => brillante(C.blanco);
@@ -20,6 +20,46 @@ const pila = (x, y, z) => [
 ];
 
 export default {
+  'armario-bano': () => [
+    ...patas(0.38, 0.24, 0.14, mat(C.madera), 0.022),
+    caja(0.5, 1.5, 0.34, mat(C.azul), [0, 0.88, 0], undefined, 0.016),
+    caja(0.54, 0.04, 0.38, mat(C.maderaClara), [0, 1.65, 0], undefined, 0.012),
+    ...[[0.45, 0.58], [1.33, 0.52]].map(([y, h]) => caja(0.44, h, 0.02, mat(C.azul, { roughness: 0.6 }), [0, y, 0.172], undefined, 0.01)),
+    caja(0.44, 0.24, 0.02, mat('#5b7884'), [0, 0.9, 0.165], undefined, 0.006),
+    ...[[-0.11, C.crema], [0.11, C.rosa]].flatMap(([x, color]) => veces(2, (i) => cilindro(0.05, 0.05, 0.16, tela(color), [x, 0.835 + i * 0.1, 0.13], [Math.PI / 2, 0, 0], 18))),
+    ...[[0.19, 0.66], [0.19, 1.14]].map(([x, y]) => bola(0.018, metal(C.dorado), [x, y, 0.19], undefined, 12)),
+    cilindro(0.06, 0.05, 0.1, brillante(C.crema), [0.1, 1.72, 0], undefined, 18),
+    ...veces(6, (i) => tubo([[0.1, 1.77, 0], [0.1 + Math.cos(i * 1.05) * 0.08, 1.84, Math.sin(i * 1.05) * 0.08], [0.1 + Math.cos(i * 1.05) * 0.16, 1.72 - (i % 3) * 0.04, Math.sin(i * 1.05) * 0.13]], 0.009, mat(C.hoja)))
+  ],
+
+  'bano-japones': () => [
+    ...veces(20, (i) => {
+      const a = (i / 20) * TAU;
+      return caja(0.17, 0.66, 0.05, mat(i % 2 ? C.maderaClara : '#c69a66'), [Math.sin(a) * 0.5, 0.33, Math.cos(a) * 0.5], [0, a, 0], 0.012);
+    }),
+    ...[0.12, 0.54].map((y) => aro(0.53, 0.012, metal(C.dorado), [0, y, 0], [Math.PI / 2, 0, 0])),
+    cilindro(0.48, 0.48, 0.02, agua(), [0, 0.56, 0], undefined, 40),
+    ...veces(5, (i) => bola(0.045, tela(i % 2 ? C.rosa : C.terracotaClara), [Math.cos(i * 2.4) * (0.12 + i * 0.05), 0.575, Math.sin(i * 2.4) * (0.12 + i * 0.05)], [1, 0.25, 1], 10)),
+    caja(0.5, 0.14, 0.26, mat(C.madera), [0, 0.07, 0.7], undefined, 0.016),
+    caja(0.26, 0.03, 1.1, mat(C.madera), [0.2, 0.675, 0], undefined, 0.01),
+    ...toalla(C.crema, [0.2, 0.62, 0.55], 0.22, 0.2),
+    ...vapor(-0.15, 0.62, 0)
+  ],
+
+  'estante-bano': () => [
+    ...[0, 0.3].map((y) => caja(0.74, 0.03, 0.18, mat(C.maderaClara), [0, y - 0.15, 0.09], undefined, 0.01)),
+    ...enLados((l) => caja(0.02, 0.5, 0.02, metal(C.dorado), [l * 0.33, 0, 0.02], undefined, 0.005)),
+    ...[[-0.26, C.terracota, 0.13], [-0.15, C.crema, 0.1], [-0.05, C.azul, 0.15]].flatMap(([x, color, h]) => [
+      cilindro(0.036, 0.036, h, mat(color, { roughness: 0.4 }), [x, -0.135 + h / 2, 0.09], undefined, 18),
+      cilindro(0.016, 0.016, 0.03, metal(C.dorado), [x, -0.12 + h, 0.09], undefined, 12)
+    ]),
+    ...veces(3, (i) => caja(0.24, 0.055, 0.15, tela([C.rosa, C.crema, C.salvia][i]), [0.2, -0.105 + i * 0.057, 0.09], undefined, 0.025)),
+    cilindro(0.055, 0.045, 0.09, brillante(C.terracota), [-0.2, 0.21, 0.09], undefined, 18),
+    ...veces(7, (i) => tubo([[-0.2, 0.25, 0.09], [-0.2 + Math.cos(i * 0.9) * 0.08, 0.3, 0.09 + Math.sin(i * 0.9) * 0.05], [-0.2 + Math.cos(i * 0.9) * 0.14, 0.18 - (i % 3) * 0.05, 0.12 + Math.sin(i * 0.9) * 0.05]], 0.008, mat(C.hoja))),
+    cilindro(0.045, 0.045, 0.09, mat(C.crema), [0.16, 0.21, 0.09], undefined, 18),
+    cilindro(0.003, 0.003, 0.03, mat(C.carbon), [0.16, 0.268, 0.09], undefined, 6)
+  ],
+
   ducha: () => [
     caja(1.05, 0.08, 1.05, loza(), [0, 0.04, 0], undefined, 0.03),
     cilindro(0.04, 0.04, 0.008, acero(), [0, 0.084, 0], undefined, 18),

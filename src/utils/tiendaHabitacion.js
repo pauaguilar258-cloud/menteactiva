@@ -8,7 +8,8 @@ export const ESTADO_INICIAL_HABITACION = {
   colocados: {},
   salas: [],
   estilos: {},
-  estilosComprados: []
+  estilosComprados: [],
+  colores: {}
 };
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
@@ -18,7 +19,7 @@ function claveStorage(usuario) {
   return `habitacion_3d_${usuario || 'Invitado'}`;
 }
 
-// Las salas guardadas antes de que hubiera casa no traen `salas` ni `estilos`: se leen como vacíos
+// Las salas guardadas antes de que hubiera casa no traen `salas`, `estilos` ni `colores`: se leen como vacíos
 function normalizar(estado) {
   return {
     granos: typeof estado.granos === 'number' ? Math.max(0, estado.granos) : 0,
@@ -26,7 +27,8 @@ function normalizar(estado) {
     colocados: objeto(estado.colocados),
     salas: lista(estado.salas),
     estilos: objeto(estado.estilos),
-    estilosComprados: lista(estado.estilosComprados)
+    estilosComprados: lista(estado.estilosComprados),
+    colores: objeto(estado.colores)
   };
 }
 

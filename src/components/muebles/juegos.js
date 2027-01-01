@@ -1,12 +1,101 @@
 import * as THREE from 'three';
 import {
-  C, acero, animada, aro, bola, brillante, caja, cilindro, cristal, cuadroColgado, enLados, luz, mat, matPintado, metal, patas, pieza, silla, tela,
-  torno, tubo, veces, TAU
+  C, acero, animada, aro, bola, brillante, caja, cilindro, cristal, cuadroColgado, enLados, luz, mat, matPintado, metal, patas, pieza,
+  silla, tela, torno, tubo, veces, TAU
 } from '../piezas3D';
 
 const BOLAS = [C.terracota, C.mostaza, C.azul, C.ciruela, C.hoja, '#d98a4a', C.carbon];
 
 export default {
+  pinball: () => [
+    ...enLados((l) => enLados((k) => caja(0.05, 0.62 + (k < 0 ? 0.06 : 0), 0.05, acero(), [l * 0.28, 0.32, k * 0.5], undefined, 0.01))),
+    caja(0.68, 0.2, 1.24, mat(C.ciruela), [0, 0.74, 0], [0.07, 0, 0], 0.016),
+    caja(0.6, 0.01, 1.14, mat('#3f5a72', { roughness: 0.35 }), [0, 0.845, 0], [0.07, 0, 0], 0.004),
+    ...[[-0.14, -0.28, C.terracota], [0.14, -0.28, C.mostaza], [0, -0.08, C.salvia]].flatMap(([x, z, color]) => [
+      cilindro(0.055, 0.06, 0.05, brillante(color), [x, 0.875 - z * 0.07, z], [0.07, 0, 0], 22),
+      cilindro(0.03, 0.03, 0.02, luz('#ffe3a6', 0.8), [x, 0.91 - z * 0.07, z], [0.07, 0, 0], 18)
+    ]),
+    ...enLados((l) => [
+      caja(0.14, 0.025, 0.03, mat(C.crema), [l * 0.1, 0.83, 0.38], [0, l * 0.45, 0], 0.01),
+      caja(0.02, 0.05, 0.42, brillante(C.terracota), [l * 0.24, 0.862, 0.14], [0.07, 0, 0], 0.008),
+      cilindro(0.02, 0.02, 0.03, brillante(C.mostaza), [l * 0.35, 0.72, 0.5], [0, 0, Math.PI / 2], 14)
+    ]),
+    bola(0.02, acero(), [0.06, 0.86, 0.18], undefined, 14),
+    caja(0.72, 0.62, 0.16, mat(C.ciruela), [0, 1.18, -0.58], undefined, 0.016),
+    pieza(
+      new THREE.PlaneGeometry(0.62, 0.5),
+      matPintado('pinball', 248, 200, (c, w, h) => {
+        c.fillStyle = '#2f3f5c';
+        c.fillRect(0, 0, w, h);
+        [[40, 46, 26, '#e0ac4b'], [205, 60, 18, '#c4694a'], [190, 158, 30, '#93a883']].forEach(([x, y, r, color]) => {
+          c.fillStyle = color;
+          c.beginPath();
+          c.arc(x, y, r, 0, TAU);
+          c.fill();
+        });
+        c.fillStyle = '#fbf4e4';
+        for (let i = 0; i < 26; i += 1) c.fillRect((i * 67) % w, (i * 43) % h, 3, 3);
+        c.fillStyle = '#e6b5a8';
+        c.beginPath();
+        c.moveTo(124, 36);
+        c.quadraticCurveTo(160, 84, 142, 138);
+        c.lineTo(106, 138);
+        c.quadraticCurveTo(88, 84, 124, 36);
+        c.fill();
+        c.fillStyle = '#7ea3b0';
+        c.beginPath();
+        c.arc(124, 86, 12, 0, TAU);
+        c.fill();
+        c.fillStyle = '#e0ac4b';
+        c.beginPath();
+        c.moveTo(110, 140);
+        c.lineTo(138, 140);
+        c.lineTo(124, 176);
+        c.fill();
+      }, { roughness: 0.4, emissive: '#ffffff', emissiveIntensity: 0.06 }),
+      [0, 1.19, -0.498]
+    )
+  ],
+
+  'aire-hockey': () => [
+    caja(0.96, 0.2, 1.74, brillante(C.azul), [0, 0.72, 0], undefined, 0.05),
+    caja(0.84, 0.01, 1.6, mat(C.blanco, { roughness: 0.3 }), [0, 0.825, 0], undefined, 0.004),
+    ...enLados((l) => [
+      caja(0.05, 0.05, 1.68, mat(C.crema), [l * 0.44, 0.84, 0], undefined, 0.016),
+      caja(0.84, 0.05, 0.05, mat(C.crema), [0, 0.84, l * 0.82], undefined, 0.016),
+      caja(0.3, 0.03, 0.06, mat(C.carbon), [0, 0.845, l * 0.82], undefined, 0.008),
+      caja(0.66, 0.6, 0.16, mat('#57717d'), [0, 0.32, l * 0.6], undefined, 0.03),
+      cilindro(0.065, 0.07, 0.03, brillante(l < 0 ? C.terracota : C.mostaza), [l * 0.12, 0.845, l * 0.5], undefined, 26),
+      cilindro(0.024, 0.03, 0.06, brillante(l < 0 ? C.terracota : C.mostaza), [l * 0.12, 0.885, l * 0.5], undefined, 18)
+    ]),
+    caja(0.84, 0.004, 0.02, mat(C.terracota), [0, 0.832, 0], undefined, 0.001),
+    aro(0.15, 0.006, mat(C.terracota), [0, 0.831, 0], [Math.PI / 2, 0, 0]),
+    animada(cilindro(0.04, 0.04, 0.012, mat(C.carbon), [0, 0.84, 0], undefined, 22), (m, t) => {
+      m.position.x = Math.sin(t * 1.9) * 0.26;
+      m.position.z = Math.sin(t * 1.3) * 0.36;
+    })
+  ],
+
+  'puf-pera': () => [
+    torno([[0, 0.02], [0.36, 0], [0.45, 0.1], [0.43, 0.26], [0.3, 0.5], [0.16, 0.66], [0.05, 0.72], [0, 0.72]], tela(C.terracota), [0, 0, 0], 36),
+    bola(0.3, tela(C.terracota), [0, 0.3, 0.16], [1.1, 0.42, 0.9], 24),
+    ...veces(6, (i) => {
+      const a = (i / 6) * TAU;
+      return tubo([[0.455, 0.1], [0.436, 0.26], [0.305, 0.5], [0.165, 0.66], [0.04, 0.725]].map(([r, y]) => [Math.cos(a) * r, y, Math.sin(a) * r]), 0.006, tela(C.terracotaClara));
+    }),
+    aro(0.04, 0.012, tela(C.terracotaClara), [0, 0.755, 0])
+  ],
+
+  'mesa-cartas': () => [
+    cilindro(0.56, 0.56, 0.05, mat(C.madera), [0, 0.72, 0], undefined, 8),
+    cilindro(0.5, 0.5, 0.012, tela('#56805f'), [0, 0.75, 0], undefined, 8),
+    torno([[0, 0], [0.26, 0], [0.24, 0.04], [0.06, 0.1], [0.05, 0.5], [0.13, 0.69], [0, 0.69]], mat(C.madera), [0, 0, 0], 28),
+    ...veces(5, (i) => caja(0.085, 0.003, 0.12, mat(i % 2 ? C.blanco : C.crema), [-0.12 + i * 0.06, 0.759 + i * 0.002, 0.24], [0, 0.35 - i * 0.17, 0], 0.001)),
+    ...veces(3, (i) => caja(0.085, 0.003, 0.12, mat(C.terracota), [-0.1 + i * 0.1, 0.759, -0.04], undefined, 0.001)),
+    caja(0.085, 0.04, 0.12, mat(C.terracota), [-0.28, 0.777, -0.06], undefined, 0.006),
+    ...[[0.28, -0.05, C.mostaza, 5], [0.34, 0.06, C.azul, 3], [0.24, 0.08, C.terracota, 4]].flatMap(([x, z, color, n]) => veces(n, (i) => cilindro(0.032, 0.032, 0.012, mat(i % 2 ? C.crema : color), [x, 0.763 + i * 0.0125, z], undefined, 20)))
+  ],
+
   billar: () => [
     ...enLados((l) => enLados((k) => torno([[0, 0], [0.06, 0], [0.05, 0.1], [0.085, 0.35], [0.09, 0.52], [0, 0.52]], mat(C.maderaOscura), [l * 0.8, 0, k * 0.38], 18))),
     caja(1.95, 0.18, 1.1, mat(C.madera), [0, 0.6, 0], undefined, 0.04),

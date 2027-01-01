@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
-  C, animada, aro, bola, brillante, caja, cilindro, cojin, cristal, cuadroColgado, enLados, filaDeLibros, luz, maceta, mat, metal, mover, pieza, tela,
-  torno, tubo, veces, LIBROS, TAU
+  C, animada, aro, bola, brillante, caja, cilindro, cojin, cristal, cuadroColgado, enLados, filaDeLibros, luz, maceta, mat, metal, mover,
+  pieza, tela, torno, tubo, veces, LIBROS, TAU
 } from '../piezas3D';
 import { espejo } from './bano';
 
@@ -24,6 +24,174 @@ const cola = (color, pos, giro, largo, velocidad) => {
 };
 
 export default {
+  conejo: () => {
+    const pelo = '#d8c3a5';
+    return [
+      animada(bola(0.17, tela(pelo), [0, 0.17, -0.04], [0.95, 0.95, 1.15], 20), (m, t) => {
+        m.scale.y = 0.95 + Math.sin(t * 2.4) * 0.02;
+      }),
+      bola(0.115, tela(pelo), [0, 0.33, 0.1], [1, 0.95, 1], 20),
+      ...enLados((l) => [
+        bola(0.04, tela(pelo), [l * 0.05, 0.53, 0.05], [0.9, 2.9, 0.55], 16),
+        bola(0.024, tela(C.rosa), [l * 0.05, 0.53, 0.07], [0.8, 3.4, 0.4], 12),
+        bola(0.016, mat(C.carbon, { roughness: 0.2 }), [l * 0.062, 0.35, 0.196], undefined, 10),
+        bola(0.045, tela(C.blanco), [l * 0.07, 0.035, 0.12], [0.8, 0.7, 1.4], 12),
+        bola(0.085, tela(pelo), [l * 0.12, 0.1, -0.05], [0.7, 1, 1.2], 14)
+      ]),
+      bola(0.034, tela(C.blanco), [0, 0.3, 0.2], [1.3, 0.8, 0.7], 12),
+      bola(0.011, tela(C.rosa), [0, 0.322, 0.222], undefined, 8),
+      bola(0.06, tela(C.blanco), [0, 0.18, -0.24], undefined, 14),
+      pieza(new THREE.ConeGeometry(0.03, 0.16, 12), mat('#e08a4a'), [0.24, 0.03, 0.18], [0, 0.5, Math.PI / 2]),
+      ...veces(3, (i) => cilindro(0.005, 0.005, 0.09, mat(C.hoja), [0.345, 0.035, 0.145 + i * 0.015], [0, 0.5 + (i - 1) * 0.4, Math.PI / 2], 6))
+    ];
+  },
+
+  loro: () => [
+    cilindro(0.2, 0.22, 0.03, mat(C.madera), [0, 0.015, 0], undefined, 30),
+    cilindro(0.02, 0.024, 1.1, mat(C.madera), [0, 0.57, 0], undefined, 14),
+    cilindro(0.018, 0.018, 0.5, mat(C.maderaClara), [0, 1.11, 0], [0, 0, Math.PI / 2], 12),
+    torno([[0, 0], [0.04, 0], [0.055, 0.05], [0.05, 0.05], [0.035, 0.012], [0, 0.012]], metal(C.dorado), [0.24, 1.12, 0], 18),
+    animada(
+      (() => {
+        const ave = new THREE.Group();
+        ave.position.set(-0.04, 1.12, 0);
+        ave.add(
+          bola(0.085, tela(C.salvia), [0, 0.13, 0], [0.9, 1.45, 0.95], 18),
+          bola(0.07, tela(C.salvia), [0, 0.28, 0.02], undefined, 18),
+          bola(0.05, tela(C.mostaza), [0, 0.13, 0.05], [0.9, 1.5, 0.8], 14),
+          pieza(new THREE.ConeGeometry(0.026, 0.07, 10), mat(C.carbon, { roughness: 0.4 }), [0, 0.265, 0.095], [2.5, 0, 0]),
+          caja(0.05, 0.26, 0.018, tela(C.terracota), [0, -0.08, -0.07], [0.35, 0, 0], 0.008),
+          ...enLados((l) => [
+            bola(0.06, tela(C.azul), [l * 0.07, 0.12, -0.01], [0.4, 1.6, 0.9], 14),
+            bola(0.019, mat(C.blanco), [l * 0.052, 0.295, 0.055], undefined, 10),
+            bola(0.011, mat(C.carbon, { roughness: 0.2 }), [l * 0.06, 0.296, 0.068], undefined, 8),
+            cilindro(0.008, 0.008, 0.04, mat('#a08a78'), [l * 0.03, 0.015, 0.02], undefined, 8)
+          ])
+        );
+        return ave;
+      })(),
+      (m, t) => {
+        m.rotation.z = Math.sin(t * 1.7) * 0.07;
+      }
+    )
+  ],
+
+  girasoles: () => [
+    torno([[0, 0], [0.12, 0], [0.16, 0.16], [0.12, 0.36], [0.14, 0.42], [0.125, 0.42], [0, 0.32]], brillante(C.terracota), [0, 0, 0], 30),
+    ...[[-0.16, 0.92, 0.06, 0.2], [0.14, 1.04, 0.02, -0.2], [0.02, 0.8, 0.14, 0], [-0.02, 1.16, -0.06, 0.05]].flatMap(([x, y, z, giro]) => {
+      const flor = new THREE.Group();
+      flor.position.set(x, y, z);
+      flor.rotation.set(-0.3, -giro, giro);
+      flor.add(
+        cilindro(0.055, 0.055, 0.03, mat('#5b3520', { roughness: 1 }), [0, 0, 0.012], [Math.PI / 2, 0, 0], 20),
+        ...veces(13, (i) => bola(0.034, tela(C.mostaza), [Math.cos((i / 13) * TAU) * 0.083, Math.sin((i / 13) * TAU) * 0.083, 0], [1, 1, 0.3], 8))
+      );
+      return [flor, tubo([[x * 0.2, 0.3, 0], [x * 0.5, 0.6, z * 0.4], [x, y, z - 0.01]], 0.011, mat(C.hoja)), bola(0.06, mat(C.hoja), [x * 0.6 + 0.05, 0.62, z * 0.5], [1.2, 0.25, 0.7], 10)];
+    })
+  ],
+
+  olivo: () => [
+    torno([[0, 0], [0.18, 0], [0.24, 0.32], [0.26, 0.34], [0.23, 0.34], [0.22, 0.28], [0, 0.28]], mat(C.crema), [0, 0, 0], 32),
+    cilindro(0.215, 0.215, 0.02, mat(C.tierra), [0, 0.28, 0], undefined, 26),
+    tubo([[0, 0.28, 0], [0.04, 0.6, 0.02], [-0.02, 0.9, 0], [0.02, 1.15, 0]], 0.03, mat('#8d7358', { roughness: 1 })),
+    ...veces(5, (i) => tubo([[0, 0.92, 0], [Math.cos(i * 1.26) * 0.14, 1.12, Math.sin(i * 1.26) * 0.14], [Math.cos(i * 1.26) * 0.24, 1.3, Math.sin(i * 1.26) * 0.24]], 0.014, mat('#8d7358', { roughness: 1 }))),
+    ...veces(90, (i) => {
+      const a = i * 1.7;
+      const f = (i * 0.618) % 1;
+      const r = (0.1 + Math.sin(f * Math.PI) * 0.24) * (0.55 + ((i * 0.377) % 1) * 0.55);
+      return bola(0.062, mat(i % 3 ? '#8fa27c' : '#a9b894', { roughness: 1 }), [Math.cos(a) * r, 1.02 + f * 0.58, Math.sin(a) * r], [1, 0.6, 0.75], 6);
+    }),
+    ...veces(8, (i) => bola(0.018, mat('#5a4a5c', { roughness: 0.4 }), [Math.cos(i * 2.1) * 0.33, 1.14 + (i % 4) * 0.09, Math.sin(i * 2.1) * 0.33], [1, 1.3, 1], 8))
+  ],
+
+  'estante-cubos': () => [
+    ...[[-0.36, -0.14, C.terracotaClara], [0, 0.1, C.salvia], [0.36, -0.1, C.azul]].flatMap(([x, y, color]) => [
+      ...enLados((l) => [caja(0.03, 0.34, 0.2, mat(C.maderaClara), [x + l * 0.155, y, 0.1], undefined, 0.008), caja(0.34, 0.03, 0.2, mat(C.maderaClara), [x, y + l * 0.155, 0.1], undefined, 0.008)]),
+      caja(0.3, 0.3, 0.012, mat(color), [x, y, 0.01], undefined, 0.004)
+    ]),
+    cilindro(0.05, 0.04, 0.09, brillante(C.crema), [-0.36, -0.235, 0.1], undefined, 18),
+    ...matojo(-0.36, -0.16, 0.1, 0.045),
+    ...mover(filaDeLibros(0.25, 0, 0, 2).map((m) => {
+      m.scale.set(1, 0.75, 0.75);
+      return m;
+    }), 0, -0.03, 0.1),
+    torno([[0, 0], [0.05, 0], [0.07, 0.07], [0.03, 0.15], [0.04, 0.17], [0, 0.17]], brillante(C.mostaza), [0.36, -0.24, 0.1], 22)
+  ],
+
+  'cuadro-mar': () =>
+    cuadroColgado(1, 0.66, 'cuadro-mar', (c, w, h) => {
+      c.fillStyle = '#f3dfc0';
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = '#eab27e';
+      c.beginPath();
+      c.arc(w * 0.68, h * 0.4, 22, 0, TAU);
+      c.fill();
+      [['#9fc0c6', 0.52, 5, 0.05], ['#7ea3b0', 0.66, 6, 0.04], ['#5f8795', 0.82, 7, 0.035]].forEach(([color, y, a, f]) => {
+        c.fillStyle = color;
+        c.beginPath();
+        c.moveTo(0, h);
+        for (let x = 0; x <= w; x += 4) c.lineTo(x, h * y + Math.sin(x * f + y * 20) * a);
+        c.lineTo(w, h);
+        c.fill();
+      });
+      c.fillStyle = '#8a5a38';
+      c.beginPath();
+      c.moveTo(62, h * 0.6);
+      c.lineTo(122, h * 0.6);
+      c.lineTo(110, h * 0.7);
+      c.lineTo(74, h * 0.7);
+      c.fill();
+      c.fillStyle = '#fbf4e4';
+      c.beginPath();
+      c.moveTo(92, h * 0.2);
+      c.lineTo(92, h * 0.57);
+      c.lineTo(124, h * 0.57);
+      c.fill();
+      c.fillStyle = '#c4694a';
+      c.beginPath();
+      c.moveTo(87, h * 0.28);
+      c.lineTo(87, h * 0.57);
+      c.lineTo(64, h * 0.57);
+      c.fill();
+    }),
+
+  'cuadro-luna': () =>
+    cuadroColgado(0.62, 0.84, 'cuadro-luna', (c, w, h) => {
+      c.fillStyle = '#45556b';
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = '#f6e6bd';
+      c.beginPath();
+      c.arc(w * 0.5, h * 0.36, 52, 0, TAU);
+      c.fill();
+      c.fillStyle = '#45556b';
+      c.beginPath();
+      c.arc(w * 0.6, h * 0.32, 44, 0, TAU);
+      c.fill();
+      c.fillStyle = '#fbf4e4';
+      for (let i = 0; i < 22; i += 1) c.fillRect((i * 79 + 20) % w, (i * 53 + 14) % (h * 0.62), 2.5, 2.5);
+      [['#5f7a72', 0.7, 22, 0.016], ['#466058', 0.8, 16, 0.024], ['#33483f', 0.9, 9, 0.035]].forEach(([color, y, a, f]) => {
+        c.fillStyle = color;
+        c.beginPath();
+        c.moveTo(0, h);
+        for (let x = 0; x <= w; x += 6) c.lineTo(x, h * y + Math.sin(x * f + y * 9) * a);
+        c.lineTo(w, h);
+        c.fill();
+      });
+    }, C.maderaOscura),
+
+  'espejo-ondas': () => {
+    const borde = (r) => veces(72, (i) => {
+      const a = (i / 72) * TAU;
+      const d = r + Math.cos(a * 9) * 0.028;
+      return [new THREE.Vector2(Math.cos(a) * d * 0.8, Math.sin(a) * d * 1.1)];
+    });
+    return [
+      pieza(new THREE.ExtrudeGeometry(new THREE.Shape(borde(0.42)), { depth: 0.03, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 3 }), mat(C.rosa), [0, 0, 0.01]),
+      pieza(new THREE.ShapeGeometry(new THREE.Shape(borde(0.35))), espejo(), [0, 0, 0.056]),
+      caja(0.03, 0.36, 0.002, mat('#eef6f5', { roughness: 0.1 }), [-0.1, 0.06, 0.058], [0, 0, -0.5], 0.001)
+    ];
+  },
+
   cactus: () => [
     ...maceta(0.17, 0.22),
     cilindro(0.1, 0.105, 0.5, mat(C.hoja), [0, 0.45, 0], undefined, 12),

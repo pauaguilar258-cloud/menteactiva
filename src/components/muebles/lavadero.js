@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
-  C, acero, animada, aro, bola, brillante, caja, cilindro, cojin, cristal, enLados, luz, mat, pieza, tela, tirador, torno, tubo, veces, TAU
+  C, acero, animada, aro, bola, brillante, caja, cilindro, cojin, cristal, enLados, luz, mat, metal, pieza, tela, tirador, torno, tubo,
+  veces, TAU
 } from '../piezas3D';
 
 const maquina = (color, ropa, velocidad, extra) => {
@@ -26,6 +27,32 @@ const maquina = (color, ropa, velocidad, extra) => {
 };
 
 export default {
+  'mueble-colada': () => [
+    caja(1.2, 0.86, 0.56, mat(C.crema), [0, 0.45, 0], undefined, 0.014),
+    caja(1.24, 0.05, 0.6, mat(C.maderaClara), [0, 0.9, 0], undefined, 0.012),
+    ...veces(3, (i) => [
+      caja(0.36, 0.6, 0.02, mat('#6f5a47'), [-0.39 + i * 0.39, 0.5, 0.275], undefined, 0.006),
+      caja(0.32, 0.5, 0.06, tela([C.salvia, C.terracotaClara, C.azul][i]), [-0.39 + i * 0.39, 0.46, 0.27], undefined, 0.03),
+      cojin(0.26, 0.1, 0.06, [C.blanco, C.mostaza, C.rosa][i], [-0.39 + i * 0.39, 0.74, 0.27])
+    ]),
+    cilindro(0.07, 0.07, 0.2, mat(C.azul, { roughness: 0.4 }), [-0.42, 1.02, 0], undefined, 20),
+    cilindro(0.04, 0.04, 0.04, mat(C.blanco), [-0.42, 1.14, 0], undefined, 16),
+    ...veces(3, (i) => cojin(0.32, 0.06, 0.26, [C.rosa, C.blanco, C.mostaza][i], [0.3, 0.955 + i * 0.058, 0]))
+  ],
+
+  'armario-escobas': () => [
+    caja(0.62, 1.8, 0.4, mat(C.azul), [0, 0.92, 0], undefined, 0.014),
+    caja(0.66, 0.04, 0.44, mat(C.crema), [0, 1.84, 0], undefined, 0.012),
+    caja(0.28, 1.66, 0.02, mat(C.azul, { roughness: 0.6 }), [-0.15, 0.94, 0.205], undefined, 0.008),
+    bola(0.016, metal(C.dorado), [-0.04, 0.95, 0.222], undefined, 12),
+    caja(0.28, 1.66, 0.02, mat('#57717d'), [0.15, 0.94, 0.196], undefined, 0.006),
+    cilindro(0.012, 0.012, 1.3, mat(C.maderaClara), [0.1, 1, 0.22], undefined, 10),
+    caja(0.13, 0.17, 0.05, mat('#d9b56a', { roughness: 1 }), [0.1, 0.26, 0.225], undefined, 0.016),
+    cilindro(0.012, 0.012, 1.2, mat(C.maderaClara), [0.22, 0.96, 0.22], undefined, 10),
+    caja(0.1, 0.03, 0.06, mat(C.terracota), [0.22, 0.34, 0.225], undefined, 0.01),
+    caja(0.1, 0.1, 0.05, tela(C.blanco), [0.22, 0.28, 0.225], undefined, 0.02)
+  ],
+
   lavadora: () => maquina(C.blanco, [C.terracota, C.azul, C.mostaza, C.crema], 2.2, [
     caja(0.24, 0.08, 0.012, mat(C.lino), [-0.24, 0.75, 0.272], undefined, 0.006),
     caja(0.14, 0.2, 0.1, brillante(C.azul), [-0.22, 0.92, -0.05], undefined, 0.02),

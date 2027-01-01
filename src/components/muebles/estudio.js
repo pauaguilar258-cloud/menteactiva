@@ -1,6 +1,7 @@
+import * as THREE from 'three';
 import {
-  C, acero, animada, aro, bola, brillante, caja, cilindro, cojin, cuadroColgado, enLados, luz, mat, metal, mover, patas, taza,
-  tela, tirador, torno, veces, TAU
+  C, acero, animada, aro, bola, brillante, caja, cilindro, cojin, cuadroColgado, enLados, luz, mat, metal, mover, patas, taza, tela,
+  tirador, torno, veces, TAU
 } from '../piezas3D';
 
 const mesaDeTrabajo = (madera = C.maderaClara) => [
@@ -21,6 +22,73 @@ const flexo = (x, y, z) => [
 ];
 
 export default {
+  telescopio: () => [
+    ...veces(3, (i) => {
+      const a = (i / 3) * TAU + Math.PI / 6;
+      return [
+        cilindro(0.018, 0.014, 0.96, mat(C.madera), [Math.cos(a) * 0.17, 0.46, Math.sin(a) * 0.17], [-Math.sin(a) * 0.36, 0, Math.cos(a) * 0.36], 12),
+        bola(0.02, metal(C.dorado), [Math.cos(a) * 0.335, 0.02, Math.sin(a) * 0.335], undefined, 10)
+      ];
+    }),
+    cilindro(0.06, 0.05, 0.07, metal(C.dorado), [0, 0.92, 0], undefined, 20),
+    cilindro(0.02, 0.02, 0.14, metal(C.dorado), [0, 1, 0], undefined, 12),
+    (() => {
+      const tuboLargo = new THREE.Group();
+      tuboLargo.position.set(0, 1.1, 0);
+      tuboLargo.rotation.set(-0.45, -0.6, 0, 'YXZ');
+      tuboLargo.add(
+        cilindro(0.075, 0.062, 0.6, brillante(C.azul), [0, 0, 0.12], [Math.PI / 2, 0, 0], 28),
+        cilindro(0.088, 0.084, 0.12, metal(C.dorado), [0, 0, 0.45], [Math.PI / 2, 0, 0], 28),
+        cilindro(0.07, 0.07, 0.006, mat('#cfe0e2', { roughness: 0.1 }), [0, 0, 0.512], [Math.PI / 2, 0, 0], 28),
+        cilindro(0.045, 0.045, 0.16, metal(C.dorado), [0, 0, -0.25], [Math.PI / 2, 0, 0], 20),
+        cilindro(0.032, 0.026, 0.1, mat(C.carbon), [0, 0, -0.37], [Math.PI / 2, 0, 0], 18),
+        cilindro(0.02, 0.02, 0.26, metal(C.dorado), [0, 0.1, 0], [Math.PI / 2, 0, 0], 12)
+      );
+      return tuboLargo;
+    })()
+  ],
+
+  'mesa-dibujo': () => [
+    ...enLados((l) => [
+      caja(0.05, 0.05, 0.6, mat(C.madera), [l * 0.46, 0.03, 0], undefined, 0.012),
+      caja(0.05, 0.78, 0.05, mat(C.madera), [l * 0.46, 0.42, -0.05], undefined, 0.012),
+      caja(0.04, 0.5, 0.04, mat(C.madera), [l * 0.46, 0.3, 0.1], [-0.55, 0, 0], 0.01)
+    ]),
+    caja(0.9, 0.05, 0.05, mat(C.madera), [0, 0.24, -0.05], undefined, 0.012),
+    caja(1.16, 0.035, 0.74, mat(C.maderaClara), [0, 0.86, 0], [0.42, 0, 0], 0.012),
+    caja(1.1, 0.03, 0.04, mat(C.madera), [0, 0.735, 0.34], [0.42, 0, 0], 0.01),
+    caja(0.7, 0.004, 0.48, mat(C.blanco), [-0.08, 0.886, -0.005], [0.42, 0, 0], 0.001),
+    caja(0.5, 0.005, 0.02, mat(C.azul), [-0.08, 0.925, -0.08], [0.42, 0, 0], 0.001),
+    caja(0.3, 0.005, 0.2, mat(C.terracotaClara), [-0.14, 0.868, 0.05], [0.42, 0, 0], 0.001),
+    caja(0.1, 0.005, 0.1, mat(C.mostaza), [0.12, 0.862, 0.06], [0.42, 0, 0], 0.001),
+    ...veces(4, (i) => cilindro(0.007, 0.007, 0.16, mat([C.terracota, C.azul, C.salvia, C.mostaza][i]), [0.3 + i * 0.045, 0.79, 0.29], [0, 0, Math.PI / 2 + 0.06 * i], 6)),
+    cilindro(0.012, 0.012, 0.34, metal(C.dorado), [0.5, 1.14, -0.3], [0.1, 0, 0.1], 10),
+    cilindro(0.01, 0.01, 0.34, metal(C.dorado), [0.38, 1.36, -0.24], [0, 0, 1], 10),
+    torno([[0.02, 0.12], [0.05, 0.1], [0.1, 0], [0.095, 0], [0.04, 0.09]], metal(C.dorado), [0.23, 1.34, -0.24], 24),
+    bola(0.035, luz('#ffe9bd', 1), [0.23, 1.36, -0.24], undefined, 12)
+  ],
+
+  'silla-gaming': () => [
+    ...veces(5, (i) => {
+      const a = (i / 5) * TAU;
+      return [
+        caja(0.3, 0.035, 0.05, mat(C.carbon), [Math.cos(a) * 0.16, 0.08, Math.sin(a) * 0.16], [0, -a, 0], 0.014),
+        bola(0.034, mat(C.carbon), [Math.cos(a) * 0.3, 0.034, Math.sin(a) * 0.3], undefined, 12)
+      ];
+    }),
+    cilindro(0.028, 0.034, 0.3, acero(), [0, 0.24, 0], undefined, 14),
+    cojin(0.54, 0.12, 0.52, '#4a4340', [0, 0.44, 0.01]),
+    ...enLados((l) => [
+      cojin(0.1, 0.15, 0.52, C.terracota, [l * 0.24, 0.47, 0.01]),
+      cojin(0.1, 0.7, 0.14, C.terracota, [l * 0.22, 0.9, -0.24], [-0.1, 0, l * 0.04]),
+      caja(0.06, 0.03, 0.28, mat(C.carbon), [l * 0.33, 0.66, 0.02], undefined, 0.014),
+      caja(0.035, 0.24, 0.05, mat(C.carbon), [l * 0.33, 0.54, 0], undefined, 0.012)
+    ]),
+    cojin(0.42, 0.84, 0.12, '#4a4340', [0, 0.92, -0.25], [-0.1, 0, 0]),
+    cojin(0.28, 0.13, 0.1, C.terracota, [0, 1.2, -0.21], [-0.1, 0, 0]),
+    cojin(0.3, 0.16, 0.1, C.terracota, [0, 0.66, -0.16], [-0.1, 0, 0])
+  ],
+
   escritorio: () => [
     ...mesaDeTrabajo(),
     ...flexo(-0.52, 0.705, -0.16),

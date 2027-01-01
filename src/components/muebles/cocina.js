@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {
-  C, acero, animada, aro, bola, brillante, caja, cilindro, enLados, luz, mat, metal, mover, muebleBajo, patas, pieza, taza, tela,
-  tirador, torno, vapor, veces
+  C, acero, animada, aro, bola, brillante, caja, cilindro, enLados, luz, mat, metal, mover, muebleBajo, patas, pieza, taza, tela, tirador,
+  torno, vapor, veces
 } from '../piezas3D';
 
 const olla = (x, y, z, color, r = 0.1) => [
@@ -19,6 +19,58 @@ const grifo = (x, y, z) => [
 ];
 
 export default {
+  'mesa-desayuno': () => [
+    cilindro(0.42, 0.42, 0.04, mat(C.crema, { roughness: 0.5 }), [0, 0.74, 0], undefined, 40),
+    cilindro(0.035, 0.035, 0.7, mat(C.metal), [0, 0.37, 0], undefined, 16),
+    cilindro(0.24, 0.27, 0.03, mat(C.metal), [0, 0.015, 0], undefined, 32),
+    cilindro(0.13, 0.11, 0.015, brillante(C.azul), [-0.14, 0.768, 0.06], undefined, 28),
+    ...veces(3, (i) => cilindro(0.075, 0.075, 0.018, mat(i % 2 ? '#e0a860' : '#c98a45'), [-0.14, 0.785 + i * 0.018, 0.06], undefined, 24)),
+    caja(0.035, 0.014, 0.035, mat('#f6dd8c'), [-0.14, 0.838, 0.06], [0, 0.4, 0], 0.005),
+    cilindro(0.04, 0.034, 0.12, mat('#f0a848', { roughness: 0.3 }), [0.1, 0.82, -0.06], undefined, 18),
+    ...taza(0.18, 0.76, 0.14),
+    ...vapor(0.18, 0.9, 0.14)
+  ],
+
+  'horno-columna': () => [
+    caja(0.72, 2, 0.6, mat(C.salvia), [0, 1, 0], undefined, 0.014),
+    caja(0.72, 0.07, 0.56, mat(C.maderaOscura), [0, 0.035, -0.01], undefined, 0.008),
+    caja(0.66, 0.34, 0.02, mat(C.salvia, { roughness: 0.65 }), [0, 0.27, 0.3], undefined, 0.008),
+    caja(0.66, 0.42, 0.02, mat(C.salvia, { roughness: 0.65 }), [0, 1.74, 0.3], undefined, 0.008),
+    tirador(0, 0.39, 0.322, 0.2),
+    tirador(0, 1.57, 0.322, 0.2),
+    caja(0.64, 0.56, 0.025, mat(C.carbon, { roughness: 0.3 }), [0, 0.76, 0.3], undefined, 0.012),
+    caja(0.46, 0.28, 0.01, luz('#f2b56a', 0.4), [0, 0.72, 0.314], undefined, 0.006),
+    cilindro(0.012, 0.012, 0.5, acero(), [0, 0.93, 0.345], [0, 0, Math.PI / 2], 12),
+    ...[-0.2, 0.2].map((x) => cilindro(0.022, 0.022, 0.02, acero(), [x, 1, 0.32], [Math.PI / 2, 0, 0], 18)),
+    caja(0.64, 0.38, 0.025, mat(C.carbon, { roughness: 0.3 }), [0, 1.28, 0.3], undefined, 0.012),
+    caja(0.4, 0.24, 0.01, mat('#5b534d', { roughness: 0.2 }), [-0.08, 1.28, 0.314], undefined, 0.006),
+    caja(0.1, 0.05, 0.01, luz('#a9d6c6', 0.35), [0.23, 1.38, 0.314], undefined, 0.003),
+    ...veces(3, (i) => cilindro(0.014, 0.014, 0.012, acero(), [0.23, 1.3 - i * 0.06, 0.316], [Math.PI / 2, 0, 0], 12))
+  ],
+
+  'tarro-galletas': () => [
+    ...patas(0.4, 0.34, 0.6, mat(C.madera), 0.024),
+    caja(0.52, 0.045, 0.44, mat(C.maderaClara), [0, 0.61, 0], undefined, 0.014),
+    torno([[0, 0], [0.12, 0], [0.15, 0.05], [0.15, 0.2], [0.11, 0.26], [0, 0.26]], brillante(C.terracota), [-0.06, 0.633, 0], 32),
+    cilindro(0.118, 0.118, 0.03, mat(C.crema), [-0.06, 0.905, 0], undefined, 28),
+    bola(0.03, mat(C.crema), [-0.06, 0.94, 0], undefined, 14),
+    caja(0.15, 0.08, 0.01, mat(C.crema), [-0.06, 0.75, 0.15], undefined, 0.004),
+    ...veces(3, (i) => cilindro(0.05, 0.05, 0.016, mat('#c98a45'), [0.15 + (i % 2) * 0.012, 0.642 + i * 0.017, 0.1], undefined, 18)),
+    ...veces(5, (i) => bola(0.008, mat('#5b3520'), [0.15 + Math.cos(i * 1.26) * 0.028, 0.686, 0.1 + Math.sin(i * 1.26) * 0.028], [1, 0.5, 1], 6))
+  ],
+
+  'colgador-sartenes': () => [
+    caja(1, 0.06, 0.03, mat(C.maderaClara), [0, 0.28, 0.02], undefined, 0.01),
+    ...[[-0.36, 0.13, C.terracota], [-0.05, 0.1, C.carbon], [0.22, 0.08, C.salvia]].flatMap(([x, r, color]) => [
+      cilindro(0.008, 0.008, 0.06, metal(C.dorado), [x, 0.27, 0.055], [Math.PI / 2, 0, 0], 8),
+      caja(0.028, 0.2, 0.016, mat(C.maderaOscura), [x, 0.16, 0.06], undefined, 0.008),
+      cilindro(r, r * 0.84, 0.04, mat(color, { roughness: 0.45 }), [x, 0.07 - r, 0.06], [Math.PI / 2, 0, 0], 32),
+      cilindro(r * 0.88, r * 0.88, 0.006, mat('#57504b'), [x, 0.07 - r, 0.082], [Math.PI / 2, 0, 0], 32)
+    ]),
+    caja(0.02, 0.28, 0.012, mat(C.madera), [0.42, 0.11, 0.05], undefined, 0.006),
+    bola(0.036, mat(C.madera), [0.42, -0.06, 0.05], [1, 1.4, 0.4], 14)
+  ],
+
   nevera: () => [
     caja(0.78, 1.62, 0.62, brillante('#a9c0a4'), [0, 0.86, 0], undefined, 0.09),
     caja(0.72, 0.012, 0.02, mat(C.salviaOscura), [0, 1.12, 0.305]),

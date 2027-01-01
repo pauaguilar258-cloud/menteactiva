@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Check, Lock } from 'lucide-react';
+import { Check, Lock, Palette } from 'lucide-react';
 import { HABITACIONES, PAREDES_CASA, SUELOS, ZONAS } from '../data/casa';
+import { colorPorId, coloresDe } from '../data/colores';
 import { CATALOGO_MUEBLES } from '../data/muebles';
 import { cuantosTiene, estaAbierta } from '../utils/casa';
+import Colores from './Colores';
 import MuebleArte, { GranoCafeIcon } from './MuebleArte';
 import MuestraEstilo from './MuestraEstilo';
 
@@ -37,17 +39,38 @@ function BotonComprar({ precio, granos, texto = 'Comprar', suave = false, ...res
 }
 
 function FichaMueble({ mueble, estado, acciones }) {
+  const [color, setColor] = useState(null);
+  const [eligiendo, setEligiendo] = useState(false);
   const tiene = cuantosTiene(estado, mueble.id);
   return (
     <article className="border border-linea rounded-3xl p-3 sm:p-4 bg-papel flex flex-col gap-3">
       <div className="relative rounded-2xl border border-linea bg-papel2 grid place-items-center p-2">
-        <MuebleArte id={mueble.id} className="w-full max-w-40 aspect-square" />
+        <MuebleArte id={mueble.id} color={color} className="w-full max-w-40 aspect-square" />
         {tiene > 0 && (
           <span className="absolute top-2 left-2 inline-flex items-center gap-1 text-xs font-semibold px-2 py-1 rounded-full bg-[#DCE6D5] text-[#2B461F]">
             <Check className="w-3 h-3" /> {tiene > 1 ? `Tienes ${tiene}` : 'Lo tienes'}
           </span>
         )}
+        {coloresDe(mueble.id).length > 0 && (
+          <button
+            type="button"
+            aria-label={`Elegir color de ${mueble.nombre}`}
+            aria-expanded={eligiendo}
+            onClick={() => setEligiendo(!eligiendo)}
+            className="absolute bottom-1 right-1 w-11 h-11 grid place-items-center cursor-pointer"
+          >
+            <span className={`w-9 h-9 grid place-items-center rounded-full border border-linea transition-colors ${eligiendo ? 'bg-acento text-[#F7F0E2]' : 'bg-papel text-tinta'}`}>
+              <Palette className="w-4 h-4" />
+            </span>
+          </button>
+        )}
       </div>
+      {eligiendo && (
+        <div className="aparecer">
+          <p className="text-sm text-tinta2">Color: {colorPorId(color)?.nombre ?? 'Original'}</p>
+          <Colores tipo={mueble.id} elegido={color} alElegir={setColor} className="flex flex-wrap -mx-1" />
+        </div>
+      )}
       <div className="flex-1 space-y-1">
         <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
           <h3 className="text-base font-bold text-tinta leading-snug">{mueble.nombre}</h3>
@@ -70,7 +93,7 @@ function FichaMueble({ mueble, estado, acciones }) {
           granos={estado.granos}
           texto={tiene ? 'Comprar más' : 'Comprar'}
           suave={tiene > 0}
-          onClick={() => acciones.comprarMueble(mueble)}
+          onClick={() => acciones.comprarMueble(mueble, color)}
         />
       </div>
     </article>

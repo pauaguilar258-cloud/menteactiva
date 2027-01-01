@@ -74,8 +74,12 @@ export function pieza(geometria, material, [x, y, z] = [0, 0, 0], [rx, ry, rz] =
   return malla;
 }
 
-export const caja = (w, h, d, material, pos, rot, radio = 0.03) =>
-  pieza(new RoundedBoxGeometry(w, h, d, 3, Math.min(radio, w / 2.01, h / 2.01, d / 2.01)), material, pos, rot);
+// Las esquinas muy pequeñas llevan menos caras: no se nota, y una casa llena pesa la mitad
+export function caja(w, h, d, material, pos, rot, radio = 0.03) {
+  const r = Math.min(radio, w / 2.01, h / 2.01, d / 2.01);
+  const caras = (r < 0.013 && 1) || (r < 0.028 && 2) || 3;
+  return pieza(new RoundedBoxGeometry(w, h, d, caras, r), material, pos, rot);
+}
 
 export const cilindro = (arriba, abajo, alto, material, pos, rot, lados = 28) =>
   pieza(new THREE.CylinderGeometry(arriba, abajo, alto, lados), material, pos, rot);

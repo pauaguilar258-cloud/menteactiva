@@ -8,12 +8,12 @@ import { prefiereQuietud } from '../utils/movimiento';
 import {
   ESCALA, aLoAnchoDe, ajustarALaSala, juntarAlVecino, limitar, medidasDe, mundoAPct, pctAMundo
 } from './colocacion3D';
-import { crearMueble3D, liberarMueble3D } from './muebles3D';
+import { crearMueble3D, liberarMueble3D, pintarMueble3D } from './muebles3D';
 import {
   ALTO_ARCO, ALTO_PARED, centroDe, crearLuces, crearParcela, crearSala, crearSolar, liberarSala, liberarTexturas, salaEn
 } from './salas3D';
 
-export const VISTA_CASA = { azimuth: Math.PI / 4, polar: 0.86, distance: 50, x: -1.2, z: 0.4, lente: 18 };
+export const VISTA_CASA = { azimuth: Math.PI / 4, polar: 0.86, distance: 50, x: -0.2, z: 0.4, lente: 18 };
 // Cuanto más grande es la habitación, desde más lejos se mira
 const distanciaDeSala = (id) => {
   const { ancho, fondo } = plantaDe(id);
@@ -48,6 +48,7 @@ export default function Habitacion3D({
   habitaciones,
   foco = null,
   colocados = {},
+  colores = {},
   muebleSeleccionadoId = null,
   esVela = false,
   camaraVista = VISTA_CASA,
@@ -635,9 +636,10 @@ export default function Habitacion3D({
     motor.montar = (id) => {
       if (modelos.has(id)) return;
       const { x0, x1, z0, z1, y1 } = medidasDe(tipoDe(id));
-      const modelo = crearMueble3D(tipoDe(id));
+      const modelo = crearMueble3D(tipoDe(id), colores[id]);
       Object.assign(modelo.userData, {
         muebleId: id,
+        color: colores[id],
         altMax: ALTO_PARED - MARGEN_TECHO - y1,
         radio: Math.hypot(Math.max(-x0, x1), Math.max(-z0, z1)),
         tamano: 0
@@ -655,6 +657,10 @@ export default function Habitacion3D({
     modelos.forEach((modelo, id) => {
       modelo.userData.seVa = !alaVista.includes(id);
       if (!modelo.userData.seVa && motor.arrastrando !== id) situar(id, modelo);
+      if (modelo.userData.color !== colores[id]) {
+        modelo.userData.color = colores[id];
+        pintarMueble3D(modelo, tipoDe(id), colores[id]);
+      }
     });
     // Primero lo de la habitación en la que se está
     motor.porMontar = alaVista
@@ -662,7 +668,7 @@ export default function Habitacion3D({
       .sort((a, b) => (salaDe(colocados[b]) === foco) - (salaDe(colocados[a]) === foco));
     motor.elegido = muebleSeleccionadoId;
     motor.repintar(true);
-  }, [colocados, muebleSeleccionadoId, habitaciones, foco, esVela]);
+  }, [colocados, colores, muebleSeleccionadoId, habitaciones, foco, esVela]);
 
   return (
     <div className="relative w-full h-full overflow-hidden touch-none">

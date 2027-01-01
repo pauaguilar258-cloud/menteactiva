@@ -1,5 +1,7 @@
+import * as THREE from 'three';
 import {
-  C, aro, bola, brillante, caja, cilindro, cojin, enLados, luz, mat, metal, pantallaDeLampara, patas, tela, tirador, torno, tubo, veces, TAU
+  C, aro, bola, brillante, caja, cilindro, cojin, enLados, luz, mat, metal, pantallaDeLampara, patas, pieza, tela, tirador, torno, tubo,
+  veces, TAU
 } from '../piezas3D';
 import { espejo } from './bano';
 
@@ -11,6 +13,65 @@ const colchon = (ancho, largo, y, colcha, almohadas = 1) => [
 ];
 
 export default {
+  'cama-dosel': () => [
+    ...enLados((l) => enLados((k) => [
+      cilindro(0.03, 0.036, 1.86, mat(C.madera), [l * 0.72, 0.93, k * 0.94], undefined, 16),
+      bola(0.045, mat(C.madera), [l * 0.72, 1.88, k * 0.94], undefined, 14)
+    ])),
+    ...enLados((l) => [
+      cilindro(0.018, 0.018, 1.88, mat(C.madera), [l * 0.72, 1.8, 0], [Math.PI / 2, 0, 0], 12),
+      cilindro(0.018, 0.018, 1.44, mat(C.madera), [0, 1.8, l * 0.94], [0, 0, Math.PI / 2], 12),
+      caja(0.05, 1.28, 0.3, tela(C.blanco), [l * 0.74, 1.14, -0.72], undefined, 0.024),
+      caja(0.05, 1.28, 0.16, tela(C.blanco), [l * 0.74, 1.14, 0.82], undefined, 0.024)
+    ]),
+    caja(1.4, 0.05, 1.84, tela(C.blanco), [0, 1.8, 0], undefined, 0.02),
+    caja(1.44, 0.18, 1.88, mat(C.madera), [0, 0.24, 0], undefined, 0.03),
+    caja(1.44, 0.62, 0.06, mat(C.madera), [0, 0.64, -0.92], undefined, 0.03),
+    cojin(1.38, 0.2, 1.8, C.blanco, [0, 0.4, 0.02]),
+    cojin(1.44, 0.14, 1.24, C.rosa, [0, 0.47, 0.3]),
+    caja(1.46, 0.05, 0.3, tela(C.ciruela), [0, 0.53, 0.66], undefined, 0.024),
+    ...enLados((l) => cojin(0.56, 0.16, 0.34, C.crema, [l * 0.33, 0.57, -0.64], [-0.35, 0, 0])),
+    cojin(0.36, 0.26, 0.12, C.ciruela, [0, 0.62, -0.44], [-0.35, 0, 0])
+  ],
+
+  'cama-suelo': () => [
+    caja(1.7, 0.1, 2, mat(C.maderaClara), [0, 0.07, 0], undefined, 0.02),
+    ...veces(6, (i) => caja(0.1, 0.5, 0.04, mat(C.maderaClara), [-0.7 + i * 0.28, 0.34, -0.97], undefined, 0.012)),
+    caja(1.7, 0.07, 0.05, mat(C.maderaClara), [0, 0.6, -0.97], undefined, 0.014),
+    cojin(1.46, 0.2, 1.82, C.blanco, [0, 0.21, 0.02]),
+    cojin(1.52, 0.13, 1.2, C.salvia, [0, 0.28, 0.34]),
+    ...enLados((l) => cojin(0.58, 0.15, 0.36, C.crema, [l * 0.34, 0.37, -0.66], [-0.3, 0, 0])),
+    cojin(0.34, 0.3, 0.12, C.terracotaClara, [0.3, 0.44, -0.46], [-0.4, 0.15, 0]),
+    caja(0.5, 0.03, 0.8, tela(C.mostaza), [-0.42, 0.355, 0.5], [0, 0.1, 0], 0.014)
+  ],
+
+  'zapatero': () => [
+    caja(0.9, 0.9, 0.28, mat(C.crema), [0, 0.5, 0], undefined, 0.014),
+    ...patas(0.76, 0.18, 0.08, mat(C.maderaOscura), 0.02),
+    caja(0.94, 0.04, 0.32, mat(C.maderaClara), [0, 0.96, 0], undefined, 0.012),
+    ...veces(3, (i) => [
+      caja(0.84, 0.26, 0.02, mat(C.crema, { roughness: 0.6 }), [0, 0.21 + i * 0.285, 0.145], undefined, 0.008),
+      tirador(0, 0.3 + i * 0.285, 0.162, 0.2)
+    ]),
+    ...enLados((l) => [
+      cojin(0.1, 0.05, 0.25, l < 0 ? C.terracota : C.terracota, [0.2 + l * 0.065, 1.01, 0]),
+      cojin(0.09, 0.07, 0.11, C.terracota, [0.2 + l * 0.065, 1.03, -0.06])
+    ]),
+    cilindro(0.06, 0.05, 0.1, brillante(C.azul), [-0.26, 1.03, 0], undefined, 18),
+    ...veces(6, (i) => bola(0.045, mat(C.hoja, { roughness: 1 }), [-0.26 + Math.cos(i * 1.05) * 0.045, 1.12 + (i % 2) * 0.035, Math.sin(i * 1.05) * 0.045], undefined, 9))
+  ],
+
+  'alfombra-corazon': () => [
+    ...[[1, C.rosa, 0], [0.8, C.blanco, 1], [0.66, C.rosa, 2]].map(([e, color, n]) => {
+      const puntos = veces(48, (i) => {
+        const a = (i / 48) * TAU;
+        return [[0.056 * e * 16 * Math.sin(a) ** 3, 0.056 * e * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))]];
+      });
+      const forma = new THREE.Shape(puntos.map(([x, y]) => new THREE.Vector2(x, y)));
+      return pieza(new THREE.ExtrudeGeometry(forma, { depth: 0.02, bevelEnabled: false }), tela(color), [0, n * 0.004, 0], [-Math.PI / 2, 0, 0]);
+    })
+  ],
+
   'cama-individual': () => [
     ...patas(0.72, 1.5, 0.16, mat(C.madera), 0.035),
     caja(0.86, 0.14, 1.7, mat(C.maderaClara), [0, 0.2, 0]),

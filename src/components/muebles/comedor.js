@@ -23,6 +23,40 @@ export function ramo(x, y, z, colores = [C.terracotaClara, C.mostaza, C.crema, C
 }
 
 export default {
+  'mesa-rustica': () => [
+    ...veces(5, (i) => caja(1.9, 0.06, 0.17, mat(i % 2 ? C.madera : '#96623a'), [0, 0.74, -0.35 + i * 0.175], undefined, 0.012)),
+    ...enLados((l) => [
+      ...enLados((k) => caja(0.07, 0.86, 0.09, mat(C.maderaOscura), [l * 0.7, 0.36, k * 0.06], [k * 0.62, 0, 0], 0.012)),
+      caja(0.07, 0.05, 0.7, mat(C.maderaOscura), [l * 0.7, 0.69, 0], undefined, 0.01)
+    ]),
+    caja(1.4, 0.06, 0.06, mat(C.maderaOscura), [0, 0.36, 0], undefined, 0.012),
+    caja(1.1, 0.006, 0.3, tela(C.crema), [0, 0.774, 0], undefined, 0.002),
+    ...[-0.3, 0, 0.3].flatMap((x, i) => [
+      cilindro(0.03, 0.04, 0.02, metal(C.dorado), [x, 0.785, 0], undefined, 18),
+      cilindro(0.016, 0.016, 0.16 + (i % 2) * 0.06, mat(C.crema), [x, 0.87 + (i % 2) * 0.03, 0], undefined, 12),
+      bola(0.01, luz('#ffe3a6', 1), [x, 0.965 + (i % 2) * 0.06, 0], [1, 1.9, 1], 8)
+    ])
+  ],
+
+  'banco-comedor': () => [
+    ...patas(1.26, 0.26, 0.4, mat(C.madera), 0.03),
+    caja(1.46, 0.05, 0.38, mat(C.maderaClara), [0, 0.42, 0], undefined, 0.016),
+    cojin(1.36, 0.07, 0.34, C.salvia, [0, 0.475, 0]),
+    ...[-0.34, 0.34].map((x) => caja(0.012, 0.074, 0.345, tela(C.salviaOscura), [x, 0.475, 0], undefined, 0.005))
+  ],
+
+  'silla-mimbre': () => [
+    ...patas(0.38, 0.36, 0.42, mat(C.madera), 0.024),
+    caja(0.48, 0.05, 0.46, mat('#d5ad70', { roughness: 1 }), [0, 0.43, 0], undefined, 0.02),
+    cojin(0.42, 0.06, 0.4, C.crema, [0, 0.48, 0.01]),
+    tubo([[-0.24, 0.44, 0.1], [-0.27, 0.7, -0.05], [-0.2, 0.92, -0.2], [0, 1, -0.24], [0.2, 0.92, -0.2], [0.27, 0.7, -0.05], [0.24, 0.44, 0.1]], 0.022, mat(C.madera)),
+    ...veces(7, (i) => {
+      const x = -0.18 + i * 0.06;
+      return tubo([[x * 0.9, 0.45, -0.2], [x, 0.7, -0.225], [x * 1.05, 0.95 - Math.abs(i - 3) * 0.022, -0.225]], 0.008, mat('#d5ad70', { roughness: 1 }));
+    }),
+    ...veces(5, (i) => tubo([[-0.235 + i * 0.006, 0.52 + i * 0.085, -0.1 - i * 0.02], [0, 0.52 + i * 0.085, -0.225], [0.235 - i * 0.006, 0.52 + i * 0.085, -0.1 - i * 0.02]], 0.008, mat('#d5ad70', { roughness: 1 })))
+  ],
+
   'mesa-comedor': () => [
     caja(1.7, 0.06, 0.9, mat(C.maderaClara), [0, 0.68, 0]),
     caja(1.5, 0.08, 0.7, mat(C.madera), [0, 0.61, 0]),

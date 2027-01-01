@@ -18,6 +18,157 @@ const flor = (x, y, z, color, r = 0.035) => [
 ];
 
 export default {
+  'sofa-exterior': () => [
+    ...enLados((l) => [
+      caja(0.1, 0.5, 0.78, mat('#b98c55', { roughness: 1 }), [l * 0.86, 0.3, 0], undefined, 0.03),
+      ...veces(5, (i) => caja(0.106, 0.008, 0.784, mat('#9c7342', { roughness: 1 }), [l * 0.86, 0.12 + i * 0.09, 0], undefined, 0.003))
+    ]),
+    caja(1.66, 0.24, 0.76, mat('#b98c55', { roughness: 1 }), [0, 0.18, 0], undefined, 0.02),
+    caja(1.66, 0.6, 0.1, mat('#b98c55', { roughness: 1 }), [0, 0.42, -0.35], undefined, 0.03),
+    ...enLados((l) => [cojin(0.78, 0.16, 0.66, C.crema, [l * 0.4, 0.37, 0.03]), cojin(0.76, 0.42, 0.16, C.crema, [l * 0.4, 0.62, -0.24], [-0.15, 0, 0])]),
+    cojin(0.34, 0.32, 0.12, C.azul, [-0.58, 0.58, -0.08], [-0.3, 0.3, 0]),
+    cojin(0.34, 0.32, 0.12, C.terracota, [0.58, 0.58, -0.08], [-0.3, -0.3, 0])
+  ],
+
+  brasero: () => [
+    ...veces(10, (i) => {
+      const a = (i / 10) * TAU;
+      return bola(0.13, mat(['#b9b0a2', '#a59c8d', '#c6bdae'][i % 3], { roughness: 1 }), [Math.cos(a) * 0.48, 0.09, Math.sin(a) * 0.48], [1, 0.8, 1], 12);
+    }),
+    cilindro(0.42, 0.42, 0.04, mat(C.tierra, { roughness: 1 }), [0, 0.03, 0], undefined, 30),
+    ...veces(5, (i) => cilindro(0.045, 0.045, 0.52, mat(i % 2 ? C.madera : C.maderaOscura, { roughness: 1 }), [Math.cos((i / 5) * TAU) * 0.13, 0.18, Math.sin((i / 5) * TAU) * 0.13], [Math.sin((i / 5) * TAU) * -0.9, 0, Math.cos((i / 5) * TAU) * 0.9], 12)),
+    ...[[0.13, 0.52, '#f08a3c', -0.05, -0.04], [0.1, 0.38, '#f7b64c', 0.08, 0.05], [0.07, 0.26, '#ffe08a', -0.02, 0.12]].map(([r, h, color, x, z], i) =>
+      animada(pieza(new THREE.ConeGeometry(r, h, 14), new THREE.MeshBasicMaterial({ color }), [x, 0.2 + h / 2, z]), (m, t) => {
+        m.scale.y = 1 + Math.sin(t * 7 + i * 2) * 0.1;
+        m.rotation.z = Math.sin(t * 4 + i) * 0.05;
+      })
+    )
+  ],
+
+  invernadero: () => {
+    const marco = mat(C.salvia);
+    const vidrio = mat('#d8ebe6', { transparent: true, opacity: 0.3, roughness: 0.1, depthWrite: false });
+    return [
+      caja(1.5, 0.16, 1.1, mat('#b9785a', { roughness: 1 }), [0, 0.08, 0], undefined, 0.016),
+      ...enLados((l) => [
+        ...enLados((k) => caja(0.05, 1.2, 0.05, marco, [l * 0.72, 0.74, k * 0.52], undefined, 0.01)),
+        caja(1.48, 0.05, 0.05, marco, [0, 1.34, l * 0.52], undefined, 0.01),
+        caja(0.05, 0.05, 1.06, marco, [l * 0.72, 1.34, 0], undefined, 0.01),
+        caja(1.52, 0.03, 0.05, marco, [0, 1.52, l * 0.28], undefined, 0.008),
+        caja(1.5, 0.015, 0.68, vidrio, [0, 1.54, l * 0.27], [l * 0.66, 0, 0], 0.004),
+        ...enLados((k) => caja(0.045, 0.045, 0.68, marco, [k * 0.73, 1.55, l * 0.27], [l * 0.66, 0, 0], 0.01)),
+        caja(0.015, 1.15, 1, vidrio, [l * 0.72, 0.74, 0], undefined, 0.004)
+      ]),
+      caja(1.56, 0.06, 0.06, marco, [0, 1.76, 0], undefined, 0.012),
+      caja(1.42, 1.15, 0.015, vidrio, [0, 0.74, -0.52], undefined, 0.004),
+      ...enLados((l) => caja(0.45, 1.15, 0.015, vidrio, [l * 0.48, 0.74, 0.52], undefined, 0.004)),
+      ...enLados((l) => caja(0.04, 1.16, 0.05, marco, [l * 0.26, 0.74, 0.52], undefined, 0.008)),
+      caja(1.34, 0.04, 0.32, mat(C.maderaClara), [0, 0.62, -0.32], undefined, 0.01),
+      ...enLados((l) => caja(0.04, 0.48, 0.28, mat(C.madera), [l * 0.6, 0.38, -0.32], undefined, 0.01)),
+      ...veces(5, (i) => [
+        cilindro(0.075, 0.055, 0.12, mat(C.terracota), [-0.52 + i * 0.26, 0.7, -0.32], undefined, 18),
+        ...veces(6, (k) => bola(0.06, mat(k % 2 ? C.hoja : C.hojaOscura, { roughness: 1 }), [-0.52 + i * 0.26 + Math.cos(k * 1.05) * 0.055, 0.82 + (k % 3) * 0.045, -0.32 + Math.sin(k * 1.05) * 0.055], undefined, 9)),
+        ...(i % 2 ? [] : veces(3, (k) => bola(0.025, tela(C.terracotaClara), [-0.52 + i * 0.26 + Math.cos(k * 2.1) * 0.08, 0.9, -0.3 + Math.sin(k * 2.1) * 0.06], undefined, 8)))
+      ]),
+      ...veces(4, (i) => bola(0.1, mat(i % 2 ? C.hoja : '#7aa36a', { roughness: 1 }), [-0.5 + i * 0.33, 0.22, 0.2], [1, 0.8, 1], 10))
+    ];
+  },
+
+  tobogan: () => [
+    ...enLados((l) => [
+      caja(0.05, 1.5, 0.05, mat(C.madera), [l * 0.24, 0.72, -0.74], [0.12, 0, 0], 0.012),
+      tubo([[l * 0.24, 1.26, -0.56], [l * 0.24, 1.02, -0.36], [l * 0.24, 0.55, 0.16], [l * 0.24, 0.26, 0.56], [l * 0.24, 0.2, 0.92]], 0.03, brillante(C.mostaza)),
+      cilindro(0.02, 0.02, 1, mat(C.madera), [l * 0.24, 0.5, -0.44], undefined, 12),
+      cilindro(0.02, 0.02, 0.2, mat(C.madera), [l * 0.24, 0.1, 0.86], undefined, 12)
+    ]),
+    ...veces(5, (i) => cilindro(0.016, 0.016, 0.46, mat(C.maderaClara), [0, 0.2 + i * 0.2, -0.805 + i * 0.024], [0, 0, Math.PI / 2], 10)),
+    caja(0.48, 0.04, 0.3, mat(C.maderaClara), [0, 1.02, -0.53], undefined, 0.01),
+    (() => {
+      const rampa = new THREE.CatmullRomCurve3([[0, 1.03, -0.4], [0, 0.97, -0.28], [0, 0.5, 0.18], [0, 0.22, 0.56], [0, 0.17, 0.94]].map((p) => new THREE.Vector3(...p)));
+      const tramos = veces(14, (i) => {
+        const a = rampa.getPointAt(i / 14);
+        const b = rampa.getPointAt((i + 1) / 14);
+        return [caja(0.46, 0.025, a.distanceTo(b) + 0.02, brillante(C.terracota), [0, (a.y + b.y) / 2, (a.z + b.z) / 2], [Math.atan2(a.y - b.y, b.z - a.z), 0, 0], 0.008)];
+      });
+      const g = new THREE.Group();
+      g.add(...tramos);
+      return g;
+    })()
+  ],
+
+  'cama-elastica': () => [
+    cilindro(0.86, 0.86, 0.02, mat('#4a4340', { roughness: 1 }), [0, 0.44, 0], undefined, 48),
+    aro(0.94, 0.05, tela(C.azul), [0, 0.45, 0], [Math.PI / 2, 0, 0]),
+    ...veces(6, (i) => {
+      const a = (i / 6) * TAU;
+      return [
+        cilindro(0.02, 0.02, 1.7, acero(), [Math.cos(a) * 0.97, 0.85, Math.sin(a) * 0.97], undefined, 12),
+        bola(0.035, mat(C.terracota), [Math.cos(a) * 0.97, 1.72, Math.sin(a) * 0.97], undefined, 12)
+      ];
+    }),
+    ...[0.75, 1.05, 1.35, 1.62].map((y) => aro(0.96, 0.006, mat(C.crema), [0, y, 0], [Math.PI / 2, 0, 0])),
+    cilindro(0.955, 0.955, 1.16, mat('#f6ead3', { transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }), [0, 1.04, 0], undefined, 40),
+    ...veces(3, (i) => caja(0.3, 0.03, 0.08, mat(C.maderaClara), [0, 0.1 + i * 0.12, 1.06 - i * 0.02], undefined, 0.01)),
+    ...enLados((l) => cilindro(0.014, 0.014, 0.46, acero(), [l * 0.15, 0.23, 1.04], [-0.1, 0, 0], 10))
+  ],
+
+  bicicleta: () => [
+    ...enLados((l) => [
+      aro(0.27, 0.02, mat(C.carbon), [l * 0.44, 0.29, 0]),
+      aro(0.25, 0.008, acero(), [l * 0.44, 0.29, 0]),
+      ...veces(6, (i) => cilindro(0.0025, 0.0025, 0.5, acero(), [l * 0.44, 0.29, 0], [0, 0, (i / 6) * Math.PI], 5)),
+      cilindro(0.025, 0.025, 0.07, acero(), [l * 0.44, 0.29, 0], [Math.PI / 2, 0, 0], 14)
+    ]),
+    ...[
+      [[-0.44, 0.29, 0], [-0.08, 0.26, 0]], [[-0.08, 0.26, 0], [-0.17, 0.66, 0]], [[-0.44, 0.29, 0], [-0.16, 0.58, 0]], [[-0.08, 0.26, 0], [0.3, 0.64, 0]],
+      [[-0.16, 0.58, 0], [0.29, 0.7, 0]], [[0.44, 0.29, 0], [0.3, 0.68, 0]], [[0.3, 0.68, 0], [0.27, 0.8, 0]]
+    ].map(([a, b]) => tubo([a, a.map((v, i) => (v + b[i]) / 2), b], 0.018, brillante(C.salvia))),
+    cojin(0.24, 0.07, 0.15, C.maderaOscura, [-0.19, 0.7, 0]),
+    tubo([[0.14, 0.84, 0.22], [0.26, 0.86, 0.14], [0.28, 0.82, 0], [0.26, 0.86, -0.14], [0.14, 0.84, -0.22]], 0.013, acero()),
+    ...enLados((l) => cilindro(0.019, 0.019, 0.1, mat(C.maderaOscura), [0.16, 0.845, l * 0.2], [Math.PI / 2, 0, l * -0.9], 12)),
+    cilindro(0.07, 0.07, 0.015, acero(), [-0.08, 0.26, 0.04], [Math.PI / 2, 0, 0], 22),
+    ...enLados((l) => [caja(0.02, 0.16, 0.015, acero(), [-0.08 + l * 0.04, 0.26 + l * 0.06, l * 0.06], [0, 0, -l * 0.6], 0.006), caja(0.09, 0.02, 0.06, mat(C.carbon), [-0.08 + l * 0.09, 0.26 + l * 0.125, l * 0.1], undefined, 0.006)]),
+    // Cesta con flores
+    torno([[0, 0], [0.1, 0], [0.13, 0.16], [0.12, 0.16], [0.09, 0.02], [0, 0.02]], mat('#c9a069', { roughness: 1 }), [0.46, 0.66, 0], 22),
+    ...veces(7, (i) => bola(0.045, mat(C.hoja, { roughness: 1 }), [0.46 + Math.cos(i * 0.9) * 0.07, 0.82, Math.sin(i * 0.9) * 0.07], undefined, 9)),
+    ...veces(5, (i) => bola(0.032, tela([C.rosa, C.mostaza, C.blanco][i % 3]), [0.46 + Math.cos(i * 1.26) * 0.06, 0.88, Math.sin(i * 1.26) * 0.06], undefined, 9)),
+    cilindro(0.01, 0.01, 0.3, acero(), [-0.16, 0.14, 0.09], [-0.5, 0, 0], 8)
+  ],
+
+  gnomo: () => [
+    torno([[0, 0], [0.15, 0], [0.17, 0.06], [0.13, 0.28], [0.08, 0.36], [0, 0.36]], tela(C.azul), [0, 0.03, 0], 28),
+    ...enLados((l) => [
+      cojin(0.11, 0.07, 0.17, C.maderaOscura, [l * 0.075, 0.035, 0.07]),
+      cilindro(0.04, 0.045, 0.2, tela(C.azul), [l * 0.155, 0.27, 0.03], [-0.4, 0, l * 0.5], 14),
+      bola(0.04, mat('#efc4a2'), [l * 0.19, 0.18, 0.075], undefined, 12),
+      bola(0.013, mat(C.carbon, { roughness: 0.3 }), [l * 0.04, 0.475, 0.102], undefined, 10)
+    ]),
+    aro(0.155, 0.014, mat(C.maderaOscura), [0, 0.2, 0], [Math.PI / 2, 0, 0]),
+    bola(0.11, mat('#efc4a2'), [0, 0.46, 0], undefined, 20),
+    bola(0.03, mat('#e0a284'), [0, 0.45, 0.115], undefined, 12),
+    pieza(new THREE.ConeGeometry(0.12, 0.28, 20), tela(C.blanco), [0, 0.32, 0.075], [Math.PI - 0.15, 0, 0]),
+    pieza(new THREE.ConeGeometry(0.135, 0.36, 24), tela(C.terracota), [0, 0.69, -0.02], [-0.1, 0, 0]),
+    aro(0.118, 0.018, tela(C.terracotaClara), [0, 0.52, 0], [Math.PI / 2 - 0.1, 0, 0])
+  ],
+
+  molinillo: () => [
+    cilindro(0.014, 0.014, 1, mat(C.maderaClara), [0, 0.5, 0], undefined, 10),
+    (() => {
+      const aspas = new THREE.Group();
+      aspas.position.set(0, 0.98, 0.035);
+      veces(8, (i) => {
+        const a = (i / 8) * TAU;
+        aspas.add(pieza(new THREE.ConeGeometry(0.085, 0.24, 3).scale(1, 1, 0.16), mat([C.terracota, C.mostaza, C.salvia, C.azul][i % 4]), [Math.sin(a) * 0.14, Math.cos(a) * 0.14, 0], [0.25, 0, -a + Math.PI]));
+        return [];
+      });
+      aspas.add(bola(0.03, metal(C.dorado), [0, 0, 0.025], undefined, 12));
+      return animada(aspas, (m, t) => {
+        m.rotation.z = -t * 1.3;
+      });
+    })(),
+    ...veces(7, (i) => bola(0.06, mat(i % 2 ? C.hoja : C.hojaOscura, { roughness: 1 }), [Math.cos(i * 0.9) * 0.08, 0.04, Math.sin(i * 0.9) * 0.08], [1, 0.8, 1], 9))
+  ],
+
   tumbona: () => [
     ...patas(0.5, 1.2, 0.22, mat(C.madera), 0.028),
     caja(0.64, 0.05, 1.5, mat(C.maderaClara), [0, 0.24, 0]),

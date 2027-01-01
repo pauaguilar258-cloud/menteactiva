@@ -61,6 +61,9 @@ export default function ZonaPersonal({
       const sitio = estado.colocados[id];
       acciones.mover(id, { rot: (Number(sitio.rot) || 0) + radianes });
     },
+    pintar(id, color) {
+      actualizar({ colores: { ...estado.colores, [id]: color } });
+    },
     abrirSala(id) {
       const { nombre, precio } = habitacion(id);
       if (estado.granos < precio) return;
@@ -79,13 +82,14 @@ export default function ZonaPersonal({
       });
       alAvisar(poner ? `${nombre}: ya está en ${llamada(habitacion(sala))}` : `${nombre}: ya puedes usarlo en tus habitaciones`);
     },
-    comprarMueble(mueble) {
+    comprarMueble(mueble, color) {
       if (estado.granos < mueble.precio) return;
       const id = idParaOtro(estado, mueble.id);
       const destino = salaPara(estado, mueble, sala);
       actualizar({
         ...pagar(mueble.precio),
         comprados: [...estado.comprados, id],
+        ...(color && { colores: { ...estado.colores, [id]: color } }),
         ...(destino && { colocados: colocar(id, destino) })
       });
       alAvisar(

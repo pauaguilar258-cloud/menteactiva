@@ -3,9 +3,11 @@ import {
   House, LocateFixed, LockOpen, PackageMinus, PackagePlus, RotateCcw, RotateCw, Store, ZoomIn, ZoomOut
 } from 'lucide-react';
 import { HABITACIONES, PAREDES_CASA, SUELOS, habitacion, llamada } from '../data/casa';
-import { muebleDe, seCuelga } from '../data/muebles';
+import { colorPorId, coloresDe } from '../data/colores';
+import { muebleDe, seCuelga, tipoDe } from '../data/muebles';
 import { claseDeEstilo, esDeSerie, estaAbierta, estiloDe, estiloPorId, salaDe, sirveEn, tieneEstilo } from '../utils/casa';
 import { CIELOS, momentoDelDia } from '../utils/momento';
+import Colores from './Colores';
 import Habitacion3D, { VISTA_CASA, distanciasDeSala, vistaDeSala } from './Habitacion3D';
 import LimiteErrores from './LimiteErrores';
 import MuebleArte, { GranoCafeIcon } from './MuebleArte';
@@ -140,7 +142,7 @@ function Objetos({ estado, sala, elegido, acciones, alElegir }) {
                 onClick={() => alElegir(id)}
                 className="flex-1 flex flex-col items-center enabled:cursor-pointer"
               >
-                <MuebleArte id={muebleDe(id).id} className="w-24 h-24" />
+                <MuebleArte id={tipoDe(id)} color={estado.colores[id]} className="w-24 h-24" />
                 <span className="text-sm font-semibold text-tinta leading-tight">{muebleDe(id).nombre}</span>
                 {grupo === 'otras' && (
                   <span className="text-xs text-tinta2">En {llamada(habitacion(salaDe(estado.colocados[id])))}</span>
@@ -323,6 +325,7 @@ export default function MiCasa({ estado, acciones, sala, alCambiarSala, elegido,
               habitaciones={habitaciones}
               foco={sala}
               colocados={estado.colocados}
+              colores={estado.colores}
               muebleSeleccionadoId={elegido}
               esVela={esVela}
               camaraVista={camaraVista}
@@ -370,6 +373,17 @@ export default function MiCasa({ estado, acciones, sala, alCambiarSala, elegido,
             {sala && !elegido && !prueba && <p className="font-bold text-tinta">{habitacion(sala).nombre}</p>}
             {pintarBarra()}
           </div>
+          {abierta && elegido && !prueba && coloresDe(tipoDe(elegido)).length > 0 && (
+            <div key={`color-${elegido}`} className="aparecer mt-2">
+              <p className="text-sm text-tinta2">Color: {colorPorId(estado.colores[elegido])?.nombre ?? 'Original'}</p>
+              <Colores
+                tipo={tipoDe(elegido)}
+                elegido={estado.colores[elegido] ?? null}
+                alElegir={(color) => acciones.pintar(elegido, color)}
+                className="flex flex-wrap -mx-1"
+              />
+            </div>
+          )}
         </div>
       </div>
 

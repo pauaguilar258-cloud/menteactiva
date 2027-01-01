@@ -1,6 +1,6 @@
 import {
-  C, aro, bola, brillante, caja, cilindro, cojin, cuadroColgado, enLados, estanteria, filaDeLibros, luz, mat, metal, mover, pantallaDeLampara, patas,
-  tela, torno, tubo, veces, LIBROS, TAU
+  C, aro, bola, brillante, caja, cilindro, cojin, cuadroColgado, enLados, estanteria, filaDeLibros, luz, mat, metal, mover,
+  pantallaDeLampara, patas, taza, tela, torno, tubo, veces, LIBROS, TAU
 } from '../piezas3D';
 
 const libros = (ancho, x, base, semilla) => mover(filaDeLibros(ancho, base, 0, semilla), x, 0, 0);
@@ -11,6 +11,36 @@ const libroAbierto = (x, y, z, inclinado = 0) =>
   ]);
 
 export default {
+  'carrito-libros': () => [
+    ...enLados((l) => caja(0.035, 0.84, 0.36, mat(C.madera), [l * 0.4, 0.52, 0], undefined, 0.012)),
+    ...[0.18, 0.54].map((y) => caja(0.78, 0.03, 0.34, mat(C.maderaClara), [0, y, 0], undefined, 0.01)),
+    ...mover(filaDeLibros(0.72, 0.195, 0.02, 3), 0, 0, 0),
+    ...mover(filaDeLibros(0.5, 0.555, 0.02, 5), -0.1, 0, 0),
+    caja(0.8, 0.03, 0.36, mat(C.maderaClara), [0, 0.92, 0], undefined, 0.01),
+    ...[[0.28, C.terracota], [0.25, C.azul]].map(([w, color], i) => caja(w, 0.045, 0.2, tela(color), [-0.14, 0.957 + i * 0.046, 0], [0, i * 0.25, 0], 0.01)),
+    ...taza(0.2, 0.935, 0.03),
+    ...enLados((l) => enLados((k) => cilindro(0.045, 0.045, 0.03, mat(C.carbon), [l * 0.36, 0.045, k * 0.13], [0, 0, Math.PI / 2], 16))),
+    cilindro(0.014, 0.014, 0.34, metal(C.dorado), [0.46, 0.82, 0], [Math.PI / 2, 0, 0], 10)
+  ],
+
+  'rincon-lectura': () => [
+    caja(1.5, 0.36, 0.66, mat(C.crema), [0, 0.2, 0], undefined, 0.014),
+    ...veces(3, (i) => caja(0.45, 0.26, 0.02, mat(C.maderaOscura), [-0.48 + i * 0.48, 0.2, 0.325], undefined, 0.006)),
+    ...veces(3, (i) => mover(filaDeLibros(0.4, 0, 0, i + 2).map((m) => {
+      m.scale.set(1, 0.85, 0.4);
+      return m;
+    }), -0.48 + i * 0.48, 0.075, 0.3)),
+    cojin(1.46, 0.14, 0.64, C.salvia, [0, 0.45, 0]),
+    ...enLados((l) => caja(0.07, 1.5, 0.66, mat(C.crema), [l * 0.76, 0.76, 0], undefined, 0.014)),
+    caja(1.58, 0.07, 0.7, mat(C.crema), [0, 1.53, 0], undefined, 0.014),
+    caja(1.5, 1, 0.03, mat('#dfcfae'), [0, 1, -0.31], undefined, 0.008),
+    cojin(0.42, 0.4, 0.14, C.terracota, [-0.48, 0.7, -0.16], [-0.25, 0.3, 0]),
+    cojin(0.36, 0.34, 0.13, C.mostaza, [-0.15, 0.67, -0.2], [-0.25, 0, 0]),
+    cojin(0.42, 0.4, 0.14, C.crema, [0.48, 0.7, -0.16], [-0.25, -0.3, 0]),
+    caja(0.24, 0.03, 0.18, tela(C.azul), [0.18, 0.54, 0.12], [0, 0.4, 0], 0.008),
+    ...veces(9, (i) => bola(0.022, luz('#ffe3a6', 1), [-0.6 + i * 0.15, 1.42 - Math.sin((i / 8) * Math.PI) * 0.07, 0.3], undefined, 8))
+  ],
+
   'libreria-grande': () => [
     ...estanteria(1.6, 1.85, 0.34, [0.07, 0.42, 0.77, 1.12, 1.47], mat(C.maderaOscura), mat(C.madera)),
     caja(0.04, 1.8, 0.3, mat(C.maderaOscura), [0, 0.92, 0], undefined, 0.01),

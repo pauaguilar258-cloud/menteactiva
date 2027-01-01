@@ -221,6 +221,8 @@ export const DIBUJOS = {
   },
   'suelo-moqueta': { medida: [3, 3], aspereza: 1, pintar: moqueta('#e3d4bb', 'rgba(255,248,232,.45)', 'rgba(170,145,110,.22)') },
   'suelo-moqueta-azul': { medida: [3, 3], aspereza: 1, pintar: moqueta('#6d8792', 'rgba(190,212,214,.28)', 'rgba(40,60,72,.25)') },
+  'suelo-moqueta-vino': { medida: [3, 3], aspereza: 1, pintar: moqueta('#8f4f4c', 'rgba(232,190,176,.24)', 'rgba(70,26,26,.25)') },
+  'suelo-tablero': { medida: [10, 10], semilla: 9, pintar: tablas(['#dcb3a2', '#d5a896', '#e3bfae', '#d9ad9c'], 'rgba(120,70,58,.35)', 12, 'rgba(140,84,70,.10)') },
   'suelo-goma': {
     medida: [5, 5],
     aspereza: 0.95,
@@ -322,6 +324,70 @@ export const DIBUJOS = {
         c.beginPath();
         c.arc(x * w, y * h, 15, 0, TAU);
         c.fill();
+      });
+    }
+  },
+  'pared-pentagrama': {
+    medida: [2.4, 2.4],
+    friso: '#e6d3b4',
+    pintar: (c, w, h) => {
+      liso('#f1e4cb')(c, w, h);
+      [[0.2, [[0.12, 2, '#c4694a'], [0.42, 0, '#93a883'], [0.74, 3, '#7ea3b0']]], [0.7, [[0.24, 1, '#e0ac4b'], [0.58, 3, '#94697b'], [0.88, 1, '#c4694a']]]].forEach(([y, notas]) => {
+        c.fillStyle = 'rgba(160,120,80,.38)';
+        for (let i = 0; i < 5; i += 1) c.fillRect(0, (y + i * 0.03) * h, w, 2);
+        notas.forEach(([x, linea, color]) => {
+          const cy = (y + linea * 0.03 + 0.015) * h;
+          c.fillStyle = color;
+          c.beginPath();
+          c.ellipse(x * w, cy, w * 0.021, w * 0.016, -0.35, 0, TAU);
+          c.fill();
+          c.fillRect((x + 0.014) * w, cy - h * 0.1, w * 0.0065, h * 0.1);
+          c.beginPath();
+          c.ellipse((x + 0.03) * w, cy - h * 0.088, w * 0.018, w * 0.007, 0.7, 0, TAU);
+          c.fill();
+        });
+      });
+    }
+  },
+  'pared-acustica': {
+    medida: [2, 2],
+    pintar: (c, w, h) => {
+      liso('#6b5648')(c, w, h);
+      for (let y = 0; y < 2; y += 1) {
+        for (let x = 0; x < 2; x += 1) {
+          for (let i = 0; i < 6; i += 1) {
+            c.fillStyle = (x + y) % 2 ? '#c99a66' : '#bd8d5a';
+            const a = (i / 6) * 0.5 + 0.012;
+            if ((x + y) % 2) c.fillRect((x * 0.5 + a) * w, (y * 0.5 + 0.01) * h, w * 0.06, h * 0.48);
+            else c.fillRect((x * 0.5 + 0.01) * w, (y * 0.5 + a) * h, w * 0.48, h * 0.06);
+          }
+        }
+      }
+    }
+  },
+  'pared-cuadros': {
+    medida: [1, 1],
+    friso: '#efe3cc',
+    pintar: (c, w, h) => {
+      liso('#f4e8d3')(c, w, h);
+      c.fillStyle = 'rgba(147,168,131,.42)';
+      [0, 0.5].forEach((v) => {
+        c.fillRect(v * w, 0, w * 0.25, h);
+        c.fillRect(0, v * h, w, h * 0.25);
+      });
+    }
+  },
+  'pared-nubes': {
+    medida: [2.4, 2.4],
+    pintar: (c, w, h) => {
+      liso('#bcd3d8')(c, w, h);
+      c.fillStyle = '#f7f0e2';
+      [[0.25, 0.25, 1], [0.75, 0.42, 0.75], [0.3, 0.72, 0.7], [0.78, 0.85, 1]].forEach(([x, y, t]) => {
+        [[-0.07, 0, 0.045], [0, -0.025, 0.065], [0.07, 0, 0.05], [0, 0.015, 0.05]].forEach(([dx, dy, r]) => {
+          c.beginPath();
+          c.ellipse((x + dx * t) * w, (y + dy * t) * h, r * t * w, r * t * h * 0.85, 0, 0, TAU);
+          c.fill();
+        });
       });
     }
   },

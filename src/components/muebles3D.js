@@ -5,6 +5,7 @@ import {
 } from './piezas3D';
 import cocina from './muebles/cocina';
 import comedor from './muebles/comedor';
+import { colorDeSerie, colorPorId } from '../data/colores';
 import bano from './muebles/bano';
 import dormitorio from './muebles/dormitorio';
 import salon from './muebles/salon';
@@ -12,24 +13,25 @@ import estudio from './muebles/estudio';
 import biblioteca from './muebles/biblioteca';
 import gimnasio from './muebles/gimnasio';
 import juegos from './muebles/juegos';
+import musica from './muebles/musica';
 import lavadero from './muebles/lavadero';
 import exterior from './muebles/exterior';
 import decoracion from './muebles/decoracion';
 
 const BASICOS = {
   'alfombra-tejida': () => {
-    const dibujo = matPintado('alfombra', 512, 352, (c, w, h) => {
-      c.fillStyle = C.terracota;
+    const tejer = (principal, suave) => matPintado(`alfombra${principal}`, 512, 352, (c, w, h) => {
+      c.fillStyle = principal;
       c.fillRect(0, 0, w, h);
       c.fillStyle = C.crema;
       c.fillRect(26, 26, w - 52, h - 52);
-      c.fillStyle = C.terracotaClara;
+      c.fillStyle = suave;
       c.fillRect(42, 42, w - 84, h - 84);
       for (let fila = 0; fila < 3; fila += 1) {
         for (let col = 0; col < 5; col += 1) {
           const x = 90 + col * 83;
           const y = 92 + fila * 84;
-          [[36, C.crema], [24, C.terracota], [11, C.mostaza]].forEach(([r, color]) => {
+          [[36, C.crema], [24, principal], [11, C.mostaza]].forEach(([r, color]) => {
             c.fillStyle = color;
             c.beginPath();
             c.moveTo(x, y - r);
@@ -43,6 +45,8 @@ const BASICOS = {
       c.fillStyle = 'rgba(70,35,20,.07)';
       for (let y = 0; y < h; y += 4) c.fillRect(0, y, w, 1.5);
     });
+    const dibujo = tejer(C.terracota, C.terracotaClara);
+    dibujo.userData.enColor = (hex) => tejer(hex, `#${new THREE.Color(hex).lerp(new THREE.Color(C.crema), 0.35).getHexString()}`);
     const flecos = [-1, 1].flatMap((lado) =>
       Array.from({ length: 19 }, (_, i) =>
         caja(0.09, 0.012, 0.03, tela(C.crema), [lado * 1.33, 0.01, -0.83 + i * 0.092], undefined, 0.005)
@@ -753,6 +757,7 @@ const MODELOS = {
   ...biblioteca,
   ...gimnasio,
   ...juegos,
+  ...musica,
   ...lavadero,
   ...exterior,
   ...decoracion
@@ -783,7 +788,11 @@ const LUCES = {
   'lampara-lava': [0.45, 0, '#ff9a5a', 2, 2.5],
   aplique: [0.1, 0.3, '#ffc983', 3, 3.5],
   farolillos: [-0.1, 0.35, '#ffbe7a', 2.5, 3],
-  'neon-corazon': [0, 0.3, '#ff8f7a', 2.5, 3]
+  'neon-corazon': [0, 0.3, '#ff8f7a', 2.5, 3],
+  'neon-nota': [0, 0.3, '#ffc27a', 2.5, 3],
+  brasero: [0.5, 0, '#ff9a4a', 5, 4.5],
+  'mesa-dibujo': [1.25, -0.1, '#ffd79a', 2.5, 3],
+  'rincon-lectura': [1.2, 0.3, '#ffcf8a', 2.5, 3]
 };
 
 // Une las piezas quietas que comparten material: de decenas de mallas quedan unas pocas.
@@ -812,7 +821,51 @@ export function fusionar(grupo) {
   });
 }
 
-export function crearMueble3D(id) {
+// ---------- Colores ----------
+// Tonos que van juntos: al cambiar la madera cambian también sus partes claras y oscuras
+const FAMILIAS = [
+  [C.madera, C.maderaOscura, C.maderaClara],
+  [C.terracota, C.terracotaClara],
+  [C.salvia, C.salviaOscura],
+  [C.hojaOscura, C.hoja],
+  [C.mostaza, '#e9bf6d'],
+  [C.ciruela, '#a87d8f'],
+  ['#9a5a34', '#a9683f'],
+  ['#b98c55', '#c9a069'],
+  ['#5b8a5c', '#4f7d52']
+];
+const tenidos = new Map();
+const brillo = (color) => color.getHSL({}).l;
+
+function tenir(material, serie, hex) {
+  const clave = `${material.uuid}${serie}${hex}`;
+  if (!tenidos.has(clave)) {
+    const copia = material.clone();
+    if (copia.emissiveIntensity && copia.emissive.getHex()) copia.emissive.set(hex);
+    // Se guarda la diferencia de claridad con el tono principal, para no perder el contraste entre piezas
+    copia.color.set(hex).offsetHSL(0, 0, (brillo(material.color) - brillo(new THREE.Color(serie))) * 0.7);
+    copia.color.offsetHSL(0, 0, Math.max(0, 0.035 - brillo(copia.color)));
+    tenidos.set(clave, copia);
+  }
+  return tenidos.get(clave);
+}
+
+// Cambia el color principal de un mueble ya hecho; sin color vuelve al suyo
+export function pintarMueble3D(grupo, tipo, idColor) {
+  const serie = colorDeSerie(tipo);
+  const color = serie && colorPorId(idColor);
+  const familia = (FAMILIAS.find((f) => f.includes(serie)) ?? [serie]).map((c) => c?.slice(1));
+  grupo.traverse((o) => {
+    if (!o.isMesh || Array.isArray(o.material)) return;
+    o.userData.deSerie ??= o.material;
+    const propio = o.userData.deSerie;
+    if (color && propio.userData.enColor) o.material = propio.userData.enColor(color.hex);
+    else if (color && !propio.map && propio.color && familia.includes(propio.color.getHexString())) o.material = tenir(propio, serie, color.hex);
+    else o.material = propio;
+  });
+}
+
+export function crearMueble3D(id, idColor) {
   const grupo = new THREE.Group();
   const piezas = MODELOS[id]?.() || [caja(0.6, 0.45, 0.4, mat(C.maderaClara), [0, 0.225, 0])];
   grupo.add(...piezas);
@@ -829,6 +882,8 @@ export function crearMueble3D(id) {
   });
   grupo.userData.animar = animadas.length > 0 ? (t) => animadas.forEach((o) => o.userData.animar(o, t)) : null;
   grupo.userData.animar?.(0);
+
+  if (idColor) pintarMueble3D(grupo, id, idColor);
 
   if (LUCES[id]) {
     const [y, z, color, fuerza, alcance] = LUCES[id];
