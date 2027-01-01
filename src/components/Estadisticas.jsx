@@ -1,26 +1,24 @@
 import { useMemo } from 'react';
-import { Award, Compass, Crown, Flame, LayoutGrid, Lock, LogOut, Medal, ShieldCheck, Sparkles, Zap } from 'lucide-react';
+import { LogOut, ShieldCheck } from 'lucide-react';
 import {
   NIVELES_POR_JUEGO,
   CATALOGO_PROGRESO,
   calcularResumenUsuario,
-  calcularInsigniasUsuario,
   cerrarSesionUsuario
 } from '../utils/progreso.jsx';
 import FormularioCuenta from './FormularioCuenta';
+import Logros from './Logros';
 import MiniaturaJuego from './MiniaturaJuego';
-
-const ICONOS_INSIGNIA = { Compass, Flame, Zap, LayoutGrid, Sparkles, Award, Medal, Crown };
 
 export default function Estadisticas({
   estadoProgreso,
+  estadoHabitacion,
   alCambiarEstado,
   listaJuegos = CATALOGO_PROGRESO,
   alAbrirJuego,
   alAbrirAdmin
 }) {
   const resumen = useMemo(() => calcularResumenUsuario(estadoProgreso, listaJuegos), [estadoProgreso, listaJuegos]);
-  const insignias = useMemo(() => calcularInsigniasUsuario(resumen), [resumen]);
   const jugados = resumen.detalle.filter((d) => d.partidas > 0 || d.superados > 0);
 
   const cifras = [
@@ -74,30 +72,7 @@ export default function Estadisticas({
         ))}
       </dl>
 
-      <section>
-        <h3 className="text-lg font-bold mb-3">Insignias</h3>
-        <ul className="grid sm:grid-cols-2 gap-3">
-          {insignias.map((ins) => {
-            const Icono = ins.desbloqueada ? ICONOS_INSIGNIA[ins.icono] || Award : Lock;
-            return (
-              <li key={ins.id} className="flex items-center gap-4 rounded-2xl border border-linea bg-papel p-4">
-                <span
-                  className={`w-11 h-11 rounded-full grid place-items-center shrink-0 ${
-                    ins.desbloqueada ? 'bg-[#ecca7c] text-[#3d2706]' : 'bg-papel3 text-tinta2'
-                  }`}
-                >
-                  <Icono className="w-5 h-5" />
-                </span>
-                <div className="min-w-0">
-                  <p className="font-semibold">{ins.titulo}</p>
-                  <p className="text-sm text-tinta2">{ins.descripcion}</p>
-                  {!ins.desbloqueada && <p className="text-sm text-tinta2">{ins.progresoTexto}</p>}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      <Logros estadoProgreso={estadoProgreso} estadoHabitacion={estadoHabitacion} />
 
       <section>
         <h3 className="text-lg font-bold mb-3">Juego a juego</h3>

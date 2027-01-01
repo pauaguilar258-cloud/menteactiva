@@ -23,6 +23,9 @@ export const CATALOGO_PROGRESO = [
   { id: 'codigo-cooperativo', nombre: 'Código Cooperativo', totalNiveles: NIVELES_POR_JUEGO }
 ];
 
+// Los juegos en los que se puede perder una partida
+const JUEGOS_CON_FALLO = ['palabra-secreta', 'conexiones', 'sudoku', 'timeline', 'estimacion', 'secuencias'];
+
 function obtenerClaveFechaLocal(fecha = new Date()) {
   const year = fecha.getFullYear();
   const month = String(fecha.getMonth() + 1).padStart(2, '0');
@@ -45,7 +48,9 @@ function crearPerfilUsuario(passwordHash = null) {
     ultimaFechaActividad: null,
     ultimaFechaRetoDiario: null,
     insigniasNotificadas: [],
-    retosCompletados: []
+    retosCompletados: [],
+    alDia: {},
+    sinFallar: { racha: 0, mejor: 0 }
   };
 }
 
@@ -63,7 +68,10 @@ export function normalizarPerfilUsuario(perfil) {
       : [],
     retosCompletados: Array.isArray(base.retosCompletados)
       ? base.retosCompletados
-      : [base.ultimaFechaRetoDiario].filter(Boolean)
+      : [base.ultimaFechaRetoDiario].filter(Boolean),
+    // De cada día, cuántos juegos se hicieron ese mismo día
+    alDia: base.alDia && typeof base.alDia === 'object' ? base.alDia : {},
+    sinFallar: { racha: Number(base.sinFallar?.racha) || 0, mejor: Number(base.sinFallar?.mejor) || 0 }
   };
 }
 
@@ -232,7 +240,17 @@ export async function refrescarPerfilActivoDesdeNube() {
       ),
       retosCompletados: Array.from(
         new Set([...remoto.retosCompletados, ...local.retosCompletados])
-      ).sort()
+      ).sort(),
+      alDia: Object.fromEntries(
+        Object.keys({ ...remoto.alDia, ...local.alDia }).map((dia) => [
+          dia,
+          Math.max(remoto.alDia[dia] || 0, local.alDia[dia] || 0)
+        ])
+      ),
+      sinFallar: {
+        racha: (local.ultimaFechaActividad || '') >= (remoto.ultimaFechaActividad || '') ? local.sinFallar.racha : remoto.sinFallar.racha,
+        mejor: Math.max(remoto.sinFallar.mejor, local.sinFallar.mejor)
+      }
     };
 
     estadoActual.usuarios[user] = fusionado;
@@ -261,34 +279,27 @@ export async function obtenerTodosLosPerfilesNube() {
   }));
 }
 
-export function marcarInsigniasComoNotificadas(estado, idsInsignias = []) {
-  if (!Array.isArray(idsInsignias) || idsInsignias.length === 0) {
-    return estado;
-  }
-  const actual = cargarEstadoProgreso();
-  const base = estado && estado.usuarios ? estado : actual;
-  const user = base.usuarioActivo || 'Invitado';
-  const perfil = normalizarPerfilUsuario(base.usuarios[user]);
-  const combinadas = Array.from(new Set([...perfil.insigniasNotificadas, ...idsInsignias]));
-
-  const perfilActualizado = {
+// Apunta los logros ya pagados, para que cada uno dé sus granitos una sola vez.
+export function apuntarLogrosPagados(ids) {
+  const estado = cargarEstadoProgreso();
+  const user = estado.usuarioActivo;
+  const perfil = normalizarPerfilUsuario(estado.usuarios[user]);
+  estado.usuarios[user] = {
     ...perfil,
-    insigniasNotificadas: combinadas
+    insigniasNotificadas: Array.from(new Set([...perfil.insigniasNotificadas, ...ids]))
   };
+  guardarEstadoProgreso(estado);
+  if (estado.sesionIniciada && user !== 'Invitado') void sincronizarPerfilEnNube(user, estado.usuarios[user]);
+  return estado;
+}
 
-  const siguienteEstado = {
-    ...base,
-    usuarios: {
-      ...base.usuarios,
-      [user]: perfilActualizado
-    }
-  };
-
-  guardarEstadoProgreso(siguienteEstado);
-  if (base.sesionIniciada && user !== 'Invitado') {
-    void sincronizarPerfilEnNube(user, perfilActualizado);
-  }
-  return siguienteEstado;
+// Perder un nivel corta la cuenta de niveles seguidos sin fallar.
+export function registrarFallo() {
+  const estado = cargarEstadoProgreso();
+  const perfil = normalizarPerfilUsuario(estado.usuarios[estado.usuarioActivo]);
+  estado.usuarios[estado.usuarioActivo] = { ...perfil, sinFallar: { ...perfil.sinFallar, racha: 0 } };
+  guardarEstadoProgreso(estado);
+  return estado;
 }
 
 // Busca una cuenta sin distinguir mayúsculas: el teclado del iPad suele poner la primera en mayúscula.
@@ -521,13 +532,17 @@ export function registrarPartidaJugada(idJuego, listaJuegos = CATALOGO_PROGRESO)
 export function registrarNivelCompletado(
   idJuego,
   nivelEspecifico = null,
-  listaJuegos = CATALOGO_PROGRESO
+  listaJuegos = CATALOGO_PROGRESO,
+  delDia = false
 ) {
   const estado = cargarEstadoProgreso();
   const { user, totalNiveles, actual } = asegurarRegistroJuego(estado, idJuego, listaJuegos);
   const perfilConRacha = actualizarRachaEnPerfil(estado.usuarios[user]);
 
   const setNiveles = new Set(actual.nivelesCompletados || []);
+  // Repetir un nivel no alarga la cuenta de seguidos sin fallar
+  const cuentaSinFallar = JUEGOS_CON_FALLO.includes(idJuego) && !setNiveles.has(nivelEspecifico);
+  const sinFallar = perfilConRacha.sinFallar.racha + (cuentaSinFallar ? 1 : 0);
 
   if (typeof nivelEspecifico === 'number' && nivelEspecifico >= 1) {
     setNiveles.add(Math.min(nivelEspecifico, totalNiveles));
@@ -545,6 +560,10 @@ export function registrarNivelCompletado(
 
   const perfilActualizado = {
     ...perfilConRacha,
+    alDia: delDia
+      ? { ...perfilConRacha.alDia, [nivelEspecifico]: (perfilConRacha.alDia[nivelEspecifico] || 0) + 1 }
+      : perfilConRacha.alDia,
+    sinFallar: { racha: sinFallar, mejor: Math.max(perfilConRacha.sinFallar.mejor, sinFallar) },
     juegos: {
       ...perfilConRacha.juegos,
       [idJuego]: {
@@ -732,103 +751,8 @@ export function calcularResumenUsuario(estado, listaJuegos = CATALOGO_PROGRESO) 
     mejorRacha: Math.max(datosUser.mejorRacha, rachaActiva),
     jugadoHoy: datosUser.ultimaFechaActividad === hoy,
     retoDiarioCompletadoHoy: datosUser.ultimaFechaRetoDiario === hoy,
-    insigniasNotificadas: datosUser.insigniasNotificadas,
     retosCompletados: datosUser.retosCompletados,
     porcentaje: Math.min(100, Math.max(0, porcentaje)),
     detalle
   };
-}
-
-export function calcularInsigniasUsuario(resumen) {
-  const totalJuegos = resumen?.totalActividades || CATALOGO_PROGRESO.length || 15;
-  const iniciados = resumen?.juegosIniciados || 0;
-  const conMes = resumen?.juegosConMes || 0;
-  const niveles = resumen?.nivelesSuperados || 0;
-  const rachaMax = Math.max(resumen?.rachaActual || 0, resumen?.mejorRacha || 0);
-
-  const definiciones = [
-    {
-      id: 'primer-paso',
-      titulo: 'Primer paso',
-      descripcion: 'Supera tu primer nivel en cualquier actividad.',
-      icono: 'Compass',
-      actual: Math.min(niveles, 1),
-      objetivo: 1,
-      unidad: 'nivel'
-    },
-    {
-      id: 'racha-3',
-      titulo: 'Constancia inicial',
-      descripcion: 'Mantén una racha de 3 días jugando.',
-      icono: 'Flame',
-      actual: Math.min(rachaMax, 3),
-      objetivo: 3,
-      unidad: 'días'
-    },
-    {
-      id: 'racha-7',
-      titulo: 'Semana imparable',
-      descripcion: 'Alcanza una racha de 7 días consecutivos.',
-      icono: 'Zap',
-      actual: Math.min(rachaMax, 7),
-      objetivo: 7,
-      unidad: 'días'
-    },
-    {
-      id: 'explorador-5',
-      titulo: 'Explorador curioso',
-      descripcion: 'Juega al menos 5 actividades distintas.',
-      icono: 'LayoutGrid',
-      actual: Math.min(iniciados, 5),
-      objetivo: 5,
-      unidad: 'juegos'
-    },
-    {
-      id: 'explorador-total',
-      titulo: 'Coleccionista total',
-      descripcion: `Prueba las ${totalJuegos} actividades de El hiper foco de Nes.`,
-      icono: 'Sparkles',
-      actual: Math.min(iniciados, totalJuegos),
-      objetivo: totalJuegos,
-      unidad: 'juegos'
-    },
-    {
-      id: 'dominio-1',
-      titulo: 'Primer dominio',
-      descripcion: 'Completa todos los días de un mes en un juego.',
-      icono: 'Award',
-      actual: Math.min(conMes, 1),
-      objetivo: 1,
-      unidad: 'juego'
-    },
-    {
-      id: 'dominio-5',
-      titulo: 'Mente versátil',
-      descripcion: 'Completa un mes entero en cinco juegos.',
-      icono: 'Medal',
-      actual: Math.min(conMes, 5),
-      objetivo: 5,
-      unidad: 'juegos'
-    },
-    {
-      id: 'maestro-total',
-      titulo: 'Maestro del hiper foco',
-      descripcion: `Completa un mes entero en los ${totalJuegos} juegos.`,
-      icono: 'Crown',
-      actual: Math.min(conMes, totalJuegos),
-      objetivo: totalJuegos,
-      unidad: 'juegos'
-    }
-  ];
-
-  return definiciones.map((item) => {
-    const desbloqueada = item.actual >= item.objetivo;
-    const porcentaje = Math.min(100, Math.round((item.actual / item.objetivo) * 100));
-    return {
-      ...item,
-      desbloqueada,
-      porcentaje,
-      progresoTexto: `${item.actual}/${item.objetivo} ${item.unidad}`
-    };
-  });
 }

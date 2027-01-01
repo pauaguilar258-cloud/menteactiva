@@ -10,10 +10,12 @@ import Estadisticas from './components/Estadisticas';
 import BlocNotas from './components/BlocNotas';
 import LimiteErrores from './components/LimiteErrores';
 import { GranoCafeIcon } from './components/MuebleArte';
+import AvisosLogros from './components/AvisosLogros';
 import {
   cargarEstadoProgreso,
   refrescarPerfilActivoDesdeNube,
   calcularResumenUsuario,
+  registrarFallo,
   registrarNivelCompletado,
   registrarPartidaJugada,
   registrarRetoDiarioCompletado,
@@ -22,6 +24,7 @@ import {
   obtenerSemillaNivel,
   obtenerRetosRecientes
 } from './utils/progreso.jsx';
+import { cobrarLogros } from './utils/logros';
 import { nivelDeFecha, nivelSiguienteA } from './utils/calendario';
 import { cambiarConFundido, useNumeroSuave, usePresencia } from './utils/movimiento';
 import {
@@ -276,6 +279,7 @@ export default function App() {
   const [estadoHabitacion, setEstadoHabitacion] = useState(() =>
     cargarEstadoHabitacion(cargarEstadoProgreso().usuarioActivo)
   );
+  const [logrosNuevos, setLogrosNuevos] = useState([]);
   const granosVisibles = useNumeroSuave(estadoHabitacion.granos);
   const partidaPremiada = useRef(false);
 
@@ -302,15 +306,40 @@ export default function App() {
     setEstadoHabitacion(cargarEstadoHabitacion(estado.usuarioActivo));
   }, []);
 
+  // Paga los logros que se acaben de conseguir, y los que ya estuvieran conseguidos sin pagar
+  const revisarLogros = useCallback(() => {
+    const pago = cobrarLogros();
+    if (!pago) return false;
+    actualizarEstado(pago.estado);
+    setLogrosNuevos((previos) => [...previos, ...pago.logros]);
+    return true;
+  }, [actualizarEstado]);
+
+  const cerrarLogros = useCallback(() => setLogrosNuevos([]), []);
+
+  const cambiarCuenta = useCallback(
+    (estado) => {
+      setLogrosNuevos([]);
+      actualizarEstado(estado);
+      revisarLogros();
+    },
+    [actualizarEstado, revisarLogros]
+  );
+
   // Al abrir la web y al volver a ella se recoge lo jugado en otros dispositivos
   useEffect(() => {
     const refrescar = () => {
-      if (document.visibilityState === 'visible') refrescarPerfilActivoDesdeNube().then(actualizarEstado);
+      if (document.visibilityState === 'visible') {
+        refrescarPerfilActivoDesdeNube().then((estado) => {
+          actualizarEstado(estado);
+          revisarLogros();
+        });
+      }
     };
     refrescar();
     document.addEventListener('visibilitychange', refrescar);
     return () => document.removeEventListener('visibilitychange', refrescar);
-  }, [actualizarEstado]);
+  }, [actualizarEstado, revisarLogros]);
 
   // Con la portada ya lista se descarga el resto, para que abran al momento y sin conexión
   useEffect(() => {
@@ -396,9 +425,10 @@ export default function App() {
     setEstadoProgreso(
       reto
         ? registrarRetoDiarioCompletado(idJuego, JUEGOS, reto.fecha)
-        : registrarNivelCompletado(idJuego, idJuego === DUELO ? null : nivel, JUEGOS)
+        : registrarNivelCompletado(idJuego, idJuego === DUELO ? null : nivel, JUEGOS, delDia)
     );
     cambiarRacha(idJuego, true);
+    revisarLogros();
 
     const total = nivelesHoy + 1;
     setNivelesHoy(total);
@@ -407,7 +437,7 @@ export default function App() {
     } else if (granos > 0) {
       setAviso({ texto: `+${granos} granitos de café`, grano: true });
     }
-  }, [vista, resumen, estadoProgreso, nivelesHoy, cambiarRacha]);
+  }, [vista, resumen, estadoProgreso, nivelesHoy, cambiarRacha, revisarLogros]);
 
   const alSiguiente = useCallback(() => {
     if (vista.reto) irAInicio();
@@ -421,8 +451,8 @@ export default function App() {
 
   const cambiarSala = useCallback((nuevoEstado) => {
     setEstadoHabitacion(nuevoEstado);
-    sincronizarHabitacionEnNube();
-  }, []);
+    if (!revisarLogros()) sincronizarHabitacionEnNube();
+  }, [revisarLogros]);
 
   useEffect(() => {
     const alPulsar = (e) => {
@@ -460,7 +490,8 @@ export default function App() {
         return (
           <Estadisticas
             estadoProgreso={estadoProgreso}
-            alCambiarEstado={actualizarEstado}
+            estadoHabitacion={estadoHabitacion}
+            alCambiarEstado={cambiarCuenta}
             listaJuegos={JUEGOS}
             alAbrirJuego={(id) => jugar(id)}
             alAbrirAdmin={
@@ -500,7 +531,10 @@ export default function App() {
                 semillaNivel={vista.reto ? vista.reto.semilla : obtenerSemillaNivel(juego.id, vista.nivel)}
                 esRetoDiario={Boolean(vista.reto)}
                 onCompletarNivel={alCompletar}
-                onPerder={() => cambiarRacha(juego.id, false)}
+                onPerder={() => {
+                  cambiarRacha(juego.id, false);
+                  if (!vista.reto) setEstadoProgreso(registrarFallo());
+                }}
                 onSiguienteNivel={alSiguiente}
                 onRegistrarPartida={() => {
                   // El duelo puede jugar varias rondas sin salir
@@ -625,7 +659,15 @@ export default function App() {
         })}
       </nav>
 
-      <div aria-live="polite" className="fixed inset-x-0 top-20 z-30 flex justify-center px-4 pointer-events-none">
+      <div aria-live="polite" className="fixed inset-x-0 top-20 z-30 flex flex-col items-center gap-2 px-4 pointer-events-none">
+        <AvisosLogros
+          logros={logrosNuevos}
+          alCerrar={cerrarLogros}
+          alVer={() => {
+            cerrarLogros();
+            navegar({ pantalla: 'perfil' });
+          }}
+        />
         {avisoVisible && ultimoAviso && (
           <div
             className={`${aviso ? 'despliega' : 'recoge'} pointer-events-auto flex items-center gap-2 rounded-2xl border border-linea bg-papel pl-4 pr-1 min-h-12 shadow-lg text-sm font-semibold text-tinta`}

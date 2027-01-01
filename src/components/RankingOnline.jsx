@@ -5,9 +5,9 @@ import {
 import {
   obtenerTodosLosPerfilesNube,
   calcularResumenUsuario,
-  calcularInsigniasUsuario,
   CATALOGO_PROGRESO
 } from '../utils/progreso.jsx';
+import { calcularLogros } from '../utils/logros';
 
 function esFechaDeHoy(isoString) {
   if (!isoString) return false;
@@ -48,7 +48,7 @@ export default function RankingOnline({
           }
         };
         const resumen = calcularResumenUsuario(estadoTemp, listaJuegos);
-        const insignias = calcularInsigniasUsuario(resumen);
+        const insignias = calcularLogros(estadoTemp);
         const insigniasDesbloqueadas = insignias.filter((i) => i.desbloqueada).length;
         const activoHoy =
           resumen.jugadoHoy || esFechaDeHoy(fila.actualizadoEn);
@@ -271,7 +271,7 @@ export default function RankingOnline({
                       )}
                     </div>
                     <p className={`text-xs mt-0.5 ${mutedClass}`}>
-                      {jug.juegosCompletados}/{jug.totalActividades} juegos al 100% · {jug.insigniasDesbloqueadas}/{jug.totalInsignias} insignias
+                      {jug.juegosCompletados}/{jug.totalActividades} juegos al 100% · {jug.insigniasDesbloqueadas}/{jug.totalInsignias} logros
                     </p>
                   </div>
                 </div>

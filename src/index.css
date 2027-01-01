@@ -359,6 +359,69 @@
 .vapor-2 { animation-delay: 1.7s; }
 .vapor-3 { animation-delay: 3.2s; }
 
+/* Logros: el color del disco es el de su medalla */
+.medalla {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--disco);
+  color: var(--dibujo);
+  box-shadow: inset 0 0 0 3px var(--canto);
+}
+.medalla-bronce { --disco: #dda982; --canto: #b97c50; --dibujo: #46200c; }
+.medalla-plata { --disco: #d9dcdd; --canto: #a3abaf; --dibujo: #2c3438; }
+.medalla-oro { --disco: #ecca7c; --canto: #c6983a; --dibujo: #3d2706; }
+.medalla-diamante { --disco: #b4dbe4; --canto: #6fa9b8; --dibujo: #11363f; }
+.medalla-leyenda { --disco: #5d3560; --canto: #e2b95c; --dibujo: #f6dc9a; }
+.medalla-apagada {
+  background: var(--papel3);
+  color: var(--tinta2);
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--canto) 55%, var(--papel3));
+}
+
+/* Al conseguir uno, la tarjeta entra por la derecha, la medalla da una vuelta y suelta unas chispas */
+@keyframes logro-entra {
+  from { opacity: 0; transform: translateX(calc(100% + 2rem)); }
+}
+@keyframes logro-sale {
+  to { opacity: 0; transform: translateX(2.5rem); }
+}
+@keyframes logro-vuelta {
+  from { transform: perspective(300px) rotateY(-360deg) scale(0.6); }
+}
+@keyframes logro-chispa {
+  0% { opacity: 0; transform: rotate(var(--giro)) translateY(-18px) scale(0.4); }
+  35% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--giro)) translateY(-44px) scale(1); }
+}
+.logro-tarjeta {
+  --espera: calc(var(--orden) * 0.18s);
+  display: flex;
+  align-items: flex-start;
+  pointer-events: auto;
+  overflow: hidden;
+  border: 1px solid var(--linea);
+  border-radius: 1rem;
+  background: var(--papel);
+  color: var(--tinta);
+  box-shadow: 0 10px 24px rgb(43 29 20 / 0.18);
+  animation: logro-entra 0.6s var(--ease-calma) var(--espera) backwards;
+}
+.logro-simbolo { position: relative; display: grid; place-items: center; flex-shrink: 0; }
+.logro-simbolo .medalla { animation: logro-vuelta 1.1s var(--ease-calma) calc(var(--espera) + 0.25s) backwards; }
+.logro-chispa {
+  position: absolute;
+  width: 5px;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--realce);
+  opacity: 0;
+  animation: logro-chispa 0.9s ease-out calc(var(--espera) + 0.75s);
+}
+.logros-salen { animation: logro-sale 0.24s ease-in forwards; }
+.logros-salen button { pointer-events: none; }
+
 .marca-activa {
   position: absolute;
   left: 0;
