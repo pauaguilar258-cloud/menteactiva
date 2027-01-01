@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Coins } from 'lucide-react';
+import { Coins, Eraser } from 'lucide-react';
 import { habitacion, llamada } from '../data/casa';
 import { muebleDe, tipoDe } from '../data/muebles';
-import { claseDeEstilo, idParaOtro, objetosDe, salaDe, salaPara } from '../utils/casa';
-import { GRANOS_POR_NIVEL, GRANOS_RETO_DIARIO, guardarEstadoHabitacion } from '../utils/tiendaHabitacion';
+import { claseDeEstilo, idParaOtro, objetosDe, precioDe, salaDe, salaPara } from '../utils/casa';
+import { GRANOS_NIVEL_DEL_DIA, GRANOS_POR_NIVEL, GRANOS_RETO_DIARIO, guardarEstadoHabitacion } from '../utils/tiendaHabitacion';
 import { buscarHueco } from './colocacion3D';
 import MiCasa from './MiCasa';
 import Tienda from './Tienda';
@@ -83,11 +83,13 @@ export default function ZonaPersonal({
       alAvisar(poner ? `${nombre}: ya está en ${llamada(habitacion(sala))}` : `${nombre}: ya puedes usarlo en tus habitaciones`);
     },
     comprarMueble(mueble, color) {
-      if (estado.granos < mueble.precio) return;
+      const precio = precioDe(estado, mueble);
+      if (estado.granos < precio) return;
       const id = idParaOtro(estado, mueble.id);
       const destino = salaPara(estado, mueble, sala);
       actualizar({
-        ...pagar(mueble.precio),
+        ...pagar(precio),
+        ...(mueble.mascota && { adopciones: estado.adopciones + 1 }),
         comprados: [...estado.comprados, id],
         ...(color && { colores: { ...estado.colores, [id]: color } }),
         ...(destino && { colocados: colocar(id, destino) })
@@ -124,17 +126,26 @@ export default function ZonaPersonal({
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-tinta">{enTienda ? 'Tienda' : 'Mi casa'}</h2>
           <p className="text-sm text-tinta2">
-            Cada nivel da {GRANOS_POR_NIVEL} granitos de café y cada reto del día, {GRANOS_RETO_DIARIO}
+            Cada nivel da {GRANOS_POR_NIVEL} granitos de café, el del día {GRANOS_NIVEL_DEL_DIA} y el reto diario {GRANOS_RETO_DIARIO}
           </p>
         </div>
         {usuario === USUARIO_PRUEBA_GRANOS && (
-          <button
-            type="button"
-            onClick={() => actualizar({ granos: estado.granos + 9999 })}
-            className="inline-flex items-center gap-2 min-h-11 px-3 rounded-xl border border-linea bg-papel text-sm font-semibold text-tinta hover:bg-papel3 cursor-pointer transition-colors"
-          >
-            <Coins className="w-4 h-4 text-realce" /> +9.999 prueba
-          </button>
+          <div className="flex flex-wrap gap-2">
+            {[
+              ['+9.999 prueba', Coins, estado.granos + 9999],
+              ['Quitar todos', Eraser, 0]
+            ].map(([texto, Icono, granos]) => (
+              <button
+                key={texto}
+                type="button"
+                disabled={granos === estado.granos}
+                onClick={() => actualizar({ granos })}
+                className="inline-flex items-center gap-2 min-h-11 px-3 rounded-xl border border-linea bg-papel text-sm font-semibold text-tinta enabled:hover:bg-papel3 cursor-pointer transition-colors disabled:opacity-60 disabled:cursor-default"
+              >
+                <Icono className="w-4 h-4 text-realce" /> {texto}
+              </button>
+            ))}
+          </div>
         )}
       </div>
 

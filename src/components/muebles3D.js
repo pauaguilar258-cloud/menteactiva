@@ -13,6 +13,7 @@ import estudio from './muebles/estudio';
 import biblioteca from './muebles/biblioteca';
 import gimnasio from './muebles/gimnasio';
 import juegos from './muebles/juegos';
+import mascotas from './muebles/mascotas';
 import musica from './muebles/musica';
 import lavadero from './muebles/lavadero';
 import exterior from './muebles/exterior';
@@ -758,6 +759,7 @@ const MODELOS = {
   ...gimnasio,
   ...juegos,
   ...musica,
+  ...mascotas,
   ...lavadero,
   ...exterior,
   ...decoracion

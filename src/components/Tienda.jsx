@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Check, Lock, Palette } from 'lucide-react';
+import { Check, Lock, Palette, PawPrint } from 'lucide-react';
 import { HABITACIONES, PAREDES_CASA, SUELOS, ZONAS } from '../data/casa';
 import { colorPorId, coloresDe } from '../data/colores';
 import { CATALOGO_MUEBLES } from '../data/muebles';
-import { cuantosTiene, estaAbierta } from '../utils/casa';
+import { adopcionesGratis, cuantosTiene, estaAbierta, precioDe } from '../utils/casa';
 import Colores from './Colores';
 import MuebleArte, { GranoCafeIcon } from './MuebleArte';
 import MuestraEstilo from './MuestraEstilo';
@@ -42,6 +42,7 @@ function FichaMueble({ mueble, estado, acciones }) {
   const [color, setColor] = useState(null);
   const [eligiendo, setEligiendo] = useState(false);
   const tiene = cuantosTiene(estado, mueble.id);
+  const precio = precioDe(estado, mueble);
   return (
     <article className="border border-linea rounded-3xl p-3 sm:p-4 bg-papel flex flex-col gap-3">
       <div className="relative rounded-2xl border border-linea bg-papel2 grid place-items-center p-2">
@@ -74,7 +75,7 @@ function FichaMueble({ mueble, estado, acciones }) {
       <div className="flex-1 space-y-1">
         <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
           <h3 className="text-base font-bold text-tinta leading-snug">{mueble.nombre}</h3>
-          <Precio>{mueble.precio}</Precio>
+          <Precio>{precio || 'Gratis'}</Precio>
         </div>
         <p className="text-sm text-tinta2 leading-snug">{mueble.descripcion}</p>
       </div>
@@ -89,9 +90,9 @@ function FichaMueble({ mueble, estado, acciones }) {
           </button>
         )}
         <BotonComprar
-          precio={mueble.precio}
+          precio={precio}
           granos={estado.granos}
-          texto={tiene ? 'Comprar más' : 'Comprar'}
+          texto={mueble.mascota ? (tiene && 'Adoptar más') || 'Adoptar' : (tiene && 'Comprar más') || 'Comprar'}
           suave={tiene > 0}
           onClick={() => acciones.comprarMueble(mueble, color)}
         />
@@ -118,6 +119,22 @@ function HabitacionCerrada({ zona, estado, acciones }) {
         Ver la habitación
       </button>
     </div>
+  );
+}
+
+function AvisoAdopciones({ estado }) {
+  const quedan = adopcionesGratis(estado);
+  return (
+    <p className="flex items-center gap-2 border border-linea rounded-2xl bg-papel2 px-4 py-3 text-sm text-tinta">
+      <PawPrint className="w-4 h-4 shrink-0 text-realce" />
+      {
+        {
+          0: 'Ya has adoptado a tus dos mascotas gratis. Las siguientes cuestan granitos',
+          1: 'Te queda una mascota gratis por adoptar',
+          2: 'Las dos primeras mascotas que adoptes son gratis'
+        }[quedan]
+      }
+    </p>
   );
 }
 
@@ -188,6 +205,7 @@ export default function Tienda({ estado, acciones, zonaInicial, alCambiarZona })
             <section key={id} className="space-y-3">
               {zona === 'todo' && <h3 className="text-lg font-bold text-tinta px-1">{nombre}</h3>}
               {zona !== 'todo' && <HabitacionCerrada zona={id} estado={estado} acciones={acciones} />}
+              {id === 'mascotas' && <AvisoAdopciones estado={estado} />}
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                 {CATALOGO_MUEBLES.filter((m) => m.zona === id).map((mueble) => (
                   <FichaMueble key={mueble.id} mueble={mueble} estado={estado} acciones={acciones} />

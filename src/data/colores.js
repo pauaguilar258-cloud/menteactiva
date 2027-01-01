@@ -26,7 +26,8 @@ const TONOS = {
     'consola-juegos', 'estante-limpieza', 'tumbona', 'mesa-jardin', 'silla-jardin', 'banco-jardin', 'columpio',
     'jacuzzi', 'rosal', 'huerto', 'repisa', 'repisa-plantas', 'cuadro-abstracto', 'laminas-botanicas',
     'marcos', 'arpa', 'equipo-musica', 'estante-vinilos', 'cuadro-notas', 'mesa-cristal', 'colgador-sartenes',
-    'bano-japones', 'estante-bano', 'mesa-dibujo', 'estante-cubos', 'cuadro-mar'
+    'bano-japones', 'estante-bano', 'mesa-dibujo', 'estante-cubos', 'cuadro-mar', 'ajolote',
+    'juguetes-mascota'
   ],
   '#a06a3c': [
     'piano-pared', 'tocadiscos-vinilo', 'chimenea-lena', 'mecedora', 'aparador', 'vitrina', 'baul-tesoros',
@@ -39,7 +40,8 @@ const TONOS = {
     'alfombra-tejida', 'cama-acogedora', 'bici-estatica', 'banco-pesas', 'saco-boxeo', 'maquina-chicles',
     'barbacoa', 'limonero', 'macetas-hierbas', 'postes-luces', 'planta-monstera', 'cactus', 'helecho',
     'cojines-suelo', 'bateria', 'guitarra-electrica', 'microfono', 'acordeon', 'taburete-piano',
-    'tarro-galletas', 'silla-gaming', 'cuerda-comba', 'puf-pera', 'tobogan', 'gnomo', 'girasoles'
+    'tarro-galletas', 'silla-gaming', 'cuerda-comba', 'puf-pera', 'tobogan', 'gnomo', 'girasoles', 'pinguino',
+    'tunel-gato'
   ],
   '#93a883': [
     'ventilador', 'fregadero', 'encimera', 'mueble-microondas', 'armario-cocina', 'silla-tapizada',
@@ -50,7 +52,7 @@ const TONOS = {
   '#7ea3b0': [
     'isla-cocina', 'lavabo-doble', 'cama-individual', 'silla-oficina', 'pesas-rusas', 'pelota-yoga',
     'tabla-planchar', 'fregona', 'casa-pajaros', 'bonsai-calma', 'jarron', 'armario-bano', 'telescopio',
-    'remo', 'aire-hockey', 'armario-escobas', 'cama-elastica'
+    'remo', 'aire-hockey', 'armario-escobas', 'cama-elastica', 'hamster', 'comedero'
   ],
   '#f6ead3': [
     'alfombra-rayas', 'cocina-gas', 'vitro', 'armario-ropa', 'lampara-setas', 'planta-serpiente', 'velas',
@@ -69,13 +71,13 @@ const TONOS = {
   '#fbf6ec': ['lavavajillas', 'banera', 'vater', 'fuente-agua', 'lavadora'],
   '#94697b': ['esterilla', 'arcade', 'teclado', 'steps-aerobic', 'pinball'],
   '#e0ac4b': ['silla-lectura', 'tapete-redondo', 'ukelele', 'alfombra-sol'],
+  '#7a906c': ['sofa-mullido', 'tortuga'],
   '#bcc0be': ['campana', 'cubo-basura'],
   '#403a36': ['cinta-correr', 'mancuernas'],
   '#e6b450': ['saxofon', 'trompeta'],
   '#2a201b': ['piano-cola', 'alfombra-piano'],
   '#c98a4b': ['violin', 'violonchelo'],
   '#e2b57c': ['guitarra-acustica'],
-  '#7a906c': ['sofa-mullido'],
   '#e7d6b8': ['sofa-esquinero'],
   '#e9e1d3': ['mesa-auxiliar'],
   '#5b8a5c': ['arbol-navidad'],

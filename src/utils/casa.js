@@ -1,4 +1,4 @@
-import { ESTILOS, PAREDES_CASA, SUELOS, habitacion } from '../data/casa';
+import { ESTILOS, HABITACIONES, PAREDES_CASA, SUELOS, habitacion } from '../data/casa';
 import { tipoDe } from '../data/muebles';
 
 // Lo colocado antes de que hubiera más habitaciones está en el salón
@@ -34,6 +34,13 @@ export const estiloPorId = (id) => ESTILOS.find((e) => e.id === id);
 
 export const cuantosTiene = (estado, tipo) => estado.comprados.filter((id) => tipoDe(id) === tipo).length;
 
+const ADOPCIONES_GRATIS = 2;
+
+export const adopcionesGratis = (estado) => Math.max(0, ADOPCIONES_GRATIS - estado.adopciones);
+
+// Las primeras mascotas se adoptan gratis; las siguientes, y todo lo demás, a su precio
+export const precioDe = (estado, mueble) => (mueble.mascota && adopcionesGratis(estado) ? 0 : mueble.precio);
+
 export function idParaOtro(estado, tipo) {
   let n = 1;
   let id = tipo;
@@ -48,6 +55,6 @@ export function salaPara(estado, mueble, vista) {
     if (habitacion(actual).exterior && estaAbierta(estado, actual)) return actual;
     return ['jardin', 'terraza'].find((sala) => estaAbierta(estado, sala)) ?? null;
   }
-  if (mueble.zona !== 'decoracion' && estaAbierta(estado, mueble.zona)) return mueble.zona;
+  if (existe(mueble.zona, HABITACIONES) && estaAbierta(estado, mueble.zona)) return mueble.zona;
   return estaAbierta(estado, actual) ? actual : 'salon';
 }

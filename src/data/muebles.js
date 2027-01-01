@@ -1,4 +1,4 @@
-// Catálogo de la tienda. `zona` es la habitación a la que pega; `pared` marca lo que se cuelga y
+// Catálogo de la tienda. `mascota` marca lo que se adopta. `zona` es la habitación a la que pega; `pared` marca lo que se cuelga y
 // `centro` lo que queda mejor en medio que contra una pared. Cada id tiene su modelo en src/components/muebles y su foto en public/muebles.
 export const CATALOGO_MUEBLES = [
   { id: 'guitarra-acustica', zona: 'musica', nombre: 'Guitarra acústica', precio: 55, descripcion: 'Guitarra de madera clara lista para acompañar tardes tranquilas.' },
@@ -219,17 +219,12 @@ export const CATALOGO_MUEBLES = [
   { id: 'molinillo', zona: 'exterior', nombre: 'Molinillo de viento', precio: 20, centro: true, descripcion: 'Molinillo de colores que no para de girar.' },
   { id: 'gnomo', zona: 'exterior', nombre: 'Gnomo', precio: 25, centro: true, descripcion: 'Gnomo de jardín con gorro rojo.' },
   { id: 'peluche-companero', zona: 'decoracion', nombre: 'Peluche compañero', precio: 30, descripcion: 'Peluche achuchable que siempre hace compañía.' },
-  { id: 'acuario-peces', zona: 'decoracion', nombre: 'Acuario de peces', precio: 75, descripcion: 'Pequeño acuario con plantas y dos peces nadando tranquilos.' },
   { id: 'guirnalda-luces', zona: 'decoracion', nombre: 'Guirnalda de luces', precio: 35, pared: true, descripcion: 'Cadena de luces cálidas colgantes para dar un toque festivo y acogedor.' },
   { id: 'cuadro-paisaje', zona: 'decoracion', nombre: 'Cuadro de paisaje', precio: 45, pared: true, descripcion: 'Cuadro con atardecer cálido, montaña y sol.' },
   { id: 'reloj-cuco', zona: 'decoracion', nombre: 'Reloj de cuco', precio: 65, pared: true, descripcion: 'Reloj artesanal de madera con péndulo dorado y tejadillo.' },
   { id: 'lampara-mesa', zona: 'decoracion', nombre: 'Lámpara de mesa', precio: 35, descripcion: 'Lámpara de sobremesa con luz suave para crear ambiente.' },
   { id: 'bonsai-calma', zona: 'decoracion', nombre: 'Bonsái de calma', precio: 45, descripcion: 'Pequeño bonsái en maceta de cerámica azul, ideal para momentos de concentración.' },
   { id: 'planta-monstera', zona: 'decoracion', nombre: 'Planta monstera', precio: 30, descripcion: 'Maceta de terracota con hojas verdes frondosas llenas de vida.' },
-  { id: 'gato', zona: 'decoracion', nombre: 'Gato', precio: 90, centro: true, descripcion: 'Gato naranja con cascabel que mueve la cola.' },
-  { id: 'perro', zona: 'decoracion', nombre: 'Perro', precio: 90, centro: true, descripcion: 'Perro contento de verte.' },
-  { id: 'cama-mascota', zona: 'decoracion', nombre: 'Cama para mascota', precio: 30, descripcion: 'Cama redonda con un hueso.' },
-  { id: 'rascador', zona: 'decoracion', nombre: 'Rascador', precio: 45, descripcion: 'Dos alturas para trepar y una bolita para jugar.' },
   { id: 'cactus', zona: 'decoracion', nombre: 'Cactus', precio: 20, descripcion: 'Cactus con flor que casi no pide agua.' },
   { id: 'helecho', zona: 'decoracion', nombre: 'Helecho', precio: 30, descripcion: 'Helecho de hojas largas en maceta de barro.' },
   { id: 'planta-serpiente', zona: 'decoracion', nombre: 'Sansevieria', precio: 35, descripcion: 'Planta de hojas altas que aguanta casi todo.' },
@@ -251,14 +246,30 @@ export const CATALOGO_MUEBLES = [
   { id: 'marcos', zona: 'decoracion', nombre: 'Pared de fotos', precio: 40, pared: true, descripcion: 'Cinco marcos para llenar una pared.' },
   { id: 'tapiz', zona: 'decoracion', nombre: 'Tapiz', precio: 45, pared: true, descripcion: 'Tapiz tejido con flecos y un sol.' },
   { id: 'banderines', zona: 'decoracion', nombre: 'Banderines', precio: 25, pared: true, descripcion: 'Banderines de colores para dar alegría.' },
-  { id: 'conejo', zona: 'decoracion', nombre: 'Conejo', precio: 80, centro: true, descripcion: 'Conejo con su zanahoria.' },
-  { id: 'loro', zona: 'decoracion', nombre: 'Loro', precio: 85, descripcion: 'Loro que se balancea en su percha.' },
   { id: 'girasoles', zona: 'decoracion', nombre: 'Girasoles', precio: 35, descripcion: 'Jarrón con cuatro girasoles.' },
   { id: 'olivo', zona: 'decoracion', nombre: 'Olivo', precio: 45, descripcion: 'Olivo pequeño en maceta clara.' },
   { id: 'estante-cubos', zona: 'decoracion', nombre: 'Estantes de cubo', precio: 45, pared: true, descripcion: 'Tres cubos de madera con fondo de color.' },
   { id: 'espejo-ondas', zona: 'decoracion', nombre: 'Espejo de ondas', precio: 45, pared: true, descripcion: 'Espejo con el marco ondulado.' },
   { id: 'cuadro-mar', zona: 'decoracion', nombre: 'Cuadro del mar', precio: 40, pared: true, descripcion: 'Un velero al atardecer.' },
-  { id: 'cuadro-luna', zona: 'decoracion', nombre: 'Cuadro de la luna', precio: 40, pared: true, descripcion: 'La luna sobre unas colinas de noche.' }
+  { id: 'cuadro-luna', zona: 'decoracion', nombre: 'Cuadro de la luna', precio: 40, pared: true, descripcion: 'La luna sobre unas colinas de noche.' },
+  { id: 'gato', zona: 'mascotas', nombre: 'Gato', precio: 90, mascota: true, centro: true, descripcion: 'Gato naranja con cascabel que mueve la cola.' },
+  { id: 'perro', zona: 'mascotas', nombre: 'Perro', precio: 90, mascota: true, centro: true, descripcion: 'Perro contento de verte.' },
+  { id: 'conejo', zona: 'mascotas', nombre: 'Conejo', precio: 80, mascota: true, centro: true, descripcion: 'Conejo con su zanahoria.' },
+  { id: 'hamster', zona: 'mascotas', nombre: 'Hámster', precio: 70, mascota: true, descripcion: 'Hámster en su jaula, con la rueda dando vueltas.' },
+  { id: 'tortuga', zona: 'mascotas', nombre: 'Tortuga', precio: 75, mascota: true, centro: true, descripcion: 'Tortuga tranquila con su hoja de lechuga.' },
+  { id: 'patito', zona: 'mascotas', nombre: 'Patito', precio: 65, mascota: true, centro: true, descripcion: 'Patito amarillo con pajarita.' },
+  { id: 'erizo', zona: 'mascotas', nombre: 'Erizo', precio: 80, mascota: true, centro: true, descripcion: 'Erizo pequeño que ha encontrado una manzana.' },
+  { id: 'cerdito', zona: 'mascotas', nombre: 'Cerdito', precio: 95, mascota: true, centro: true, descripcion: 'Cerdito rosa con la cola en espiral.' },
+  { id: 'loro', zona: 'mascotas', nombre: 'Loro', precio: 85, mascota: true, descripcion: 'Loro que se balancea en su percha.' },
+  { id: 'pinguino', zona: 'mascotas', nombre: 'Pingüino', precio: 110, mascota: true, centro: true, descripcion: 'Pingüino con bufanda para no pasar frío.' },
+  { id: 'ajolote', zona: 'mascotas', nombre: 'Ajolote', precio: 110, mascota: true, descripcion: 'Ajolote rosa que nada en su acuario.' },
+  { id: 'capibara', zona: 'mascotas', nombre: 'Capibara', precio: 130, mascota: true, centro: true, descripcion: 'Capibara muy tranquila con una mandarina en la cabeza.' },
+  { id: 'acuario-peces', zona: 'mascotas', nombre: 'Acuario de peces', precio: 75, descripcion: 'Pequeño acuario con plantas y dos peces nadando tranquilos.' },
+  { id: 'cama-mascota', zona: 'mascotas', nombre: 'Cama para mascota', precio: 30, descripcion: 'Cama redonda con un hueso.' },
+  { id: 'comedero', zona: 'mascotas', nombre: 'Comedero', precio: 20, descripcion: 'Un cuenco con pienso y otro con agua.' },
+  { id: 'juguetes-mascota', zona: 'mascotas', nombre: 'Caja de juguetes', precio: 25, descripcion: 'Pelotas, un hueso y un ratón de tela.' },
+  { id: 'rascador', zona: 'mascotas', nombre: 'Rascador', precio: 45, descripcion: 'Dos alturas para trepar y una bolita para jugar.' },
+  { id: 'tunel-gato', zona: 'mascotas', nombre: 'Túnel de juego', precio: 30, centro: true, descripcion: 'Túnel de tela para entrar y salir corriendo.' }
 ];
 
 const POR_ID = new Map(CATALOGO_MUEBLES.map((m) => [m.id, m]));

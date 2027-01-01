@@ -1,5 +1,7 @@
-export const GRANOS_POR_NIVEL = 15;
-export const GRANOS_RETO_DIARIO = 35;
+export const GRANOS_POR_NIVEL = 20;
+// El nivel de hoy, si se juega hoy
+export const GRANOS_NIVEL_DEL_DIA = 30;
+export const GRANOS_RETO_DIARIO = 50;
 
 // Solo el salón, la cocina, el comedor, el baño y el dormitorio están abiertos al empezar, y vacíos
 export const ESTADO_INICIAL_HABITACION = {
@@ -9,7 +11,8 @@ export const ESTADO_INICIAL_HABITACION = {
   salas: [],
   estilos: {},
   estilosComprados: [],
-  colores: {}
+  colores: {},
+  adopciones: 0
 };
 
 const lista = (valor) => (Array.isArray(valor) ? valor : []);
@@ -19,7 +22,7 @@ function claveStorage(usuario) {
   return `habitacion_3d_${usuario || 'Invitado'}`;
 }
 
-// Las salas guardadas antes de que hubiera casa no traen `salas`, `estilos` ni `colores`: se leen como vacíos
+// Las salas guardadas antes de que hubiera casa no traen `salas`, `estilos`, `colores` ni `adopciones`: se leen como vacíos
 function normalizar(estado) {
   return {
     granos: typeof estado.granos === 'number' ? Math.max(0, estado.granos) : 0,
@@ -28,7 +31,8 @@ function normalizar(estado) {
     salas: lista(estado.salas),
     estilos: objeto(estado.estilos),
     estilosComprados: lista(estado.estilosComprados),
-    colores: objeto(estado.colores)
+    colores: objeto(estado.colores),
+    adopciones: Number(estado.adopciones) || 0
   };
 }
 

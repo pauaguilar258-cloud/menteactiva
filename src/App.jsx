@@ -22,9 +22,10 @@ import {
   obtenerSemillaNivel,
   obtenerRetosRecientes
 } from './utils/progreso.jsx';
-import { nivelSiguienteA } from './utils/calendario';
+import { nivelDeFecha, nivelSiguienteA } from './utils/calendario';
 import { cambiarConFundido, useNumeroSuave, usePresencia } from './utils/movimiento';
 import {
+  GRANOS_NIVEL_DEL_DIA,
   GRANOS_POR_NIVEL,
   GRANOS_RETO_DIARIO,
   cargarEstadoHabitacion,
@@ -382,9 +383,13 @@ export default function App() {
     if (partidaPremiada.current) return;
     partidaPremiada.current = true;
 
-    const { idJuego, nivel, reto } = vista;
+    const { idJuego, nivel, reto, lanzamiento } = vista;
     const yaCobrado = Boolean(reto) && resumen.retosCompletados.includes(reto.fecha);
-    const granos = yaCobrado ? 0 : reto ? GRANOS_RETO_DIARIO : GRANOS_POR_NIVEL;
+    // El extra del nivel de hoy se cobra una vez. Cuenta el día en que se empezó, por si dan las doce jugando
+    const hechos = estadoProgreso.usuarios[resumen.usuario]?.juegos?.[idJuego]?.nivelesCompletados || [];
+    const delDia = !reto && idJuego !== DUELO && nivel === nivelDeFecha(new Date(lanzamiento)) && !hechos.includes(nivel);
+    const granosNivel = delDia ? GRANOS_NIVEL_DEL_DIA : GRANOS_POR_NIVEL;
+    const granos = yaCobrado ? 0 : reto ? GRANOS_RETO_DIARIO : granosNivel;
 
     // Primero la sala: guardar el progreso sube las dos cosas juntas a la nube
     setEstadoHabitacion(sumarGranosHabitacion(resumen.usuario, granos));
@@ -402,7 +407,7 @@ export default function App() {
     } else if (granos > 0) {
       setAviso({ texto: `+${granos} granitos de café`, grano: true });
     }
-  }, [vista, resumen, nivelesHoy, cambiarRacha]);
+  }, [vista, resumen, estadoProgreso, nivelesHoy, cambiarRacha]);
 
   const alSiguiente = useCallback(() => {
     if (vista.reto) irAInicio();

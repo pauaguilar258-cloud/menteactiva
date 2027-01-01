@@ -114,6 +114,7 @@ export const ZONAS = [
   { id: 'bano', nombre: 'Baño' },
   { id: 'dormitorio', nombre: 'Dormitorio' },
   { id: 'decoracion', nombre: 'Decoración' },
+  { id: 'mascotas', nombre: 'Mascotas' },
   { id: 'lavadero', nombre: 'Lavadero' },
   { id: 'estudio', nombre: 'Estudio' },
   { id: 'exterior', nombre: 'Terraza y jardín' },
